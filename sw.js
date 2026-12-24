@@ -3,7 +3,7 @@
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '02420a08f3e4';
+const VERSION = '7bf7c094a681';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -89,7 +89,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
       setTimeout(done, 1200, false);
     });
     // Sin `await`: la recarga espera a que termine esta activación, y se quedarían esperando la una a la otra.
-    if (!answers && client.visibilityState === 'visible' && Date.now() - BORN < 6000) client.navigate(client.url).catch(() => { /* cambia al abrirla de nuevo */ });
+    if (!answers && client.visibilityState === 'visible' && Date.now() - BORN < 12000) client.navigate(client.url).catch(() => { /* cambia al abrirla de nuevo */ });
   }
 })()));
 self.addEventListener('fetch', (e) => {
