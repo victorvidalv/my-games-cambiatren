@@ -34,3 +34,17 @@ dialog.lesson { width: min(600px, 94vw); }
 @keyframes demo-tap { 0%, 23% { opacity: 0; transform: scale(1); } 24% { opacity: 1; } 34%, 100% { opacity: 0; transform: scale(1.8); } }
 @media (max-height: 460px) { .lesson-frame { width: 62%; margin: 0 auto; } .lesson .note { font-size: 16px; } }
 .shop-lost { display: none; fill: none; stroke: var(--red); stroke-width: .13; stroke-linecap: round; } .shop-sign.lost .shop-lost { display: block; } .shop-sign.lost .shop-drop { display: none; }
+
+/* Estaciones conectadas. */
+.link, .link-ball { pointer-events: none; }
+.link-edge { fill: none; stroke: #fff; stroke-width: .22; } .link-floor { fill: #e6dbfa; stroke: #7a3fd0; stroke-width: .11; } .link-stem { stroke: #7a3fd0; stroke-width: .2; }
+.link-disc circle { fill: #7a3fd0; stroke: #fff; stroke-width: .08; } .link-line { stroke: #fff; stroke-width: .12; }
+.link-disc, .link-arrows, .link-ball { transform-box: fill-box; transform-origin: center; } .link-ball { stroke: #fff; stroke-width: .06; }
+.link-disc.soon { animation: link-soon .5s ease-in-out infinite alternate; }
+@keyframes link-soon { to { transform: scale(1.18); } }
+.demo-rail { fill: none; stroke: #6d7f8e; stroke-width: .3; } .demo-needle { fill: none; stroke: var(--ink); stroke-width: .17; stroke-linecap: round; }
+.demo-first { animation: demo-half 7s step-end infinite; } .demo-second { opacity: 0; animation: demo-half 7s -3.5s step-end infinite; }
+@keyframes demo-half { 0% { opacity: 1; } 50% { opacity: 0; } }
+.demo-up { --y: 1.05px; animation: demo-road 7s linear infinite; } .demo-down { --y: 3.05px; animation: demo-road 7s 3.5s linear infinite backwards; }
+@keyframes demo-road { 0% { transform: translate(-1.2px, 2.05px); opacity: 1; } 22% { transform: translate(3.9px, 2.05px); } 32% { transform: translate(6.1px, var(--y)); } 42% { transform: translate(8.2px, var(--y)); opacity: 1; } 43%, 100% { transform: translate(8.2px, var(--y)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .demo-up, .demo-down, .demo-first, .demo-second, .link-disc.soon { animation: none; } .demo-down { display: none; } .demo-up { transform: translate(1.6px, 2.05px); } }

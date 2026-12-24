@@ -9,12 +9,12 @@ import { nextTap } from './robot.js';
 const perfect = (game, onEvent) => { while (!game.done) { for (let id; (id = nextTap(game)) !== null;) toggle(game, id); for (const e of step(game, 1 / 60)) onEvent?.(e); } return game; };
 
 test('la racha suma con cada acierto, se corta con el error y recuerda la mejor', () => {
-  const g = createGame({ level: 0, seed: 1, streak: 7 }); let n = 7, best = 7;
+  const g = createGame({ level: 0, streak: 7 }); let n = 7, best = 7;
   while (!g.done) for (const e of step(g, 1 / 60)) if (e.type === 'arrive') { n = e.ok ? n + 1 : 0; best = Math.max(best, n); assert.equal(e.streak, n); }
   assert.equal(g.best, best); assert.ok(g.misses > 0);
 });
 test('la racha pasa al nivel siguiente', () => {
-  let end; const g = perfect(createGame({ level: 2, seed: 3, streak: 21 }), (e) => { if (e.type === 'end') end = e.result; });
+  let end; const g = perfect(createGame({ level: 2, streak: 21 }), (e) => { if (e.type === 'end') end = e.result; });
   assert.equal(end.streak, 21 + g.def.trains); assert.equal(end.best, end.streak);
 });
 test('se celebra más mientras más larga, y se anuncian 5, 10 y cada 10', () => {
@@ -23,7 +23,7 @@ test('se celebra más mientras más larga, y se anuncian 5, 10 y cada 10', () =>
 });
 /** Lleva el primer tren hasta `left` segundos antes del desvío, con el desvío puesto al revés. */
 const almost = (left) => {
-  const g = createGame({ level: 0, seed: 1, lives: 99 });
+  const g = createGame({ level: 0, lives: 99 });
   step(g, 1.6);
   const home = g.stationColors.indexOf(g.trains[0].color), want = g.net.switches[0].exits.findIndex((e) => e.reach.includes(home));
   if (g.switches[0] === want) toggle(g, 0);
@@ -43,7 +43,7 @@ test('¡Justo!: solo si el cambio de último momento salvó al tren', () => {
 });
 test('hay un solo último tren, y es el último en salir', () => {
   for (const mode of Object.keys(MODES)) for (const level of [0, 7, 14]) {
-    const out = []; perfect(createGame({ level, mode, seed: 5 }), (e) => { if (e.type === 'spawn') out.push(e.train.last); });
+    const out = []; perfect(createGame({ level, mode }), (e) => { if (e.type === 'spawn') out.push(e.train.last); });
     assert.equal(out.filter(Boolean).length, 1); assert.equal(out.at(-1), true);
   }
 });

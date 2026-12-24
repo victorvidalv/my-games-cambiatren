@@ -1,7 +1,7 @@
 /** La torre tiene que subir siempre: cada nivel deja menos margen que el anterior (ver `margin` en robot.js), sin bajones ni saltos bruscos. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAPS, MODES, SHOP, SIGNAL, levelDef } from '../js/engine/levels.js';
+import { MAPS, MODES, levelDef } from '../js/engine/levels.js';
 import { margin } from './robot.js';
 
 const curve = {};
@@ -17,7 +17,6 @@ for (const mode of Object.keys(MODES)) test(`${mode}: cada nivel es más difíci
 test('en cada nivel, difícil deja menos margen que normal y experto menos que difícil', () => {
   MAPS.forEach((_, i) => assert.ok(curve.normal[i] > curve.dificil[i] * 1.15 && curve.dificil[i] > curve.experto[i] * 1.15, `nivel ${i + 1}`));
 });
-test('taller desde el nivel 6 y semáforo desde el 11: primero se aprende uno y después el otro', () => {
-  assert.deepEqual([SHOP.from, SIGNAL.from], [5, 10]);
-  for (const mode of Object.keys(MODES)) MAPS.forEach((m, i) => { const d = levelDef(i, mode); assert.equal(!!d.shop, i >= 5); assert.equal(!!d.signal, i >= 10); assert.ok(d.gap[1] >= d.gap[0] * 1.4 && d.gap[1] <= d.gap[0] * 2.7); });
+test('la espera entre trenes siempre varía, y nunca se hace larga', () => {
+  for (const mode of Object.keys(MODES)) MAPS.forEach((_, i) => { const d = levelDef(i, mode); assert.ok(d.gap[1] >= d.gap[0] * 1.4 && d.gap[1] <= d.gap[0] * 2.7, `${mode} ${i + 1}`); });
 });

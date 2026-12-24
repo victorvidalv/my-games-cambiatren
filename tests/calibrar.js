@@ -1,25 +1,43 @@
 /**
- * Busca, para cada nivel, la espera máxima entre trenes (`max`) con la que su dificultad cae justo en la curva del modo (`marginOf`).
- * Nunca baja de lo justo: al menos una de cada ocho partidas al azar tiene que dar el tiempo para decidir que promete (`calm`).
+ * Elige el programa de cada nivel: la espera de los momentos tranquilos (`max`) y el número de programa (`plan`).
+ * Solo sirven los justos: que siempre den el tiempo para decidir que promete el nivel (`calm`) y que salgan todos los colores.
+ * De esos, gana el que cae más cerca de la curva de dificultad del modo (`marginOf`) y no tiene un momento que castigue de más:
+ * la persona para la que está pensado el modo pierde lo que toca (`COST`, trenes en el nivel 1 y en el 15) y quien juega mejor, menos.
  * `npm run calibrar`, o un solo modo: `node tests/calibrar.js normal`. Con un nivel al final, solo ese: `... normal 8`.
  */
 import { MAPS, MODES, levelDef, marginOf } from '../js/engine/levels.js';
-import { createGame } from '../js/engine/game.js';
-import { margin } from './robot.js';
-const GAMES = 150, WIDE = [1.45, 2.5]; // WIDE: cuántas veces el mínimo puede ser el máximo, para que siempre varíe y nunca se haga largo
-for (const [mode, { max }] of Object.entries(MODES)) {
+import { createGame, finalColor } from '../js/engine/game.js';
+import { margin, playAs, PEOPLE } from './robot.js';
+const WIDE = [1.5, 1.7, 1.9, 2.1, 2.3, 2.5], PLANS = 400, TRY = 14; // WIDE: cuántas veces el mínimo es el máximo
+
+const COST = { normal: ['casual', 0.06, 0.6, 'buena'], dificil: ['buena', 0.05, 0.7, 'experta'], experto: ['experta', 0.03, 0.8, null] };
+const misses = (who, game, n = 300) => { let lost = 0; for (let seed = 1; seed <= n; seed++) lost += playAs(PEOPLE[who], { ...game, seed: seed + 9000 }).misses; return lost / n; };
+
+function best(level, mode) {
+  const { max } = MODES[mode], { calm, gap: [min] } = levelDef(level, mode), want = marginOf(level, mode), found = [];
+  for (const wide of WIDE) {
+    max[level] = Math.round(min * wide * 100) / 100;
+    for (let plan = 1, n = 0; plan <= PLANS && n < TRY; plan++) {
+      const g = createGame({ level, mode, plan });
+      if (g.breath < calm || new Set(g.queue.map(finalColor)).size < g.stationColors.length) continue;
+      n++; found.push({ plan, max: max[level], off: Math.abs(margin(level, mode, 40, 1, plan) / want - 1) });
+    }
+  }
+  // Los mejores se miden de nuevo con muchas más partidas.
+  for (const f of found.sort((a, b) => a.off - b.off).slice(0, 16)) {
+    max[level] = f.max; f.sale = margin(level, mode, 200, 500, f.plan);
+    const [who, from, to, better] = COST[mode], k = level / (MAPS.length - 1), cost = from * (to / from) ** k, game = { level, mode, dealt: createGame({ level, mode, plan: f.plan, lives: 99 }) };
+    f.pierde = misses(who, game);
+    const spike = better ? Math.max(0, misses(better, game) - cost * 0.35 - 0.04) : 0;
+    f.off = Math.abs(f.sale / want - 1) + Math.abs(Math.log((f.pierde + 0.05) / (cost + 0.05))) * 0.2 + spike;
+  }
+  const [top] = found.filter((f) => f.sale).sort((a, b) => a.off - b.off);
+  max[level] = top.max; MODES[mode].plan[level] = top.plan;
+  return { mode, level: level + 1, min, max: top.max, plan: top.plan, quiere: want, sale: top.sale, pierde: top.pierde };
+}
+for (const mode of Object.keys(MODES)) {
   if (process.argv[2] && process.argv[2] !== mode) continue;
-  const out = [];
-  MAPS.forEach((_, level) => {
-    if (process.argv[3] && Number(process.argv[3]) !== level + 1) return;
-    const { calm, gap: [min] } = levelDef(level, mode), want = marginOf(level, mode);
-    const fair = () => { let n = 0; for (let seed = 1; seed <= GAMES; seed++) n += createGame({ level, mode, seed, tries: 1 }).breath >= calm; return n >= GAMES / 8; };
-    let lo = min * WIDE[0], hi = min * WIDE[1];
-    for (max[level] = lo; lo < hi && !fair(); max[level] = lo) lo += 0.05;
-    for (let i = 0; i < 6; i++) { max[level] = (lo + hi) / 2; if (margin(level, mode, 500) < want) lo = max[level]; else hi = max[level]; }
-    max[level] = Math.round(((lo + hi) / 2) * 100) / 100;
-    out.push(max[level]);
-    if (process.argv[3]) console.log(JSON.stringify({ mode, level: level + 1, min, max: max[level], quiere: want, sale: margin(level, mode, 500, 1000) }));
-  });
-  if (!process.argv[3]) console.log(`${mode}: [${out.join(', ')}]`);
+  const only = Number(process.argv[3]);
+  MAPS.forEach((_, level) => { if (!only || only === level + 1) { const r = best(level, mode); if (only) console.log(JSON.stringify(r)); } });
+  if (!only) console.log(`${mode}\n    max: [${MODES[mode].max.join(', ')}],\n    plan: [${MODES[mode].plan.join(', ')}]`);
 }

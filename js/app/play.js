@@ -17,7 +17,7 @@ import { createAmbience } from '../audio/train.js';
 const isTall = () => innerHeight > innerWidth;
 
 export function playLevel(root, { level, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
-  const game = createGame({ level, mode, lives, streak, best: bestStreak, seed: (Math.random() * 2 ** 32) >>> 0 });
+  const game = createGame({ level, mode, lives, streak, best: bestStreak });
   const ambience = createAmbience(fx);
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
@@ -90,6 +90,7 @@ export function playLevel(root, { level, mode, lives, best, streak = 0, bestStre
       const before = game.streak;
       for (const e of step(game, dt)) {
         if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: e.streak, level }); if (e.ok) cheer(e); else { lost(); if (before >= 5) fx('broken', { level }); } }
+        else if (e.type === 'swap') { board.swap(); fx('swap', { level }); }
         else if (e.type === 'turn') { if (e.close) close(e.switch); }
         else if (e.type === 'spawn') { fx('depart'); if (e.train.last) { fx('last'); hud.say('Atención', '¡Último tren!', true); } else if (game.queue.length === 3) drive(true); }
         else if (e.type === 'go') breath(false);
@@ -122,7 +123,7 @@ export function playLevel(root, { level, mode, lives, best, streak = 0, bestStre
   mount();
   if (teach) say('Toca un desvío para cambiar la vía');
   // Las novedades se explican una sola vez, con la partida detenida.
-  const lesson = game.def.signal && !seenLesson('signal') ? 'signal' : game.def.shop && !seenLesson('shop') ? 'shop' : null;
+  const lesson = ['swap', 'signal', 'shop'].find((name) => game.def[name] && !seenLesson(name));
   if (lesson) {
     paused = true;
     if (lesson === 'signal') { used = false; board.hintSignal(true); }

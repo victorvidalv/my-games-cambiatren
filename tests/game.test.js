@@ -6,14 +6,15 @@ import { play, climb, PEOPLE } from './robot.js';
 
 const run = (game, seconds) => { const ev = []; for (let t = 0; t < seconds; t += 1 / 60) ev.push(...step(game, 1 / 60)); return ev; };
 
-test('la misma semilla repite la partida', () => {
-  const a = createGame({ level: 3, seed: 7 }), b = createGame({ level: 3, seed: 7 });
-  assert.deepEqual(a.queue, b.queue);
-  assert.deepEqual(a.stationColors, b.stationColors);
-  assert.notDeepEqual(a.queue, createGame({ level: 3, seed: 8 }).queue);
+test('cada nivel está programado: siempre igual en su modo, y distinto en cada modo', () => {
+  MAPS.forEach((_, level) => {
+    const [a, b, c] = Object.keys(MODES).map((mode) => createGame({ level, mode })), order = (g) => g.queue.map((t) => t.color).join();
+    assert.deepEqual(a.queue, createGame({ level, mode: 'normal' }).queue); assert.deepEqual(a.stationColors, createGame({ level }).stationColors);
+    assert.ok(order(a) !== order(b) && order(b) !== order(c), `nivel ${level + 1}`);
+  });
 });
 test('el desvío decide la vía, y no afecta al tren que ya entró', () => {
-  const game = createGame({ level: 0, seed: 1 });
+  const game = createGame({ level: 0 });
   let turn;
   while (!(turn = step(game, 1 / 60).find((e) => e.type === 'turn'))) { /* avanza */ }
   const chosen = game.net.switches[0].exits[game.switches[0]].edge;
@@ -24,7 +25,7 @@ test('el desvío decide la vía, y no afecta al tren que ya entró', () => {
   assert.equal(toggle(game, 99), false);
 });
 test('cada error cuesta una vida; al perder la última se termina y dice qué pasó', () => {
-  const game = createGame({ level: 0, seed: 1 }), all = [];
+  const game = createGame({ level: 0 }), all = [];
   while (!game.done) all.push(...step(game, 1 / 60)); // sin tocar nada
   const arrivals = all.filter((e) => e.type === 'arrive'), last = arrivals.at(-1), { result } = all.at(-1);
   assert.equal(arrivals.filter((e) => !e.ok).length, LIVES);
@@ -37,27 +38,25 @@ test('cada error cuesta una vida; al perder la última se termina y dice qué pa
   assert.equal(toggle(game, 0), false);
 });
 test('las vidas que quedan pasan al nivel siguiente', () => {
-  const game = createGame({ level: 1, seed: 1, lives: 1 });
+  const game = createGame({ level: 1, lives: 1 });
   while (!game.done) step(game, 1 / 60);
   assert.equal(game.misses, 1);
   assert.equal(game.lives, 0);
 });
 test('un salto grande de tiempo no pierde trenes', () => {
-  const game = createGame({ level: 14, mode: 'experto', seed: 3 });
+  const game = createGame({ level: 14, mode: 'experto' });
   while (!game.done) step(game, 2.5);
   assert.equal(game.hits + game.misses + game.trains.length + game.queue.length, levelDef(14, 'experto').trains);
 });
 for (const mode of Object.keys(MODES)) MAPS.forEach((_, i) => {
   test(`${mode}, nivel ${i + 1}: siempre se puede hacer perfecto y salen todos los colores`, () => {
-    for (let seed = 1; seed <= 8; seed++) {
-      const seen = new Set();
-      const r = play({ level: i, mode, seed, onStep: (_, ev) => ev.forEach((e) => e.type === 'arrive' && seen.add(e.train.color)) });
-      assert.ok(r.passed && r.hits === r.total, `semilla ${seed}`);
-      assert.equal(seen.size, createGame({ level: i }).net.stations.length);
-    }
+    const seen = new Set();
+    const r = play({ level: i, mode, onStep: (_, ev) => ev.forEach((e) => e.type === 'arrive' && seen.add(e.train.color)) });
+    assert.ok(r.passed && r.hits === r.total);
+    assert.equal(seen.size, createGame({ level: i }).net.stations.length);
   });
   test(`${mode}, nivel ${i + 1}: los trenes nunca se montan uno sobre otro`, () => {
-    play({ level: i, mode, seed: 5, dt: 1 / 20, onStep: (game) => {
+    play({ level: i, mode, dt: 1 / 20, onStep: (game) => {
       const p = game.trains.map((t) => trainPoint(game, t, 0.4)).filter((q) => !q.inside);
       p.forEach((a, k) => p.slice(k + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.9)));
     } });
@@ -82,7 +81,7 @@ const REST = { normal: 1, dificil: 0.75, experto: 0.55 };
 test('ningún nivel es imposible: a un ritmo de toques razonable se ganan casi todas las partidas', () => {
   for (const mode of Object.keys(MODES)) for (let i = 0; i < MAPS.length; i++) {
     let wins = 0;
-    for (let seed = 100; seed < 120; seed++) wins += play({ level: i, mode, seed, rest: REST[mode], look: 3, dt: 1 / 30 }).misses < LIVES;
+    for (let k = 0; k < 20; k++) wins += play({ level: i, mode, rest: REST[mode] * (0.8 + k * 0.01), look: 3, dt: 1 / 30 }).misses < LIVES;
     assert.ok(wins >= 17, `${mode} ${i + 1}: ${wins} de 20`);
   }
 });
@@ -99,8 +98,8 @@ test('normal cuesta un poco, en difícil cuesta llegar al 15 y experto es muy ex
 });
 
 test('el tren negro está en los 15 niveles y su destino no es una estación más', async () => {
-  for (const mode of Object.keys(MODES)) for (let level = 0; level < MAPS.length; level++) for (let seed = 1; seed <= 5; seed++) {
-    const g = createGame({ level, mode, seed });
+  for (const mode of Object.keys(MODES)) for (let level = 0; level < MAPS.length; level++) {
+    const g = createGame({ level, mode });
     assert.equal(g.stationColors.filter((c) => c === PASSING).length, 1);
     assert.equal(new Set(g.stationColors).size, g.net.stations.length);
     assert.ok(g.queue.some((t) => finalColor(t) === PASSING), `${mode} ${level + 1} sin tren negro`);

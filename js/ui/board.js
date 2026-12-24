@@ -9,7 +9,7 @@ import { startTunnel, passTunnel, MOUTH } from './tunnels.js';
 import { PASSING } from '../engine/levels.js';
 import { tier } from '../engine/streak.js';
 import { trainView, LENGTH } from './train-view.js';
-import { paintShop, signalPost, barrier, SHED } from './yard.js';
+import { paintShop, signalPost, barrier, link, SHED } from './yard.js';
 import { behindSignal, shopSign } from '../engine/game.js';
 
 const PUFF_EVERY = 0.3, PASSING_PUFF = 0.17; // segundos entre bocanadas de humo; el tren negro echa más
@@ -73,6 +73,8 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     return { el, body };
   });
 
+  const swapDef = game.def.swap || null, linked = swapDef && link(...swapDef.pair.map((id) => geo.flip(net.stations[id])), geo.flip(net.switches[swapDef.switch]));
+
   // El taller va a caballo de la vía, y el semáforo al lado de la salida, donde ningún tren lo tapa.
   const spot = (d, aside = 0) => geo.flip({ x: net.tunnel.x + d, y: net.tunnel.y - aside });
   const shop = shopDef && { ...paintShop(), at: geo.place(pointAt(net.edges[shopDef.edge], shopDef.at)) }, signal = signalDef && { ...signalPost(), at: spot(signalDef.at, 1.12) }, gateArm = signalDef && barrier();
@@ -106,7 +108,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   const { ground, life } = scenery(net, geo, land, game.level + 1);
   const back = (cls, kids) => s('svg', { viewBox, class: `board ${cls}`, 'aria-hidden': 'true' }, kids);
   const svg = s('svg.board.rails-layer', { viewBox, 'aria-label': 'Tablero de vías' },
-    clip, passClip, shopClips, track, switches.map((x) => x.el), mouth.back, pass.back, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, shop ? shop.el : [], layer.smoke, mouth.front, signal ? signal.el : [], stations.map((x) => x.el), layer.effects);
+    clip, passClip, shopClips, linked ? linked.plate : [], track, switches.map((x) => x.el), mouth.back, pass.back, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, shop ? shop.el : [], layer.smoke, mouth.front, signal ? signal.el : [], stations.map((x) => x.el), linked ? linked.badge : [], layer.effects);
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
   svg.addEventListener('pointerdown', (e) => {
@@ -201,7 +203,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   }
 
   // Aparecen saltando al empezar; al girar el aparato en plena partida ya están ahí.
-  if (!calm() && !game.time) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body), ...(shop ? [shop.body] : []), ...(signal ? [signal.body] : [])].forEach((el, i) =>
+  if (!calm() && !game.time) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body), ...(shop ? [shop.body] : []), ...(linked ? [linked.badge.firstChild] : []), ...(signal ? [signal.body] : [])].forEach((el, i) =>
     el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 380, delay: 60 + i * 35, easing: 'ease-out', fill: 'backwards' }));
 
   const stage = h('div.layers', {}, back('ground-layer', ground), back('life-layer', life), sky, svg);
@@ -232,6 +234,26 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
         if (color === PASSING) gust(); else burst(c, color, 3);
       }, 260 + i * 110));
     },
+    /** Se cambian los colores: una bola de cada color cruza a la otra estación, y las dos se dan vuelta al recibirla. */
+    swap() {
+      linked.spin();
+      const [a, b] = swapDef.pair, ends = [[a, b], [b, a]];
+      for (const [id, other] of ends) {
+        const st = stations[id], color = game.stationColors[id], c = geo.flip(net.stations[other]), to = geo.flip(net.stations[id]);
+        const turn = () => {
+          const body = station(color);
+          st.el.replaceChildren(body); st.body = body;
+          st.el.setAttribute('aria-label', `Estación ${color}`);
+          if (!calm()) body.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.12)', offset: 0.7 }, { transform: 'scaleX(1)' }], { duration: 230, easing: 'ease-out' });
+        };
+        if (calm()) { turn(); continue; }
+        const side = id === a ? 0.35 : -0.35, dx = to.x - c.x, dy = to.y - c.y;
+        const ball = s('circle.link-ball', { cx: c.x, cy: c.y, r: 0.24, fill: PAINT[color].fill });
+        layer.effects.append(ball);
+        ball.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translate(${dx / 2 + (dy ? side : 0)}px, ${dy / 2 + (dx ? side : 0)}px) scale(1.2)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px, ${dy}px) scale(.8)`, opacity: 1 }], { duration: 260, delay: 90, easing: 'ease-in-out', fill: 'backwards' }).finished.then(() => ball.remove());
+        st.body.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 150, delay: 200, easing: 'ease-in', fill: 'forwards' }).finished.then(turn);
+      }
+    },
     hintSignal: (on) => signal?.el.classList.toggle('hint', on),
     hint: (id, on) => switches[id].el.classList.toggle('hint', on),
     /** Dibuja los trenes. `dt` hace avanzar a los que ya llegaron y todavía están entrando. */
@@ -242,6 +264,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
         if (v.train.d > v.end) { v.el.remove(); leaving.delete(v); }
       }
       shop?.show(shopSign(game));
+      linked?.soon(game.trains.some((t) => { const { to } = net.edges[t.route.at(-1)]; return to.type === 'station' && swapDef.pair.includes(to.id); }));
       if (signal) {
         const { hold, count } = game.signal, { refill } = signalDef;
         signal.show(hold > 0 ? 'stop' : count < refill ? 'wait' : 'ready', hold > 0 ? hold / signalDef.hold : count / refill, refill - count);

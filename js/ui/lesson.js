@@ -1,7 +1,7 @@
 /** Explica una novedad la primera vez que aparece: un dibujo que la muestra funcionando y dos frases. */
 import { h, s } from './dom.js';
 import { loco } from './train-view.js';
-import { paintShop, signalPost, barrier } from './yard.js';
+import { paintShop, signalPost, barrier, link } from './yard.js';
 import { station } from './buildings.js';
 import { SIGNAL } from '../engine/levels.js';
 
@@ -24,6 +24,16 @@ const LESSONS = {
     return { title: 'Semáforo', art: picture('Un toque detiene al tren y luego sigue', rail(1.85), place(4.5, 1.85, stop), big('verde', 'demo-wait'),
       place(4.5, 0.72, s('g.demo-signal', {}, post.el, s('circle.demo-red', { cy: -0.19, r: 0.135 }), s('circle.demo-off', { cy: 0.19, r: 0.135 }))), place(4.5, 0.72, s('circle.demo-tap', { r: 0.6 }))),
       text: [`Tócalo y por ${SIGNAL.hold} segundos no sale ningún tren del túnel. Los que ya salieron van más lento.`, `Partes con un uso y recuperas otro cada ${SIGNAL.refill} trenes. ¡Guárdalo para el momento justo!`] };
+  },
+  swap: () => {
+    const a = { x: 8.2, y: 1.15 }, b = { x: 8.2, y: 3.15 }, joined = link(a, b, { x: 5.4, y: 2.15 });
+    const roads = ['M-1 2.15H3.9', 'M3.9 2.15C5.2 2.15 4.8 1.15 6.1 1.15H8.2', 'M3.9 2.15C5.2 2.15 4.8 3.15 6.1 3.15H8.2'].map((d) => [s('path.bed', { d }), s('path.demo-rail', { d })]);
+    const home = (c, first, second) => place(c.x, c.y, [s('g.demo-first', {}, station(first)), s('g.demo-second', {}, station(second))]);
+    const needle = (y) => s('path.demo-needle', { d: `M-.38 0Q0 0 .3 ${y}` });
+    return { title: 'Estaciones conectadas', art: s('svg.lesson-art', { viewBox: '0 0 10 4.3', role: 'img', 'aria-label': 'Entra un tren rojo y las dos estaciones se cambian el color' }, joined.plate, roads,
+      s('g.demo-up', {}, loco('rojo')), s('g.demo-down', {}, loco('rojo')), place(3.9, 2.15, [s('circle.switch-disc', { r: 0.6 }), s('g.demo-first', {}, needle(-0.3)), s('g.demo-second', {}, needle(0.3))]),
+      home(a, 'rojo', 'amarillo'), home(b, 'amarillo', 'rojo'), joined.badge),
+      text: ['Estas dos estaciones están unidas. Cada vez que entra un tren a una, se cambian los colores entre ellas.', 'Mira dónde quedó el color antes de mover el desvío.'] };
   },
 };
 

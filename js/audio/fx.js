@@ -46,6 +46,11 @@ export const FX = {
     hiss(c, o, t, 0.2, 0.22, 'bandpass', 3400, 1900);
     tone(c, o, 'marimba', t + 0.05, 0.2, pitch(THEMES[level], 2) + 12, 0.15); tone(c, o, 'marimba', t + 0.13, 0.2, pitch(THEMES[level], 4) + 12, 0.15);
   },
+  /** Las conectadas se cambian el color: dos notas que se cruzan. */
+  swap: (c, o, t, { level = 0 }) => {
+    hiss(c, o, t + 0.1, 0.22, 0.1, 'bandpass', 1500, 2900);
+    [[4, 7], [7, 4]].forEach((pair, i) => pair.forEach((d) => tone(c, o, i ? 'bell' : 'marimba', t + 0.12 + i * 0.16, 0.22, pitch(THEMES[level], d) + 12, 0.09)));
+  },
   /** Semáforo: frenos, vuelta a partir, uso recuperado y «todavía no». */
   brake: (c, o, t) => { slide(c, o, t, 0.06, 0.3, 700, 420, 'triangle'); hiss(c, o, t + 0.03, 0.3, 0.16, 'bandpass', 3000, 1500); slide(c, o, t + 0.03, 0.12, 0.3, 120, 60); },
   green: (c, o, t) => { TRAIN.toot(c, o, t + 0.04, { gain: 0.2, pitch: 1.05 }); hiss(c, o, t, 0.5, 0.14, 'highpass', 2600, 1400); slide(c, o, t, 0.08, 0.26, 460, 720, 'triangle'); hiss(c, o, t + 0.06, 0.16, 0.18, 'bandpass', 700, 1200); },

@@ -1,26 +1,30 @@
-/** Taller de pintura y semáforo: que sean justos, claros y nunca empeoren la partida. */
+/** Taller de pintura, semáforo y estaciones conectadas: que sean justos, claros y nunca empeoren la partida. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, step, toggle, tapSignal, shopSign, behindSignal, finalColor, trainPoint, LOST } from '../js/engine/game.js';
 import { decisions } from '../js/engine/fair.js';
-import { MAPS, MODES, SHOP, SIGNAL, PASSING, levelDef } from '../js/engine/levels.js';
+import { MAPS, MODES, SHOP, SIGNAL, SWAP, PASSING, levelDef } from '../js/engine/levels.js';
 import { pointAt } from '../js/engine/track.js';
 import { createRng } from '../js/engine/rng.js';
 import { nextTap, playAs, PEOPLE } from './robot.js';
 
-const each = (from, fn) => { for (const mode of Object.keys(MODES)) for (let level = from; level < MAPS.length; level++) fn(mode, level); };
+/** Recorre los niveles que traen la novedad: 'shop', 'signal' o 'swap'. */
+const each = (what, fn) => { for (const mode of Object.keys(MODES)) MAPS.forEach((_, level) => { if (levelDef(level, mode)[what]) fn(mode, level); }); };
 const until = (game, ok, dt = 1 / 60) => { for (let i = 0; i < 1e5; i++) { const ev = step(game, dt); if (ok(ev)) return ev; if (game.done) break; } throw new Error('no pasó'); };
 
-test('el taller aparece en el nivel 6 y el semáforo en el 11, no antes', () => {
-  for (const mode of Object.keys(MODES)) MAPS.forEach((_, i) => {
-    const g = createGame({ level: i, mode, seed: 2 });
-    assert.equal(!!g.def.shop, i >= 5); assert.equal(!!g.signal, i >= 10);
-    assert.equal(g.queue.some((t) => t.paint), i >= 5);
+test('cada novedad llega sola: taller en el 4, semáforo en el 7 y estaciones conectadas en el 10; después se mezclan', () => {
+  assert.deepEqual([SHOP.from, SIGNAL.from, SWAP.from], [3, 6, 9]);
+  for (const mode of Object.keys(MODES)) MAPS.forEach((m, i) => {
+    const g = createGame({ level: i, mode });
+    assert.equal(!!g.def.shop, !!m.shop); assert.equal(!!g.signal, i >= 6); assert.equal(!!g.def.swap, i >= 9);
+    assert.equal(g.queue.some((t) => t.paint), !!m.shop);
   });
+  assert.deepEqual(MAPS.flatMap((m, i) => (m.shop ? [i + 1] : [])), [4, 5, 6, 8, 9, 11, 13, 14, 15]);
 });
 test('el taller queda sobre la vía, con espacio antes y después, y no siempre en el mismo lugar', () => {
-  MAPS.slice(SHOP.from).forEach((m, k) => {
-    const g = createGame({ level: k + SHOP.from, seed: 1 }), { edge, at, reach, spot } = g.def.shop, e = g.net.edges[edge], p = pointAt(e, at);
+  MAPS.forEach((m, level) => {
+    if (!m.shop) return;
+    const g = createGame({ level }), { edge, at, reach, spot } = g.def.shop, e = g.net.edges[edge], p = pointAt(e, at);
     assert.ok(Math.hypot(p.x - spot[0], p.y - spot[1]) < 0.05, `${m.name}: el taller está sobre la vía`);
     assert.ok(e.length - at >= 2.4 && at >= 1.1, `${m.name}: vía libre antes y después`);
     assert.ok(g.stationColors.every((c, id) => c === PASSING || reach.includes(id)), `${m.name}: queda un color antes del taller`);
@@ -28,20 +32,18 @@ test('el taller queda sobre la vía, con espacio antes y después, y no siempre 
     if (g.signal && edge === g.net.root) assert.ok(at - SIGNAL.at >= 1.3, `${m.name}: encima del semáforo`);
   });
 });
-test('taller: siempre sale de otro color, con estación propia, y el negro nunca se pinta', () => each(SHOP.from, (mode, level) => {
-  for (let seed = 1; seed <= 30; seed++) {
-    const g = createGame({ level, mode, seed });
-    for (const t of g.queue) {
-      if (t.color === PASSING) assert.ok(!t.paint);
-      if (t.paint) assert.ok(t.paint !== t.color && t.paint !== PASSING && g.stationColors.includes(t.paint) && g.stationColors.includes(t.color));
-      // Hasta el taller basta con seguir el color que se ve: los dos quedan más allá.
-      if (t.paint) for (const c of [t.color, t.paint]) assert.ok(g.def.shop.reach.includes(g.stationColors.indexOf(c)));
-    }
-    assert.ok(g.queue.slice(0, 6).some((t) => t.paint), 'la novedad se ve luego');
+test('taller: siempre sale de otro color, con estación propia, y el negro nunca se pinta', () => each('shop', (mode, level) => {
+  const g = createGame({ level, mode });
+  for (const t of g.queue) {
+    if (t.color === PASSING) assert.ok(!t.paint);
+    if (t.paint) assert.ok(t.paint !== t.color && t.paint !== PASSING && g.stationColors.includes(t.paint) && g.stationColors.includes(t.color));
+    // Hasta el taller basta con seguir el color que se ve: los dos quedan más allá.
+    if (t.paint) for (const c of [t.color, t.paint]) assert.ok(g.def.shop.reach.includes(g.stationColors.indexOf(c)));
   }
+  assert.ok(g.queue.slice(0, 6).some((t) => t.paint), 'la novedad se ve luego');
 }));
-test('letrero: mientras el tren llega o cruza, muestra el color con que sale, y nunca hay dos trenes a la vez', () => each(SHOP.from, (mode, level) => {
-  const g = createGame({ level, mode, seed: 6, lives: 99 });
+test('letrero: mientras el tren llega o cruza, muestra el color con que sale, y nunca hay dos trenes a la vez', () => each('shop', (mode, level) => {
+  const g = createGame({ level, mode, lives: 99 });
   while (!g.done) {
     const ev = step(g, 1 / 60), { edge, at } = g.def.shop, here = g.trains.filter((t) => t.route.at(-1) === edge && t.d >= at - SHOP.ahead && t.d < at + SHOP.seen);
     assert.ok(here.length <= 1, `${mode} ${level + 1}: dos trenes para un letrero`);
@@ -51,14 +53,14 @@ test('letrero: mientras el tren llega o cruza, muestra el color con que sale, y 
     for (const e of ev) if (e.type === 'paint') { assert.equal(e.train.paint, null); assert.notEqual(e.train.color, e.train.was); }
   }
 }));
-test('desde que se sabe el color queda tiempo para decidir, sin usar el semáforo', () => each(SHOP.from, (mode, level) => {
+test('desde que se sabe el color queda tiempo para decidir, sin usar el semáforo', () => each('shop', (mode, level) => {
   const least = { normal: 1, dificil: 0.8, experto: 0.6 }[mode];
-  for (let seed = 1; seed <= 40; seed++) for (const { from, by } of decisions(createGame({ level, mode, seed }))) assert.ok(by - from >= least, `${mode} ${level + 1}: ${(by - from).toFixed(2)} s`);
+  for (const { from, by } of decisions(createGame({ level, mode }))) assert.ok(by - from >= least, `${mode} ${level + 1}: ${(by - from).toFixed(2)} s`);
 }));
 
-const held = () => { const g = createGame({ level: 10, seed: 4, lives: 99 }); until(g, () => g.trains.some((t) => behindSignal(g, t))); return g; };
+const held = () => { const g = createGame({ level: 10, lives: 99 }); until(g, () => g.trains.some((t) => behindSignal(g, t))); return g; };
 test('semáforo: detiene a los de atrás, deja a media velocidad a los que pasaron y vuelve solo a verde', () => {
-  const g = createGame({ level: 10, seed: 4, lives: 99 });
+  const g = createGame({ level: 10, lives: 99 });
   until(g, () => g.trains.length >= 2 && g.trains.some((t) => behindSignal(g, t)) && g.trains.some((t) => !behindSignal(g, t)));
   const back = g.trains.find((t) => behindSignal(g, t)), front = g.trains.findLast((t) => !behindSignal(g, t));
   assert.equal(tapSignal(g), 'stop');
@@ -79,9 +81,9 @@ test('semáforo: un uso al empezar, un toque doble no lo gasta, otro da verde an
   until(g, (ev) => ev.some((e) => e.type === 'ready'));
   assert.equal(g.hits + g.misses - before, SIGNAL.refill); assert.equal(tapSignal(g), 'stop');
 });
-test('tocar el semáforo a cualquier hora nunca hace imposible la partida ni junta trenes', () => each(SIGNAL.from, (mode, level) => {
+test('tocar el semáforo a cualquier hora nunca hace imposible la partida ni junta trenes', () => each('signal', (mode, level) => {
   for (let seed = 1; seed <= 4; seed++) {
-    const g = createGame({ level, mode, seed }), rng = createRng(seed), total = g.queue.length;
+    const g = createGame({ level, mode }), rng = createRng(seed), total = g.queue.length;
     while (!g.done) {
       if (rng() < 0.08) tapSignal(g);
       for (let id; (id = nextTap(g)) !== null;) toggle(g, id);
@@ -93,7 +95,7 @@ test('tocar el semáforo a cualquier hora nunca hace imposible la partida ni jun
   }
 }));
 test('el juego se comporta igual con pantallas lentas o rápidas', () => {
-  const end = (dt) => { const g = createGame({ level: 12, mode: 'experto', seed: 8, lives: 99 }); let used = false; while (!g.done) { if (!used && g.time > 6) used = !!tapSignal(g); step(g, dt); } return g; };
+  const end = (dt) => { const g = createGame({ level: 12, mode: 'experto', lives: 99 }); let used = false; while (!g.done) { if (!used && g.time > 6) used = !!tapSignal(g); step(g, dt); } return g; };
   const a = end(1 / 120), b = end(1 / 30);
   assert.equal(a.hits, b.hits); assert.ok(Math.abs(a.time - b.time) < 0.15);
 });
@@ -101,9 +103,9 @@ test('usar bien el semáforo se nota: quita errores en vez de sumarlos', () => {
   const misses = (who, mode, signal) => { let n = 0; for (let level = SIGNAL.from; level < MAPS.length; level++) for (let seed = 1; seed <= 200; seed++) n += playAs(PEOPLE[who], { level, mode, seed, lives: 99, signal }).misses; return n; };
   for (const [who, mode] of [['casual', 'dificil'], ['buena', 'dificil'], ['experta', 'experto']]) { const [no, yes] = [misses(who, mode, false), misses(who, mode, true)]; assert.ok(yes < no, `${mode}, ${who}: ${no} sin y ${yes} con`); }
 });
-test('el color cambia justo en el taller, también en un ramal y con saltos grandes de tiempo', () => each(SHOP.from, (mode, level) => {
+test('el color cambia justo en el taller, también en un ramal y con saltos grandes de tiempo', () => each('shop', (mode, level) => {
   for (const dt of [1 / 60, 0.4]) {
-    const g = createGame({ level, mode, seed: 11, lives: 99 }); let n = 0;
+    const g = createGame({ level, mode, lives: 99 }); let n = 0;
     while (!g.done) {
       for (let id; (id = nextTap(g)) !== null;) toggle(g, id);
       for (const e of step(g, dt)) if (e.type === 'paint') { n++; assert.ok(e.train.route.includes(g.def.shop.edge)); }
@@ -113,10 +115,10 @@ test('el color cambia justo en el taller, también en un ramal y con saltos gran
 }));
 /** Desvíos que faltan desde donde va el tren hasta la estación de su color; -1 si ya no hay cómo llegar. */
 const canArrive = (g, t) => { const end = g.net.edges[t.route.at(-1)].to, home = g.stationColors.indexOf(t.color); return end.type === 'station' ? end.id === home : g.net.switches[end.id].exits.some((e) => e.reach.includes(home)); };
-test('aunque uno se equivoque en todo, ningún tren de color sale del taller sin destino', () => each(SHOP.from, (mode, level) => {
+test('aunque uno se equivoque en todo, ningún tren de color sale del taller sin destino', () => each('shop', (mode, level) => {
   let out = 0;
   for (let seed = 1; seed <= 6; seed++) {
-    const g = createGame({ level, mode, seed, lives: 999 }), seen = new Set(), { edge, at } = g.def.shop;
+    const g = createGame({ level, mode, lives: 999 }), seen = new Set(), { edge, at } = g.def.shop;
     for (let i = 0; !g.done; i++) {
       if (i % 40 === 0) toggle(g, (i / 40 + seed) % g.switches.length); // toques al azar: pasa de todo
       step(g, 1 / 30);
@@ -128,4 +130,45 @@ test('aunque uno se equivoque en todo, ningún tren de color sale del taller sin
     }
   }
   assert.ok(out > 20);
+}));
+
+const toPair = (g, t) => { const { to } = g.net.edges[t.route.at(-1)]; return to.type === 'station' && g.def.swap.pair.includes(to.id); };
+test('conectadas: son dos estaciones de color, juntas y del mismo desvío, y el túnel negro nunca es una de ellas', () => each('swap', (mode, level) => {
+  const g = createGame({ level, mode }), { pair, switch: id, spot, far } = g.def.swap, sw = g.net.switches[id], [a, b] = pair.map((i) => g.net.stations[i]);
+  assert.deepEqual([sw.x, sw.y], spot); assert.deepEqual(sw.exits.flatMap((e) => e.reach), pair);
+  assert.equal(Math.hypot(a.x - b.x, a.y - b.y), 2);
+  assert.ok(pair.every((i) => g.stationColors[i] !== PASSING));
+  assert.ok(far < g.def.gap[0] * g.def.speed * 0.9, 'nunca caben dos trenes entre el desvío y las estaciones');
+}));
+test('conectadas: cada tren que entra cambia los dos colores entre sí, y se juzga con el color que vio', () => each('swap', (mode, level) => {
+  const g = createGame({ level, mode, lives: 999 }), { pair } = g.def.swap;
+  for (let i = 0, before = [...g.stationColors]; !g.done; i++) {
+    if (i % 35 === 0) toggle(g, (i / 35) % g.switches.length);
+    for (const e of step(g, 1 / 30)) {
+      if (e.type === 'arrive') { assert.equal(e.ok, before[e.station] === e.train.color); if (pair.includes(e.station)) [before[pair[0]], before[pair[1]]] = [before[pair[1]], before[pair[0]]]; }
+      if (e.type === 'swap') assert.ok(!g.trains.some((t) => toPair(g, t)), 'no cambia con otro tren ya en camino');
+    }
+    assert.deepEqual(g.stationColors, before);
+  }
+}));
+test('conectadas: aunque uno se equivoque y use el semáforo a cualquier hora, siempre queda destino', () => each('swap', (mode, level) => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const g = createGame({ level, mode, lives: 999 }), { switch: id } = g.def.swap;
+    for (let i = 0; !g.done; i++) {
+      if (i % 25 === 0) toggle(g, (i / 25 + seed) % g.switches.length);
+      if (i % 90 === 0) tapSignal(g);
+      const near = g.trains.filter((t) => { const { to } = g.net.edges[t.route.at(-1)]; return to.type === 'switch' && to.id === id && canArrive(g, t); });
+      const ev = step(g, 1 / 30);
+      for (const t of near) if (g.net.edges[t.route.at(-1)].to.type === 'switch') assert.ok(canArrive(g, t), 'el cambio dejó un tren sin destino');
+      for (const e of ev) if (e.type === 'swap') assert.ok(!g.trains.some((t) => toPair(g, t)));
+    }
+  }
+}));
+test('conectadas: después de ver el cambio queda el tiempo prometido antes del tren siguiente', () => each('swap', (mode, level) => {
+  const g = createGame({ level, mode }), { switch: id, show } = g.def.swap; let since = -9;
+  while (!g.done) {
+    for (let tap; (tap = nextTap(g)) !== null;) toggle(g, tap);
+    for (const e of step(g, 1 / 60)) { if (e.type === 'swap') since = g.time; if (e.type === 'turn' && e.switch === id) assert.ok(g.time - since >= show + g.def.calm - 0.05, `${mode} ${level + 1}: ${(g.time - since).toFixed(2)} s`); }
+  }
+  assert.equal(g.misses, 0);
 }));

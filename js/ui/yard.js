@@ -1,4 +1,4 @@
-/** Las dos novedades de la torre: el taller de pintura y el semáforo. Mismo papel recortado que estaciones y túneles. */
+/** Las novedades de la torre: el taller de pintura, el semáforo y las estaciones conectadas. Mismo papel recortado que estaciones y túneles. */
 import { s, calm } from './dom.js';
 import { PAINT } from './paint.js';
 import { LOST } from '../engine/game.js';
@@ -69,3 +69,20 @@ export function signalPost() {
 export const barrier = () => s('g.barrier', { 'aria-hidden': 'true' }, s('g.barrier-arm', {},
   p('M-.09-.56H.09V.46H-.09z', '#fff', { stroke: '#fff', 'stroke-width': 0.08, 'stroke-linejoin': 'round' }), p('M-.07-.56H.07V.44H-.07z', '#d8232a'),
   p('M-.07-.3H.07V-.12H-.07zM-.07.06H.07V.24H-.07z', '#fff')));
+
+/**
+ * Estaciones conectadas: un andén morado las une por debajo y, entre las dos vías, un disco con dos flechas que apuntan a
+ * una y a otra. El morado no es color de ningún tren. `a` y `b` son los centros de las estaciones y `from`, el del desvío.
+ */
+export function link(a, b, from) {
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, away = Math.hypot(from.x - mid.x, from.y - mid.y);
+  const at = { x: mid.x + ((from.x - mid.x) / away) * 0.82, y: mid.y + ((from.y - mid.y) / away) * 0.82 }, flat = Math.abs(a.x - b.x) > 0.1;
+  const box = { x: Math.min(a.x, b.x) - 0.93, y: Math.min(a.y, b.y) - 0.95, width: Math.abs(a.x - b.x) + 1.86, height: Math.abs(a.y - b.y) + 1.86, rx: 0.34 };
+  const arrows = s('g.link-arrows', {}, s('g', { transform: flat ? 'rotate(90)' : '' }, p('M-.16.24V-.2M.16-.24V.2', 'none', { class: 'link-line' }), p('M-.16-.36-.32-.12H0zM.16.36 0 .12H.32z', '#fff')));
+  const disc = s('g.link-disc', {}, s('circle', { r: 0.47 }), arrows);
+  const plate = s('g.link-plate', { 'aria-hidden': 'true' }, s('path.link-stem', { d: `M${at.x} ${at.y}L${mid.x} ${mid.y}` }), s('rect.link-edge', box), s('rect.link-floor', box));
+  return { plate, badge: s('g.link', { role: 'img', 'aria-label': 'Estaciones conectadas: cambian de color entre ellas', transform: `translate(${at.x} ${at.y})` }, disc),
+    /** Va a entrar un tren: el disco late, porque el cambio viene. */
+    soon: (on) => disc.classList.toggle('soon', on),
+    spin: () => { if (!calm()) arrows.animate([{ transform: 'rotate(-180deg) scale(1.25)' }, { transform: 'rotate(0) scale(1)' }], { duration: 460, delay: 120, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' }); } };
+}

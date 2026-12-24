@@ -2,6 +2,8 @@
  * Justicia de una partida. Con las vías y la fila de trenes ya sorteadas se sabe qué toques hacen falta y entre qué
  * momentos se puede dar cada uno: desde que pasó el tren anterior (y el que viene ya se ve) hasta que llega al desvío.
  * Si el taller lo pinta, para los desvíos que siguen el rato se cuenta desde que el letrero muestra el color nuevo.
+ * En el desvío de las estaciones conectadas, lo que hace falta depende de cuántos trenes entraron antes, y el rato se cuenta
+ * desde que se ve el último cambio.
  * El semáforo no se cuenta: es una ayuda, y toda partida tiene que poder ganarse sin usarlo.
  */
 const SEE = 0.35; // segundos para reconocer el color de un tren que recién asoma
@@ -21,11 +23,14 @@ export function decisions({ net, stationColors, switches, queue, def }) {
     }
     return steps;
   };
+  const { swap } = def;
+  let turned = false, changed = 0; // si las conectadas están al revés que al empezar, y desde cuándo se ve
   const paths = Object.fromEntries(stationColors.map((c) => [c, path(c)]));
-  for (const { color, paint, at } of queue) for (const { id, want, d, shop } of paths[paint ?? color]) {
-    const by = at + d / def.speed, seen = at + (paint && shop ? shop / def.speed : 0) + SEE;
-    if (state[id] !== want) { out.push({ from: Math.max(seen, passed[id]), by }); state[id] = want; }
+  for (const { color, paint, at } of queue) for (const { id, want: first, d, shop } of paths[paint ?? color]) {
+    const by = at + d / def.speed, seen = at + (paint && shop ? shop / def.speed : 0) + SEE, linked = swap && id === swap.switch, want = linked && turned ? 1 - first : first;
+    if (state[id] !== want) { out.push({ from: Math.max(seen, passed[id], linked ? changed : 0), by }); state[id] = want; }
     passed[id] = by;
+    if (linked) { turned = !turned; changed = by + net.edges[net.switches[id].exits[want].edge].length / def.speed + swap.show; }
   }
   return out;
 }

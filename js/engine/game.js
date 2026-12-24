@@ -1,12 +1,12 @@
 /** Reglas de una partida. No sabe nada de la pantalla: recibe tiempo y toques, y devuelve avisos. */
 import { createRng, shuffle } from './rng.js';
 import { parseMap, pointAt } from './track.js';
-import { levelDef, levelColors, PASSING, WARM_UP } from './levels.js';
+import { levelDef, levelColors, PASSING, tension } from './levels.js';
 import { breath } from './fair.js';
 
 /** Vidas para toda la subida: no se recuperan al pasar de nivel. */
 export const LIVES = 3;
-const FIRST_TRAIN = 1.5, TRIES = 120;
+const FIRST_TRAIN = 1.5;
 /** Cambiar bien un desvío con menos de estos segundos de sobra es un «¡Justo!». Solo se celebra: no da ventaja. */
 export const CLOSE = 0.4;
 
@@ -33,46 +33,54 @@ function placeShop(net, shop) {
   return { ...shop, edge, at, reach: to.type === 'switch' ? net.switches[to.id].exits.flatMap((e) => e.reach) : [to.id] };
 }
 
+/** Las dos estaciones conectadas (`pair`), su desvío y `far`: casillas desde el desvío hasta la más lejana. */
+function placeSwap(net, swap) {
+  const sw = net.switches.find(({ x, y }) => x === swap.spot[0] && y === swap.spot[1]), ends = sw.exits.map((e) => net.edges[e.edge]);
+  return { ...swap, switch: sw.id, pair: ends.map((e) => e.to.id), far: Math.max(...ends.map((e) => e.length)) };
+}
+
 /**
- * Taller: sortea qué trenes llegan de otro color. `paint` es el color con que salen, el que manda para su destino.
- * El negro nunca pasa por la pintura. Uno de los primeros siempre se pinta, para que la novedad se vea luego.
+ * Taller: elige qué trenes llegan de otro color. `paint` es el color con que salen, el que manda para su destino.
+ * El negro nunca pasa por la pintura. Uno de los primeros siempre se pinta, para que la novedad se vea luego y en calma;
+ * los demás se reparten por todo el nivel y se juntan un poco más en los momentos intensos.
  * Todos los colores tienen su estación pasado el taller: hasta llegar a él, el tren va hacia donde dice el color que se ve.
  */
 function visitShop(queue, colors, { share }, rng) {
   const plain = colors.filter((c) => c !== PASSING), can = queue.filter((t) => plain.includes(t.color)), early = can.find((t) => t.id > 0);
-  for (const t of can) {
-    if (t !== early && rng() >= share) continue;
+  const rest = can.filter((t) => t !== early).map((t) => ({ t, k: tension(t.id / (queue.length - 1), queue.length) * 0.6 + rng() })).sort((a, b) => b.k - a.k);
+  for (const t of [early, ...rest.slice(0, Math.round(can.length * share) - 1).map((r) => r.t)]) {
     const others = plain.filter((c) => c !== t.color);
     t.paint = t.color; t.color = others[Math.floor(rng() * others.length)];
   }
 }
 export const finalColor = (train) => train.paint ?? train.color;
 
-/** Espera hasta el tren siguiente: al azar entre el mínimo y el máximo del nivel. `k` va de 0 a 1: al comienzo los dos son un poco más largos. */
-const wait = ({ gap: [min, max] }, k, rng) => (min + (max - min) * rng()) * (WARM_UP + (1 - WARM_UP) * k);
+/** Espera hasta el tren siguiente: la marca la intensidad de ese momento, con una variación chica para que no suene a reloj. */
+const wait = ({ gap: [min, max], trains }, i, rng) => Math.min(max, Math.max(min, (max - (max - min) * tension(i / Math.max(1, trains - 1), trains)) * (0.9 + rng() * 0.2)));
 
-export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, streak = 0, best = streak, tries = TRIES }) {
+/** Un nivel está programado entero: en el mismo modo es siempre igual. `plan` se pasa a mano solo al calibrar. */
+export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, best = streak, plan }) {
   const def = levelDef(level, mode);
-  const rng = createRng(seed);
+  const rng = createRng((plan ?? def.plan) * 104729 + level);
   const net = parseMap(def.map);
   if (def.shop) def.shop = placeShop(net, def.shop);
+  if (def.swap) { def.swap = placeSwap(net, def.swap); def.swap.room = def.swap.far / def.speed + def.swap.show + def.calm; }
   let colors = shuffle(levelColors(net.stations.length), rng);
   // Pasado el taller tienen que estar todas las estaciones de color: lo único que puede quedar antes es el túnel del negro.
-  while (def.shop && !colors.every((c, id) => c === PASSING || def.shop.reach.includes(id))) colors = shuffle(colors, rng);
-  const draw = () => {
-    let at = FIRST_TRAIN;
-    const queue = trainColors(colors, def.trains, rng).map((color, i) => {
-      const item = { id: i, color, at };
-      at += wait(def, i / Math.max(1, def.trains - 1), rng);
-      return item;
-    });
-    if (def.shop) visitShop(queue, colors, def.shop, rng);
-    const deal = { net, def, stationColors: colors, queue, switches: net.switches.map(() => (rng() < 0.5 ? 0 : 1)) };
-    return { ...deal, breath: breath(deal) };
-  };
-  // Se sortea hasta dar con una partida justa: que siempre haya al menos `def.calm` segundos para decidir.
-  let deal = draw();
-  for (let i = 1; i < tries && deal.breath < def.calm; i++) { const other = draw(); if (other.breath > deal.breath) deal = other; }
+  // Y las dos conectadas son de color: el túnel del negro nunca cambia.
+  const fits = () => (!def.shop || colors.every((c, id) => c === PASSING || def.shop.reach.includes(id))) && !(def.swap && def.swap.pair.some((id) => colors[id] === PASSING));
+  while (!fits()) colors = shuffle(colors, rng);
+  const queue = trainColors(colors, def.trains, rng).map((color, id) => ({ id, color, at: FIRST_TRAIN }));
+  if (def.shop) visitShop(queue, colors, def.shop, rng);
+  // Entre dos trenes seguidos que van a las estaciones conectadas hay más espacio: el segundo tiene que alcanzar a ver el cambio.
+  const linked = (t) => def.swap && def.swap.pair.includes(colors.indexOf(finalColor(t)));
+  queue.forEach((t, i) => {
+    if (!i) return;
+    const before = queue[i - 1], pause = wait(def, i - 1, rng);
+    t.at = before.at + (linked(before) && linked(t) ? Math.max(pause, def.swap.room) : pause);
+  });
+  const deal = { net, def, stationColors: colors, queue, switches: net.switches.map(() => (rng() < 0.5 ? 0 : 1)) };
+  deal.breath = breath(deal);
   // `line` es el reloj de la fila que sale del túnel: con el semáforo en rojo se detiene.
   const signal = def.signal && { hold: 0, count: def.signal.refill, flow: 1 };
   return { level, ...deal, signal, line: 0, trains: [], flips: net.switches.map(() => ({ at: -9, before: 0 })), streak, best, time: 0, hits: 0, misses: 0, lives, miss: null, done: false };
@@ -136,7 +144,15 @@ function arrive(game, train, station) {
   return { type: 'arrive', train, station, ok, streak: game.streak };
 }
 
-/** Avanza `dt` segundos. Cada tren mal llevado cuesta una vida; sin vidas, se termina. Devuelve lo que pasó: spawn, paint, turn, go, ready, arrive, end. */
+/** Entró un tren a una de las estaciones conectadas: las dos se cambian el color. El que entró ya fue juzgado con el color que tenía. */
+function trade({ def: { swap }, stationColors }, station, events) {
+  if (!swap || !swap.pair.includes(station)) return;
+  const [a, b] = swap.pair;
+  [stationColors[a], stationColors[b]] = [stationColors[b], stationColors[a]];
+  events.push({ type: 'swap', pair: swap.pair });
+}
+
+/** Avanza `dt` segundos. Cada tren mal llevado cuesta una vida; sin vidas, se termina. Devuelve lo que pasó: spawn, paint, turn, go, ready, arrive, swap, end. */
 export function step(game, dt) {
   const events = [], { signal, def } = game;
   if (game.done) return events;
@@ -170,6 +186,7 @@ export function step(game, dt) {
       if (train.d < edge.length) return true;
       if (edge.to.type === 'station') {
         events.push(arrive(game, train, edge.to.id));
+        trade(game, edge.to.id, events);
         // Cada tren que llega acerca el próximo uso del semáforo.
         if (signal && signal.count < def.signal.refill && ++signal.count === def.signal.refill) events.push({ type: 'ready' });
         return false;

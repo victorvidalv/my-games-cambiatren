@@ -16,7 +16,9 @@ export function nextTap(game, look = Infinity) {
     if (!first.has(edge.to.id) || left < first.get(edge.to.id).left) first.set(edge.to.id, { t, left });
   }
   let best = null;
+  const { swap } = game.def, waiting = swap && game.trains.some((t) => swap.pair.includes(game.net.edges[t.route.at(-1)].to.id) && game.net.edges[t.route.at(-1)].to.type === 'station');
   for (const [id, { t, left }] of first) {
+    if (waiting && id === swap.switch) continue; // hay un tren por entrar: espera a ver el cambio
     const { shop } = game.def, near = t.paint && t.route.at(-1) === shop.edge; // cerca del taller manda el letrero
     if (near && t.d < shop.at - shop.ahead) continue;
     const home = game.stationColors.indexOf(near ? t.paint : t.color);
@@ -27,8 +29,8 @@ export function nextTap(game, look = Infinity) {
   return best?.id ?? null;
 }
 
-export function play({ level, mode, seed, rest = 0, look = Infinity, onStep, dt = 1 / 60 }) {
-  const game = createGame({ level, mode, seed });
+export function play({ level, mode, rest = 0, look = Infinity, onStep, dt = 1 / 60 }) {
+  const game = createGame({ level, mode });
   let ready = 0, most = 0, taps = 0, end = null;
   while (!end) {
     if (game.time > 600) throw new Error('La partida no termina');
@@ -61,9 +63,12 @@ function crowded(game) {
   return game.trains.length >= 3 && game.queue.length > 0;
 }
 
-/** Una persona juega un nivel. Con `signal` usa el semáforo antes de que se le junten los trenes. Devuelve el resultado. */
-export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 1 / 30, signal = false }) {
-  const game = createGame({ level, mode, seed, lives }), rng = createRng(seed * 7919 + level);
+/** Copia de una partida sin empezar, para jugarla muchas veces. */
+const fresh = (g) => ({ ...g, queue: [...g.queue], switches: [...g.switches], stationColors: [...g.stationColors], trains: [], flips: g.flips.map((f) => ({ ...f })), signal: g.signal && { ...g.signal } });
+
+/** Una persona juega un nivel. `seed` cambia lo que se demora y en qué se distrae; el nivel es siempre el mismo. Con `signal` usa el semáforo antes de que se le junten los trenes. Devuelve el resultado. */
+export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 1 / 30, signal = false, dealt }) {
+  const game = dealt ? fresh(dealt) : createGame({ level, mode, lives }), rng = createRng(seed * 7919 + level);
   const unseen = new Set();
   let ready = 0;
   for (;;) {
@@ -84,12 +89,13 @@ export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 
  * Qué tan difícil es un nivel: segundos por toque con los que se pierde, en promedio, un tren por partida.
  * Mientras menos margen, más difícil.
  */
-export function margin(level, mode, games = 120, from = 1) {
+export function margin(level, mode, games = 120, from = 1, plan) {
+  const dealt = createGame({ level, mode, lives: 99, plan });
   let lo = 0.2, hi = 5;
   for (let i = 0; i < 8; i++) {
     const pace = (lo + hi) / 2;
     let lost = 0;
-    for (let s = 0; s < games; s++) lost += playAs({ pace, slip: 0 }, { level, mode, seed: from + s, lives: 99 }).misses;
+    for (let s = 0; s < games; s++) lost += playAs({ pace, slip: 0 }, { level, mode, seed: from + s, dealt }).misses;
     if (lost < games) lo = pace; else hi = pace;
   }
   return (lo + hi) / 2;
