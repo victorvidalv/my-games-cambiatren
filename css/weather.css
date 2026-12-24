@@ -28,6 +28,20 @@
 .gust { inset: 0 -60%; background: linear-gradient(100deg, #fff0 38%, #ffffff8c 50%, #fff0 62%); animation: gust 9s ease-in-out infinite; }
 @keyframes gust { 0%, 35% { transform: translateX(55%); } 80%, 100% { transform: translateX(-55%); } }
 
+/* Niebla y viento de arena: bancos anchos que cruzan despacio, siempre bajo las vías. Cada lámina avanza justo un azulejo. */
+.fog, .sand { --bank: #ffffff8c; --thin: #ffffff4d; animation: comes 60s ease-in-out infinite; } .sand { --bank: #c08a4e73; --thin: #c08a4e40; }
+.fog { background: #eef4f73d; } .sand { background: #c98f5226; }
+.fog.dim { --bank: #a9bbd838; --thin: #a9bbd81f; background: #8fa3c41f; }
+.bank { inset: 0 -900px 0 0; background-size: 900px 620px; will-change: transform; animation: bank 38s linear infinite;
+  background-image: radial-gradient(closest-side, var(--bank), #0000), radial-gradient(closest-side, var(--thin), #0000), radial-gradient(closest-side, var(--bank), #0000);
+  background-position: 0 40px, 420px 250px, 160px 420px; background-size: 900px 620px; }
+.bank.far { inset: 0 -1300px 0 0; background-size: 1300px 480px; opacity: .7; animation: bank-far 90s linear infinite; }
+@keyframes bank { from { transform: translateX(-900px); } to { transform: none; } } @keyframes bank-far { from { transform: none; } to { transform: translateX(-1300px); } }
+.sand .bank { animation-duration: 11s; } .sand .bank.far { animation: bank-sand 19s linear infinite; } @keyframes bank-sand { from { transform: translateX(-1300px); } to { transform: none; } }
+.grit { inset: 0 -420px 0 0; will-change: transform; animation: grit 1.5s linear infinite; background-size: 420px 300px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='300'%3E%3Cg stroke='%23fff3dc' stroke-width='3' stroke-linecap='round' opacity='.8'%3E%3Cpath d='M20 34h58M210 70h84M96 128h40M300 168h62M40 214h76M196 258h52'/%3E%3C/g%3E%3C/svg%3E"); }
+@keyframes grit { from { transform: translateX(-420px); } to { transform: none; } }
+
 /* Sol: rayos anchos que giran muy lento desde una esquina. */
 .sun-rays { width: 190vmax; height: 190vmax; right: -95vmax; top: -95vmax; border-radius: 50%; opacity: .5; animation: sun-turn 90s linear infinite, sun-breath 11s ease-in-out infinite alternate;
   background: repeating-conic-gradient(#fffbe06b 0 9deg, #fffbe000 13deg 26deg, #fffbe06b 30deg); mask: radial-gradient(closest-side, #000 8%, #0000 86%); }

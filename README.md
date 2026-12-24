@@ -24,7 +24,7 @@ npm run calibrar     # elige el programa de salida de cada nivel, para que cada 
 
 Los mapas se dibujan con texto en `js/engine/levels.js`: `T` túnel, `o` estación, `├ ┤ ┬ ┴` desvíos. Ahí mismo están la cantidad de trenes y la velocidad de cada modo. `shop` dice dónde va el taller de pintura (desde el nivel 4) y `swap`, el desvío de las dos estaciones conectadas (desde el 10): cada vez que entra un tren a una, se cambian el color entre ellas. El semáforo está desde el 7.
 
-Los niveles 1 a 5 tienen cinco versiones, de la A a la E (`js/engine/versions.js`), con otras vías, otros trenes y otro paisaje, pero igual de difíciles. En cada partida nueva toca una que no haya salido en las tres anteriores. Para pedir una: `?prueba&version=D`; para medirla: `node tests/calibrar.js normal 3 D`.
+Los niveles 1 a 5 tienen cinco versiones, de la A a la E, y los demás dos, A y B (`js/engine/versions.js`), con otras vías, otros trenes y otro paisaje, pero igual de difíciles. En cada partida nueva toca una que no haya salido en las tres anteriores. Donde hay dos, se alternan, y además se sortea el clima (`SKIES` en `js/ui/landscapes.js`). Para pedir una: `?prueba&version=D`; para medirla: `node tests/calibrar.js normal 3 D`.
 
 Cada nivel está programado entero, y aparte en cada modo: colores, orden de salida, momentos de calma y de esfuerzo, trenes que se pintan y cambios de estación. Siempre es igual. Después de tocar un mapa o un número hay que correr `npm run calibrar` y copiar lo que entrega.
 

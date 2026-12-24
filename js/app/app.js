@@ -3,6 +3,7 @@ import { readyView, overView } from '../ui/ready.js';
 import { loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, loadRecent, saveRecent } from './storage.js';
 import { playLevel } from './play.js';
 import { MAPS, MODES, versionsOf } from '../engine/levels.js';
+import { skiesOf } from '../ui/landscapes.js';
 import { pickVersion, playedVersion } from '../engine/versions.js';
 import { LIVES } from '../engine/game.js';
 import { fx, music } from '../audio/index.js';
@@ -24,16 +25,17 @@ export function startApp(root) {
     updateMoment('now');
   };
   const isNew = () => Object.keys(MODES).every((m) => !loadRecords(m)[0]);
-  /** La versión que toca en un nivel, distinta de las últimas. Con ?prueba&version=B se puede pedir una. */
-  const asked = new URLSearchParams(location.search), draw = (level) => {
-    const count = versionsOf(level).length, want = asked.has('prueba') ? 'ABCDE'.indexOf(asked.get('version') || '-') : -1;
-    return want >= 0 ? Math.min(want, count - 1) : pickVersion(loadRecent(level), count, Math.random);
+  /** Lo que toca en un nivel: su versión y su clima, distintos de los últimos. Con ?prueba&version=B se puede pedir una versión. */
+  const asked = new URLSearchParams(location.search), want = asked.has('prueba') ? 'ABCDE'.indexOf(asked.get('version') || '-') : -1;
+  const draw = (level) => {
+    const count = versionsOf(level).length;
+    return { version: want >= 0 ? Math.min(want, count - 1) : pickVersion(loadRecent('versiones', level), count, Math.random), sky: pickVersion(loadRecent('climas', level), skiesOf(level), Math.random) };
   };
-  function play(level, lives = LIVES, streak = 0, bestStreak = 0, version = draw(level)) {
+  function play(level, lives = LIVES, streak = 0, bestStreak = 0, face = draw(level)) {
     updateMoment('never');
-    saveRecent(level, playedVersion(loadRecent(level), versionsOf(level).length, version));
+    for (const [what, count, now] of [['versiones', versionsOf(level).length, face.version], ['climas', skiesOf(level), face.sky]]) saveRecent(what, level, playedVersion(loadRecent(what, level), count, now));
     playLevel(root, {
-      level, version, mode, lives, streak, bestStreak, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
+      level, face, mode, lives, streak, bestStreak, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
       onEnd: (result) => {
         const record = saveResult(mode, level, result), top = result.passed && level === MAPS.length - 1, lost = LIVES - result.lives;
         const before = top ? saveClimb(mode, lost) : null;
@@ -41,9 +43,9 @@ export function startApp(root) {
         fx(result.passed ? 'win' : 'lose', { level });
         if (top && !lost) fx('perfect', { level });
         if (result.passed) fx('arriving'); else updateMoment('away');
-        const next = result.passed && !top ? draw(level + 1) : 0;
-        show(result.passed ? readyView({ level, version: next, mode, lives: result.lives, before, streak: result.streak, best: result.best, onLeave: () => fx('leaving'), onNext: () => play(level + 1, result.lives, result.streak, result.best, next), onMenu: () => menu() })
-          : overView({ level, version, result, record, onRestart: () => play(0), onMenu: () => menu() }));
+        const next = result.passed && !top ? draw(level + 1) : null;
+        show(result.passed ? readyView({ level, face: next, mode, lives: result.lives, before, streak: result.streak, best: result.best, onLeave: () => fx('leaving'), onNext: () => play(level + 1, result.lives, result.streak, result.best, next), onMenu: () => menu() })
+          : overView({ level, face, result, record, onRestart: () => play(0), onMenu: () => menu() }));
       },
     });
   }

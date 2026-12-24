@@ -40,7 +40,7 @@ export const LANDSCAPES = [
 ];
 
 /**
- * El mismo lugar en otro momento, para las demás versiones, de la B a la E (ver js/engine/versions.js). Cada una dice solo lo que cambia de su paisaje;
+ * El mismo lugar en otro momento, para las demás versiones (ver js/engine/versions.js). Cada una dice solo lo que cambia de su paisaje;
  * el suelo, los adornos y los animales se reparten de nuevo alrededor de sus vías.
  */
 const LOOKS = {
@@ -68,7 +68,36 @@ const LOOKS = {
     { ground: '#c6dbab', layers: ['#d6e6bf', '#a6d3d0', '#8bc2c3'], marks: 'wave', water: true, props: { pine: 4, roundTree: 2.5, reeds: 1.5, flower: 1 }, life: ['sea', 'ripple', 'butterfly'], air: 'petal', weather: 'sun', tunnel: { shape: 'round', rock: '#7d9d74', dark: '#67865f', cap: '#aacb95', arch: 'wood' } },
     { ground: '#93b59b', layers: ['#84a68d', '#769880'], props: { pine: 7, mushroom: 2, stone: 0.6 }, life: ['beam'], weather: 'storm', animals: { horse: 1 }, tunnel: { shape: 'peak', rock: '#56745f', dark: '#435e4c', cap: '#7ba284', arch: 'wood' } },
     { ground: '#e0eae9', layers: ['#cfdddb', '#bfd0cd'], marks: 'dune', props: { snowPine: 7, stone: 0.5 }, life: ['sparkle'], air: 'snow', weather: 'snowfall', animals: { horse: 1 }, tunnel: { shape: 'peak', rock: '#728a86', dark: '#5b726e', cap: '#ffffff', arch: 'wood' } },
-    { ground: '#33504e', layers: ['#3d5d5b', '#486b68'], props: { nightPine: 6, mushroom: 1.5, lantern: 1 }, life: ['halo'], weather: null, dark: true, tunnel: { shape: 'round', rock: '#55736c', dark: '#435e58', cap: '#80a397', arch: 'wood' } }],
+    { ground: '#33504e', layers: ['#3d5d5b', '#486b68'], props: { nightPine: 6, mushroom: 1.5, lantern: 1 }, life: ['halo'], weather: null, dark: true, tunnel: { shape: 'round', rock: '#55736c', dark: '#435e58', cap: '#80a397', arch: 'wood' } }],  5: [ // laguna en otoño
+    { ground: '#e4dab6', layers: ['#eee7ca', '#a4cdd6', '#86b9ca'], props: { reeds: 5, autumnTree: 2.5, stone: 1 }, animals: { horse: 2 }, tunnel: { shape: 'peak', rock: '#a89873', dark: '#8b7c5a', cap: '#d5c48f', arch: 'wood' } }],
+  6: [ // dunas rosadas con palmeras
+    { ground: '#eec6b4', layers: ['#e6b5a1', '#dda48f'], props: { palm: 3, cactus: 3, stone: 1.5 }, tunnel: { shape: 'round', rock: '#b87a68', dark: '#9b6253', cap: '#ecbba8', arch: 'stone' } }],
+  7: [ // bosque de arces
+    { ground: '#e7c5a8', layers: ['#dbae8b', '#ce9a77'], props: { autumnTree: 5, cypress: 1.5, stone: 1 }, farm: false, animals: { sheep: 3 }, tunnel: { shape: 'round', rock: '#a06d53', dark: '#845640', cap: '#d39473', arch: 'wood' } }],
+  8: [ // cañón con río
+    { ground: '#e0b18c', layers: ['#cf9973', '#8abfc6', '#6fabb5'], marks: 'wave', water: true, props: { mesa: 3, stone: 1.5, reeds: 1 }, life: ['ripple', 'eagle'], animals: { horse: 1 }, tunnel: { shape: 'peak', rock: '#a9694b', dark: '#8b5339', cap: '#d8a07c', arch: 'brick' } }],
+  9: [ // aldea en la nieve, al caer la tarde
+    { ground: '#d5dfee', layers: ['#c5d2e6', '#b4c4dd'], props: { snowPine: 5, house: 1.5 }, life: ['sparkle', 'smoke'], animals: { horse: 1, sheep: 1 }, tunnel: { shape: 'round', rock: '#74859f', dark: '#5c6d88', cap: '#ffffff', arch: 'brick' } }],
+  10: [ // hielo verde
+    { ground: '#bfe0dd', layers: ['#dcf0ee', '#97cfcb', '#7dbdba'], props: { crystal: 3, snowPine: 4 }, tunnel: { shape: 'round', rock: '#7fb3b0', dark: '#669a97', cap: '#ffffff', arch: 'stone' } }],
+  11: [ // volcán despierto
+    { ground: '#4a4a53', layers: ['#3b3b44', '#9b4a31', '#c96c3b'], props: { crater: 3, darkStone: 3 }, tunnel: { shape: 'mesa', rock: '#5c5058', dark: '#453b43', cap: '#e08a4c', arch: 'stone' } }],
+  12: [ // noche violeta
+    { ground: '#3c3759', layers: ['#48426a', '#554e7b'], props: { nightPine: 5, lantern: 2.5, house: 0.7 }, tunnel: { shape: 'peak', rock: '#5d5680', dark: '#49436a', cap: '#8d86b3', arch: 'brick' } }],
+  13: [ // aurora sobre el lago azul
+    { ground: '#2b3560', layers: ['#354173', '#4b5f98', '#5b74ad'], marks: 'wave', props: { nightPine: 3, crystal: 3 }, life: ['sparkle', 'ripple'], tunnel: { shape: 'round', rock: '#4a5b8c', dark: '#394875', cap: '#9fb4e6', arch: 'ice' } }],
+  14: [ // cielo al atardecer
+    { ground: '#f2cdbb', layers: ['#f7dccd', '#fbe9de', '#fdf3ec'], props: { cloud: 4, goldStar: 3 }, tunnel: { shape: 'peak', rock: '#e6b7a6', dark: '#cf9b8a', cap: '#ffffff', arch: 'gold' } }],
 };
-/** El paisaje de un nivel en la versión que toca. */
-export const landscape = (level, version = 0) => (version ? { ...LANDSCAPES[level], ...LOOKS[level][version - 1] } : LANDSCAPES[level]);
+/**
+ * El clima de los niveles 6 a 15 se sortea aparte de la versión; nunca toca las vías ni los trenes.
+ * Todos calzan con el lugar y se distinguen de un vistazo (por eso nunca van juntas la lluvia y la tormenta).
+ */
+const SKIES = {
+  5: ['rain', 'sun', 'fog'], 6: ['sun', 'sand', 'rain'], 7: ['storm', 'sun', 'fog'], 8: ['sun', 'storm', 'sand'], 9: ['snowfall', 'sun', 'fog'],
+  10: ['blizzard', 'sun', 'fog'], 11: [null, 'storm', 'fog'], 12: [null, 'storm', 'snowfall'], 13: [null, 'snowfall', 'fog'], 14: [null, 'rain', 'fog'],
+};
+/** Cuántos climas tiene un nivel: 1 si es el de su paisaje. */
+export const skiesOf = (level) => SKIES[level]?.length ?? 1;
+/** El paisaje de un nivel con la cara que toca: `version` (ver versions.js) y `sky`, el clima. */
+export const landscape = (level, { version = 0, sky = 0 } = {}) => ({ ...LANDSCAPES[level], ...(version && LOOKS[level][version - 1]), ...(SKIES[level] && { weather: SKIES[level][sky] }) });

@@ -16,14 +16,15 @@ import { createAmbience } from '../audio/train.js';
 
 const isTall = () => innerHeight > innerWidth;
 
-export function playLevel(root, { level, version = 0, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
-  const game = createGame({ level, version, mode, lives, streak, best: bestStreak });
+/** `face`: la versión y el clima que tocan (ver versions.js y landscapes.js). */
+export function playLevel(root, { level, face = {}, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
+  const game = createGame({ level, version: face.version, mode, lives, streak, best: bestStreak });
   const ambience = createAmbience(fx);
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
-  const land = landscape(level, version);
+  const land = landscape(level, face);
   const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
   music(level); hush(false); drive(false);
   root.replaceChildren(view);
@@ -32,7 +33,7 @@ export function playLevel(root, { level, version = 0, mode, lives, best, streak 
   function mount() {
     if (tall === isTall()) return;
     tall = isTall();
-    board = createBoard(game, { tall, land, sky: [air(land.air, !land.dark && land.air !== 'cloud'), weather(land.weather)], onSwitch, onSignal, onPaint: () => fx('paint', { level }) });
+    board = createBoard(game, { tall, land, sky: [air(land.air, !land.dark && land.air !== 'cloud'), weather(land.weather, land.dark)], onSwitch, onSignal, onPaint: () => fx('paint', { level }) });
     stage.replaceChildren(board.el);
     if (!touched) board.hint(0, true);
     board.hintSignal(!used);
