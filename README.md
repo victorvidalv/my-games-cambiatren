@@ -9,7 +9,7 @@ npm start            # http://localhost:5180
 npm test             # reglas, mapas y música
 npm run version-pwa  # después de cambiar el juego: actualiza la copia para jugar sin internet
 npm run dificultad   # mide qué tan difícil es cada nivel, con jugadores simulados
-npm run calibrar     # busca la separación entre trenes de cada nivel
+npm run calibrar     # busca la espera máxima entre trenes para que cada nivel sea más difícil que el anterior
 ```
 
 ## Organización

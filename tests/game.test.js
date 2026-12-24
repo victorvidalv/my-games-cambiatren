@@ -74,7 +74,7 @@ test('son 15 niveles y cada uno trae más trenes y más rápidos', () => {
 test('en el mismo nivel, experto pide más que difícil, y difícil más que normal', () => {
   for (let i = 0; i < MAPS.length; i++) {
     const [a, b, c] = ['normal', 'dificil', 'experto'].map((m) => levelDef(i, m));
-    assert.ok(a.trains < b.trains && b.trains < c.trains && a.speed < b.speed && b.speed < c.speed && a.gap[1] > b.gap[1] && b.gap[1] > c.gap[1] && a.calm > b.calm && b.calm > c.calm);
+    assert.ok(a.trains < b.trains && b.trains < c.trains && a.speed < b.speed && b.speed < c.speed && a.gap[0] > b.gap[0] && b.gap[0] > c.gap[0] && a.calm > b.calm && b.calm > c.calm);
   }
 });
 /** Segundos por toque con los que cada modo se tiene que poder ganar hasta el último nivel. */

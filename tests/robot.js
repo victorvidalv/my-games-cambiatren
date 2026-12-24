@@ -80,6 +80,21 @@ export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 
   }
 }
 
+/**
+ * Qué tan difícil es un nivel: segundos por toque con los que se pierde, en promedio, un tren por partida.
+ * Mientras menos margen, más difícil.
+ */
+export function margin(level, mode, games = 120, from = 1) {
+  let lo = 0.2, hi = 5;
+  for (let i = 0; i < 8; i++) {
+    const pace = (lo + hi) / 2;
+    let lost = 0;
+    for (let s = 0; s < games; s++) lost += playAs({ pace, slip: 0 }, { level, mode, seed: from + s, lives: 99 }).misses;
+    if (lost < games) lo = pace; else hi = pace;
+  }
+  return (lo + hi) / 2;
+}
+
 /** Sube la torre desde el nivel 1 con las vidas de siempre. Devuelve hasta qué nivel llegó y si la terminó. */
 export function climb(person, mode, seed, signal = false) {
   let lives = LIVES, time = 0;

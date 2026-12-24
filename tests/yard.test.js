@@ -60,7 +60,7 @@ const held = () => { const g = createGame({ level: 10, seed: 4, lives: 99 }); un
 test('semáforo: detiene a los de atrás, deja a media velocidad a los que pasaron y vuelve solo a verde', () => {
   const g = createGame({ level: 10, seed: 4, lives: 99 });
   until(g, () => g.trains.length >= 2 && g.trains.some((t) => behindSignal(g, t)) && g.trains.some((t) => !behindSignal(g, t)));
-  const back = g.trains.find((t) => behindSignal(g, t)), front = g.trains.find((t) => !behindSignal(g, t));
+  const back = g.trains.find((t) => behindSignal(g, t)), front = g.trains.findLast((t) => !behindSignal(g, t));
   assert.equal(tapSignal(g), 'stop');
   for (let i = 0; i < 12; i++) step(g, 1 / 60);
   const [a, b] = [back.run, front.run];
@@ -98,7 +98,7 @@ test('el juego se comporta igual con pantallas lentas o rápidas', () => {
   assert.equal(a.hits, b.hits); assert.ok(Math.abs(a.time - b.time) < 0.15);
 });
 test('usar bien el semáforo se nota: quita errores en vez de sumarlos', () => {
-  const misses = (who, mode, signal) => { let n = 0; for (let level = SIGNAL.from; level < MAPS.length; level++) for (let seed = 1; seed <= 60; seed++) n += playAs(PEOPLE[who], { level, mode, seed, lives: 99, signal }).misses; return n; };
+  const misses = (who, mode, signal) => { let n = 0; for (let level = SIGNAL.from; level < MAPS.length; level++) for (let seed = 1; seed <= 200; seed++) n += playAs(PEOPLE[who], { level, mode, seed, lives: 99, signal }).misses; return n; };
   for (const [who, mode] of [['casual', 'dificil'], ['buena', 'dificil'], ['experta', 'experto']]) { const [no, yes] = [misses(who, mode, false), misses(who, mode, true)]; assert.ok(yes < no, `${mode}, ${who}: ${no} sin y ${yes} con`); }
 });
 test('el color cambia justo en el taller, también en un ramal y con saltos grandes de tiempo', () => each(SHOP.from, (mode, level) => {

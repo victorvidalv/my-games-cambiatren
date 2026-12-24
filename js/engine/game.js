@@ -1,7 +1,7 @@
 /** Reglas de una partida. No sabe nada de la pantalla: recibe tiempo y toques, y devuelve avisos. */
 import { createRng, shuffle } from './rng.js';
 import { parseMap, pointAt } from './track.js';
-import { levelDef, levelColors, PASSING } from './levels.js';
+import { levelDef, levelColors, PASSING, WARM_UP } from './levels.js';
 import { breath } from './fair.js';
 
 /** Vidas para toda la subida: no se recuperan al pasar de nivel. */
@@ -48,8 +48,8 @@ function visitShop(queue, colors, { share }, rng) {
 }
 export const finalColor = (train) => train.paint ?? train.color;
 
-/** Espera hasta el tren siguiente: distinta cada vez, a veces corta y a veces larga, pero nunca menor que `space`. */
-const wait = (def, k, rng) => Math.max(def.space, (def.gap[0] + (def.gap[1] - def.gap[0]) * k) * (0.9 + rng() * 0.65));
+/** Espera hasta el tren siguiente: al azar entre el mínimo y el máximo del nivel. `k` va de 0 a 1: al comienzo los dos son un poco más largos. */
+const wait = ({ gap: [min, max] }, k, rng) => (min + (max - min) * rng()) * (WARM_UP + (1 - WARM_UP) * k);
 
 export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, streak = 0, best = streak, tries = TRIES }) {
   const def = levelDef(level, mode);

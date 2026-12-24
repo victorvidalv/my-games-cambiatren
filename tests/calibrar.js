@@ -1,27 +1,25 @@
 /**
- * Busca, para cada nivel, la menor separación entre trenes con la que salen partidas justas sin problema:
- * que una de cada tres al azar ya dé el tiempo para decidir que promete el modo (`calm`).
- * `npm run calibrar`, o un solo modo: `node tests/calibrar.js normal`.
+ * Busca, para cada nivel, la espera máxima entre trenes (`max`) con la que su dificultad cae justo en la curva del modo (`marginOf`).
+ * Nunca baja de lo justo: al menos una de cada ocho partidas al azar tiene que dar el tiempo para decidir que promete (`calm`).
+ * `npm run calibrar`, o un solo modo: `node tests/calibrar.js normal`. Con un nivel al final, solo ese: `... normal 8`.
  */
-import { MAPS, MODES, levelDef } from '../js/engine/levels.js';
+import { MAPS, MODES, levelDef, marginOf } from '../js/engine/levels.js';
 import { createGame } from '../js/engine/game.js';
-const GAMES = 150, SPACE = 2; // SPACE: casillas mínimas entre dos trenes, para que no se monten
-for (const [mode, { gap: gaps }] of Object.entries(MODES)) {
+import { margin } from './robot.js';
+const GAMES = 150, WIDE = [1.45, 2.5]; // WIDE: cuántas veces el mínimo puede ser el máximo, para que siempre varíe y nunca se haga largo
+for (const [mode, { max }] of Object.entries(MODES)) {
   if (process.argv[2] && process.argv[2] !== mode) continue;
   const out = [];
   MAPS.forEach((_, level) => {
-    gaps[level] = 1;
-    const { speed, calm, space } = levelDef(level, mode);
-    const fair = (gap) => {
-      gaps[level] = gap;
-      let n = 0;
-      for (let seed = 1; seed <= GAMES; seed++) n += createGame({ level, mode, seed, tries: 1 }).breath >= calm;
-      return n / GAMES;
-    };
-    let gap = Math.max(space, SPACE / speed);
-    while (gap < 5 && fair(gap) < 1 / 3) gap += 0.05;
-    gaps[level] = Math.ceil(gap * 100) / 100;
-    out.push(gaps[level]);
+    if (process.argv[3] && Number(process.argv[3]) !== level + 1) return;
+    const { calm, gap: [min] } = levelDef(level, mode), want = marginOf(level, mode);
+    const fair = () => { let n = 0; for (let seed = 1; seed <= GAMES; seed++) n += createGame({ level, mode, seed, tries: 1 }).breath >= calm; return n >= GAMES / 8; };
+    let lo = min * WIDE[0], hi = min * WIDE[1];
+    for (max[level] = lo; lo < hi && !fair(); max[level] = lo) lo += 0.05;
+    for (let i = 0; i < 6; i++) { max[level] = (lo + hi) / 2; if (margin(level, mode, 500) < want) lo = max[level]; else hi = max[level]; }
+    max[level] = Math.round(((lo + hi) / 2) * 100) / 100;
+    out.push(max[level]);
+    if (process.argv[3]) console.log(JSON.stringify({ mode, level: level + 1, min, max: max[level], quiere: want, sale: margin(level, mode, 500, 1000) }));
   });
-  console.log(`${mode}: [${out.join(', ')}]`);
+  if (!process.argv[3]) console.log(`${mode}: [${out.join(', ')}]`);
 }
