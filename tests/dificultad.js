@@ -1,5 +1,6 @@
 /** Mide la dificultad con personas de mentira (ver robot.js): `npm run dificultad`. */
 import { MAPS, MODES, levelDef } from '../js/engine/levels.js';
+import { LIVES } from '../js/engine/game.js';
 import { playAs, climb, PEOPLE } from './robot.js';
 const GAMES = 60, CLIMBS = 100;
 const people = Object.entries(PEOPLE), cell = (x, n = 9) => String(x).padStart(n);
@@ -20,6 +21,6 @@ for (const [mode, { label }] of Object.entries(MODES)) {
   for (const [name, who] of people) for (const signal of [false, true]) {
     const all = Array.from({ length: CLIMBS }, (_, i) => climb(who, mode, i + 1, signal)), reach = all.map((r) => r.reached).sort((a, b) => a - b);
     const pct = (f) => `${Math.round((all.filter(f).length / CLIMBS) * 100)}%`;
-    console.log(`  ${name.padEnd(8)} ${signal ? 'con' : 'sin'} semáforo: suele caer en el nivel ${reach[CLIMBS / 2]}; llega al 15: ${pct((r) => r.reached === 15)}; termina la torre: ${pct((r) => r.top)}`);
+    console.log(`  ${name.padEnd(8)} ${signal ? 'con' : 'sin'} semáforo: suele caer en el nivel ${reach[CLIMBS / 2]}; llega al 15: ${pct((r) => r.reached === 15)}; termina la torre: ${pct((r) => r.top)}; sin perder un corazón: ${pct((r) => r.top && r.lives === LIVES)}`);
   }
 }

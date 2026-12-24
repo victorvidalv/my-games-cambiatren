@@ -16,7 +16,8 @@
 .menu .sound-buttons { align-items: center; } .menu .round-btn { background: #fff; }
 .modes { display: flex; padding: 5px; border-radius: 21px; background: #fff; box-shadow: 0 5px 0 #c3cfd8; }
 .modes label { position: relative; flex: 1; } .modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.modes span { display: grid; place-items: center; min-height: 54px; border-radius: 16px; font-size: 20px; font-weight: 700; transition: background .15s; }
+.modes label > span { display: grid; place-items: center; min-height: 64px; border-radius: 16px; font-size: 20px; font-weight: 700; transition: background .15s; align-content: center; gap: 3px; }
+.modes b { font-weight: inherit; line-height: 1.1; } .modes small { line-height: 15px; } .modes :checked + span small { color: #c6d3de; } .modes .mini-hearts { display: flex; min-height: 0; }
 .modes :checked + span { background: var(--ink); color: #fff; } .modes :focus-visible + span { outline: 3px solid var(--ink); }
 .mode-note { text-align: center; color: #3d5265; font-size: 18px; font-weight: 600; margin-top: 8px; }
 
@@ -39,13 +40,13 @@
 @media (max-width: 480px), (max-height: 460px) { .floor.best { box-shadow: 0 0 0 2px var(--ink); } }
 @media (max-height: 460px) and (orientation: landscape) {
   .menu { --land: 150px; } .side { gap: 9px 12px; padding-bottom: 92px; } .menu-title p { display: none; } .menu h1 { font-size: 46px; }
-  .modes span { min-height: 44px; font-size: 18px; } .mode-note { font-size: 16px; margin-top: 4px; } .btn.play { min-height: 56px; font-size: 23px; }
+  .modes label > span { min-height: 50px; font-size: 18px; } .mode-note { font-size: 16px; margin-top: 4px; } .btn.play { min-height: 56px; font-size: 23px; }
 }
 @media (orientation: portrait) {
   .menu { --land: clamp(140px, 19vh, 260px); grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); row-gap: clamp(12px, 2vh, 28px); }
   .side { padding: 0; } .menu h1 { font-size: clamp(36px, 9.6vw, 104px); } .tower { padding-bottom: calc(var(--land) * .93); } .tower ol, .roof { max-width: 640px; } .floor { font-size: clamp(13px, 1.75vh, 21px); }
 }
-@media (max-width: 480px) { .menu-title p { font-size: 16px; margin-top: 5px; } .btn.play { min-height: 60px; font-size: 24px; } .modes span { min-height: 46px; font-size: 18px; } .mode-note { font-size: 16px; margin-top: 5px; } }
+@media (max-width: 480px) { .menu-title p { font-size: 16px; margin-top: 5px; } .btn.play { min-height: 60px; font-size: 24px; } .modes label > span { min-height: 56px; font-size: 18px; } .mode-note { font-size: 16px; margin-top: 5px; } }
 
 /* Entre niveles. */
 .ready { --land: 42vh; height: 100%; position: relative; isolation: isolate; overflow: hidden; text-align: center; }
@@ -68,4 +69,11 @@
 @keyframes train-out { to { transform: translateX(1700px); } }
 @keyframes spin { from { transform: rotate(-900deg); } }
 .over .scene-puff { animation-duration: 3.4s; }
+/* La cima sin perder un corazón. */
+.perfect .heart-l, .perfect .heart-r { fill: #ffc91f; stroke: #ffc91f; } .perfect .heart-back { stroke: #fff; }
+.perfect .heart { animation: gold-in .5s var(--spring) backwards; } .perfect .heart:nth-child(1) { animation-delay: .5s; } .perfect .heart:nth-child(2) { animation-delay: .62s; } .perfect .heart:nth-child(3) { animation-delay: .74s; } .perfect .heart:nth-child(4) { animation-delay: .86s; } .perfect .heart:nth-child(5) { animation-delay: .98s; }
+@keyframes gold-in { from { transform: scale(0) rotate(-40deg); } }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; } .confetti i { position: absolute; top: -20px; width: 11px; height: 15px; border-radius: 2px; animation: confetti var(--t) var(--w) linear infinite backwards; }
+@keyframes confetti { from { transform: translateY(-20px) rotate(0); } to { transform: translate(40px, 105vh) rotate(640deg); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
 @media (max-height: 460px) { .ready { --land: 44vh; } .ready-text { height: 66%; } .ready h1 { font-size: 50px; } .ready-actions .play { min-width: 200px; min-height: 56px; font-size: 23px; } }

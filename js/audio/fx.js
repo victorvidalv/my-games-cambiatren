@@ -60,5 +60,10 @@ export const FX = {
     [0, 2, 4, 7].forEach((d, i) => tone(c, o, 'piano', t + i * 0.11, 0.5, pitch(THEMES[level], d) + 12, 0.24));
     for (let i = 0; i < 3; i++) tone(c, o, 'bell', t + 0.5 + i * 0.16, 0.6, pitch(THEMES[level], [7, 9, 11][i]) + 12, 0.26);
   },
+  /** Subida perfecta: la escalera del triunfo sigue subiendo, con brillo. */
+  perfect: (c, o, t, { level = 0 }) => {
+    for (let i = 0; i < 10; i++) tone(c, o, 'bell', t + 0.95 + i * 0.09, 0.7, pitch(THEMES[level], [0, 2, 4, 7, 9, 11, 14, 11, 14, 16][i]) + 12, 0.16);
+    hiss(c, o, t + 0.95, 1.4, 0.1, 'highpass', 4800, 8200);
+  },
   lose: (c, o, t, { level = 0 }) => [4, 2, 0].forEach((d, i) => tone(c, o, 'piano', t + i * 0.2, 0.5, pitch(THEMES[level], d), 0.24)),
 };

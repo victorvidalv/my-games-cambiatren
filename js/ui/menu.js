@@ -5,6 +5,7 @@ import { MAPS, MODES, levelDef } from '../engine/levels.js';
 import { LANDSCAPES } from './landscapes.js';
 import { soundButtons } from './sound-buttons.js';
 import { scene, sky } from './scene.js';
+import { climbHearts } from './hearts.js';
 import { VERSION } from '../version.js';
 
 const HOME = 1; // el inicio se ve como la Pradera
@@ -12,8 +13,11 @@ const roof = () => s('svg.roof', { viewBox: '0 0 400 56', 'aria-hidden': 'true' 
   s('path', { d: 'M200 30V3', stroke: '#1d3146', 'stroke-width': 4, 'stroke-linecap': 'round' }), s('path', { d: 'M202 3 228 11 202 19z', fill: '#d8232a' }),
   s('path', { d: 'M2 56 26 38Q30 34 36 34H364Q370 34 374 38L398 56z', fill: '#1d3146' }), s('path', { d: 'M150 34 192 22Q200 20 208 22L250 34z', fill: '#1d3146' }));
 
+/** Lo mejor de cada modo: los corazones con que se terminó o, si no, hasta qué nivel se llegó. */
+const status = ({ lost, reached }) => (lost !== null ? climbHearts(lost) : h('small', {}, !reached ? 'Sin jugar' : `Nivel ${reached}`));
+
 /** La torre se lee de abajo hacia arriba: el nivel 1 está abajo (el orden lo da css/menu.css). */
-export function menuView(mode, records, { onPlay, onMode }) {
+export function menuView(mode, records, climbs, { onPlay, onMode }) {
   const { pace, trains: [from, to] } = MODES[mode];
   const best = Math.max(-1, ...Object.keys(records).map(Number));
   const floor = (level, i) => {
@@ -25,10 +29,10 @@ export function menuView(mode, records, { onPlay, onMode }) {
   return h('section.menu', { style: `background:${sky(LANDSCAPES[HOME])}` },
     scene(LANDSCAPES[HOME], 4, 'rojo', 420),
     h('div.side', {},
-      h('div.menu-title', {}, h('h1.title-paper', {}, 'cambiaTREN!'), h('p', {}, 'Cada tren a la estación de su color, y el negro a su túnel. Tienes 3 vidas para subir los 15 niveles.')),
+      h('div.menu-title', {}, h('h1.title-paper', {}, 'cambiaTREN!'), h('p', {}, 'Cada tren a la estación de su color, y el negro a su túnel. Tienes 5 vidas para subir los 15 niveles.')),
       h('div.mode-box', {},
         h('div.modes', { role: 'radiogroup', 'aria-label': 'Dificultad' }, Object.entries(MODES).map(([id, m]) =>
-          h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, m.label)))),
+          h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, h('b', {}, m.label), status(climbs[id]))))),
         h('p.mode-note', {}, `De ${from} a ${to} trenes, ${pace}`)),
       h('button.btn.solid.play', { on: { click: onPlay } }, 'Jugar'),
       soundButtons()),

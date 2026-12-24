@@ -107,7 +107,7 @@ export function climb(person, mode, seed, signal = false) {
   for (let level = 0; level < MAPS.length; level++) {
     const r = playAs(person, { level, mode, seed: seed * 100 + level, lives, signal });
     time += r.time; lives = r.lives;
-    if (!r.passed) return { reached: level + 1, top: false, time };
+    if (!r.passed) return { reached: level + 1, top: false, lives, time };
   }
-  return { reached: MAPS.length, top: true, time };
+  return { reached: MAPS.length, top: true, lives, time };
 }

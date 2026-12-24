@@ -30,6 +30,8 @@ body {
 @keyframes heart-l { 0%, 25% { transform: none; } 100% { transform: translate(-9px, 24px) rotate(-38deg); } }
 @keyframes heart-r { 0%, 25% { transform: none; } 100% { transform: translate(9px, 24px) rotate(38deg); } }
 .hearts.last .heart:first-child { animation: beat 1s ease-in-out infinite; }
+.hearts.clean .heart-back { stroke: #f0b400; stroke-width: 4.5; }
+.mini-hearts { display: flex; gap: 1px; } .mini-hearts svg { width: 15px; height: 15px; fill: var(--red); } .mini-hearts .gone { fill: #b9c6d0; } .mini-hearts.gold svg { fill: #f0b400; }
 @keyframes beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } }
 h1, h2, p, dl, dd { margin: 0; }
 h1, h2 { font-weight: 800; line-height: 1.08; text-wrap: balance; }

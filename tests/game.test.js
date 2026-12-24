@@ -81,20 +81,25 @@ const REST = { normal: 1, dificil: 0.75, experto: 0.55 };
 test('ningún nivel es imposible: a un ritmo de toques razonable se ganan casi todas las partidas', () => {
   for (const mode of Object.keys(MODES)) for (let i = 0; i < MAPS.length; i++) {
     let wins = 0;
-    for (let k = 0; k < 20; k++) wins += play({ level: i, mode, rest: REST[mode] * (0.8 + k * 0.01), look: 3, dt: 1 / 30 }).misses < LIVES;
+    for (let k = 0; k < 20; k++) wins += play({ level: i, mode, rest: REST[mode] * (0.8 + k * 0.01), look: 3, dt: 1 / 30 }).misses < 3;
     assert.ok(wins >= 17, `${mode} ${i + 1}: ${wins} de 20`);
   }
 });
 /** Subidas completas de personas de mentira (ver robot.js): cada modo tiene que costar lo que promete. */
-test('normal cuesta un poco, en difícil cuesta llegar al 15 y experto es muy exigente pero se logra', () => {
+test('normal se termina, difícil pide jugar bien, experto pide ser experto, y no perder ni un corazón cuesta en todos', () => {
   const rate = (who, mode, ok) => Array.from({ length: 60 }, (_, i) => climb(PEOPLE[who], mode, i + 500)).filter(ok).length / 60;
-  const top = (r) => r.top, last = (r) => r.reached === MAPS.length;
+  const top = (r) => r.top, clean = (r) => r.top && r.lives === LIVES;
   const between = (x, a, b, what) => assert.ok(x >= a && x <= b, `${what}: ${x.toFixed(2)}`);
-  between(rate('casual', 'normal', last), 0.2, 0.65, 'normal, jugador tranquilo llega al 15');
-  between(rate('buena', 'normal', last), 0.8, 1, 'normal, buen jugador llega al 15');
-  between(rate('buena', 'dificil', last), 0.3, 0.7, 'difícil, buen jugador llega al 15');
-  between(rate('experta', 'experto', top), 0.12, 0.5, 'experto, jugador experto termina');
-  between(rate('buena', 'experto', last), 0, 0.05, 'experto, buen jugador llega al 15');
+  between(rate('casual', 'normal', top), 0.55, 0.92, 'normal, jugador tranquilo termina');
+  between(rate('buena', 'normal', top), 0.9, 1, 'normal, buen jugador termina');
+  between(rate('casual', 'dificil', top), 0, 0.12, 'difícil, jugador tranquilo termina');
+  between(rate('buena', 'dificil', top), 0.7, 0.98, 'difícil, buen jugador termina');
+  between(rate('buena', 'experto', top), 0, 0.1, 'experto, buen jugador termina');
+  between(rate('experta', 'experto', top), 0.7, 0.98, 'experto, jugador experto termina');
+  // La subida perfecta es el gran reto de cada modo.
+  between(rate('casual', 'normal', clean), 0, 0.1, 'normal, jugador tranquilo sin perder un corazón');
+  between(rate('buena', 'dificil', clean), 0, 0.15, 'difícil, buen jugador sin perder un corazón');
+  between(rate('experta', 'experto', clean), 0, 0.15, 'experto, jugador experto sin perder un corazón');
 });
 
 test('el tren negro está en los 15 niveles y su destino no es una estación más', async () => {

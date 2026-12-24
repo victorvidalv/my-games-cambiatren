@@ -11,6 +11,14 @@ try {
 export const loadRecords = (mode) => read()[mode] ?? {};
 export const loadMode = () => read().elegido ?? 'normal';
 export const saveMode = (mode) => write({ ...read(), elegido: mode });
+/** Mejor subida completa de un modo: cuántos corazones se perdieron. `null` si todavía no se termina con cuenta de corazones. */
+export const loadClimb = (mode) => read().cima?.[mode] ?? null;
+/** Guarda una subida completa. Devuelve la mejor de antes (o null). */
+export function saveClimb(mode, lost) {
+  const all = read(), before = all.cima?.[mode] ?? null;
+  if (before === null || lost < before) write({ ...all, cima: { ...all.cima, [mode]: lost } });
+  return before;
+}
 /** Novedades que ya se explicaron en este aparato. */
 export const seenLesson = (name) => !!read().visto?.[name];
 export const markLesson = (name) => { const all = read(); write({ ...all, visto: { ...all.visto, [name]: true } }); };

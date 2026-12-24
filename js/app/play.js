@@ -79,7 +79,7 @@ export function playLevel(root, { level, mode, lives, best, streak = 0, bestStre
   function lost() {
     hud.lose();
     view.classList.remove('hurt'); void view.offsetWidth; view.classList.add('hurt');
-    const text = ['Se acabaron', '¡Te queda una!', 'Te quedan 2'][game.lives];
+    const text = ['Se acabaron', '¡Te queda una!'][game.lives] ?? `Te quedan ${game.lives}`;
     hud.say('Vida perdida', text);
   }
   function frame(now) {

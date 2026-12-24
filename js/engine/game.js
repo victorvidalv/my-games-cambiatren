@@ -5,7 +5,7 @@ import { levelDef, levelColors, PASSING, tension } from './levels.js';
 import { breath } from './fair.js';
 
 /** Vidas para toda la subida: no se recuperan al pasar de nivel. */
-export const LIVES = 3;
+export const LIVES = 5;
 const FIRST_TRAIN = 1.5;
 /** Cambiar bien un desvío con menos de estos segundos de sobra es un «¡Justo!». Solo se celebra: no da ventaja. */
 export const CLOSE = 0.4;

@@ -3,8 +3,8 @@ import { h, calm } from './dom.js';
 import { LANDSCAPES } from './landscapes.js';
 import { air } from './scenery.js';
 import { scene, sky } from './scene.js';
-import { hearts } from './hearts.js';
-import { MAPS, COLORS, PASSING, SHOP, SIGNAL, levelDef } from '../engine/levels.js';
+import { hearts, lostText } from './hearts.js';
+import { MAPS, COLORS, PASSING, SHOP, SIGNAL, SWAP, MODES, levelDef } from '../engine/levels.js';
 import { LIVES } from '../engine/game.js';
 
 function screen(kind, at, color, { above, title, below, lives, main, onMain, onMenu }) {
@@ -16,12 +16,26 @@ function screen(kind, at, color, { above, title, below, lives, main, onMain, onM
 }
 
 const seguidos = (n, what = 'Racha') => h('b', {}, `${what}: ${n} seguidos`);
-export function readyView({ level, mode, lives, streak, best, onLeave, onNext, onMenu }) {
+/**
+ * La cima: cuántos corazones costó la subida y cómo queda frente a la mejor de antes (`before`, null si es la primera).
+ * Sin perder ninguno es la subida perfecta: corazones dorados y papel picado.
+ */
+function topView({ level, mode, lives, before, best, onMenu }) {
+  const lost = LIVES - lives, { label } = MODES[mode], color = COLORS[(level + 1) % COLORS.length];
+  const news = !lost ? (before === 0 ? 'Otra vez perfecta' : 'Récord imposible de superar') : before === null ? 'Tu primera subida completa' : lost < before ? 'Nuevo récord' : `Tu mejor: ${before ? `${before} ${before === 1 ? 'perdido' : 'perdidos'}` : 'perfecta'}`;
+  const view = screen(lost ? 'top' : 'top perfect', level, color, { above: ['15 niveles superados', h('b', {}, news), best >= 5 && seguidos(best, 'Mejor racha')], title: lost ? `¡Terminaste ${label}!` : '¡Subida perfecta!',
+    below: lost ? lostText(lost) : `${label} completo, sin perder un corazón`, lives, main: 'Ver la torre', onMain: onMenu });
+  if (!lost) view.append(h('div.confetti', { 'aria-hidden': 'true' }, Array.from({ length: 36 }, (_, i) =>
+    h('i', { style: `left:${(i * 37) % 100}%;--w:${((i * 53) % 40) / 10}s;--t:${3.2 + ((i * 29) % 20) / 10}s;background:${['#ffd21f', '#d8232a', '#1f55d8', '#1f9d57', '#fff'][i % 5]}` }))));
+  return view;
+}
+
+export function readyView({ level, mode, lives, before, streak, best, onLeave, onNext, onMenu }) {
+  if (level === MAPS.length - 1) return topView({ level, mode, lives, before, best, onMenu });
   const color = COLORS[(level + 1) % COLORS.length];
-  if (level === MAPS.length - 1) return screen('top', level, color, { above: ['Nivel 15 superado', best >= 5 && seguidos(best, 'Mejor racha')], title: '¡Llegaste a la cima!', below: lives === LIVES ? 'Subiste los 15 niveles sin perder una vida' : 'Subiste los 15 niveles', lives, main: 'Ver la torre', onMain: onMenu });
   let leaving = false;
   const view = screen('next', level + 1, color, {
-    above: [`Nivel ${level + 1} superado`, streak >= 5 && seguidos(streak)], title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes${{ [SHOP.from]: ' y un taller de pintura', [SIGNAL.from]: ' y un semáforo' }[level + 1] ?? ''}`, lives, main: '¡Vamos!',
+    above: [`Nivel ${level + 1} superado`, streak >= 5 && seguidos(streak)], title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes${{ [SHOP.from]: ' y un taller de pintura', [SIGNAL.from]: ' y un semáforo', [SWAP.from]: ' y estaciones conectadas' }[level + 1] ?? ''}`, lives, main: '¡Vamos!',
     onMain: () => {
       if (leaving) return;
       leaving = true;
