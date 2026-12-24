@@ -38,3 +38,37 @@ export const LANDSCAPES = [
   { ground: '#a6d4f1', layers: ['#c0e1f6', '#d8edfa', '#ecf6fd'], marks: 'none', props: { cloud: 4, goldStar: 2 }, life: ['balloon', 'sparkle'], air: 'cloud',
     tunnel: { shape: 'round', rock: '#cfe3f3', dark: '#b3cfe5', cap: '#ffffff', arch: 'gold' } },
 ];
+
+/**
+ * El mismo lugar en otro momento, para las demás versiones, de la B a la E (ver js/engine/versions.js). Cada una dice solo lo que cambia de su paisaje;
+ * el suelo, los adornos y los animales se reparten de nuevo alrededor de sus vías.
+ */
+const LOOKS = {
+  0: [ // atardecer; día de lluvia; noche; mar turquesa
+    { ground: '#f3cfa4', layers: ['#fae2bd', '#a9b4d8', '#8d9bc9'], props: { palm: 5, shell: 2, stone: 0.6 }, tunnel: { shape: 'round', rock: '#c99a78', dark: '#ab7d60', cap: '#e6bf8e', arch: 'stone' } },
+    { ground: '#dfd8c2', layers: ['#ebe6d6', '#94c0c4', '#78a9b1'], props: { palm: 3, reeds: 2.5, stone: 1.2, shell: 1 }, weather: 'rain', tunnel: { shape: 'mesa', rock: '#aaa58f', dark: '#8c8874', cap: '#94b88d', arch: 'stone' } },
+    { ground: '#4d5f7c', layers: ['#5b6f8e', '#34507a', '#2b4570'], props: { palm: 4, lantern: 1.5, stone: 1 }, life: ['sea', 'boat', 'halo'], air: 'starry', weather: null, dark: true, tunnel: { shape: 'round', rock: '#64799a', dark: '#51668a', cap: '#8ba2c0', arch: 'stone' } },
+    { ground: '#f6e3d3', layers: ['#fcf1e7', '#98ddd3', '#76cdc3'], props: { umbrella: 3, palm: 3, shell: 2 }, tunnel: { shape: 'peak', rock: '#c9ab93', dark: '#ad8e77', cap: '#a5cf9b', arch: 'wood' } }],
+  1: [ // primavera con lluvia; campo de trigo; tarde rosada; estanques
+    { ground: '#bddcb0', layers: ['#cde7c1', '#dcefd2'], props: { flower: 6, roundTree: 2, stone: 0.4 }, weather: 'rain', farm: false, animals: { sheep: 4 }, tunnel: { shape: 'peak', rock: '#83a98a', dark: '#6b9073', cap: '#c3e0b6', arch: 'stone' } },
+    { ground: '#ecdca6', layers: ['#e2ce8c', '#d8c178'], marks: 'row', props: { roundTree: 3, cypress: 1, flower: 1.5 }, animals: { horse: 3 }, tunnel: { shape: 'round', rock: '#b9a266', dark: '#9c8650', cap: '#dccb8d', arch: 'wood' } },
+    { ground: '#f0d2be', layers: ['#f6e0d1', '#e8c3ac'], props: { roundTree: 2, autumnTree: 2, flower: 3 }, weather: null, animals: { cow: 2, sheep: 2 }, tunnel: { shape: 'mesa', rock: '#c08f78', dark: '#a3755f', cap: '#e3b8a0', arch: 'brick' } },
+    { ground: '#cbe0b0', layers: ['#dcebc7', '#aad6de', '#8fc9d5'], marks: 'wave', water: true, props: { roundTree: 3, reeds: 3, flower: 2 }, life: ['ripple', 'butterfly', 'sea'], farm: false, animals: { cow: 3 }, tunnel: { shape: 'round', rock: '#7ea57a', dark: '#688e65', cap: '#acd09c', arch: 'wood' } }],
+  2: [ // vendimia de otoño; mañana fresca; helada; lavanda
+    { ground: '#ecd6b0', layers: ['#dfbf95', '#d3ab80'], props: { vine: 4, autumnTree: 2.5, cypress: 1 }, air: 'leaf', weather: 'sun', animals: { horse: 2 }, tunnel: { shape: 'round', rock: '#b38a62', dark: '#96704c', cap: '#dab389', arch: 'brick' } },
+    { ground: '#cfdfc6', layers: ['#bdd1b3', '#aec5a3'], props: { cypress: 5, vine: 2, house: 0.8 }, weather: null, farm: false, animals: { cow: 2, sheep: 1 }, tunnel: { shape: 'peak', rock: '#7f9a7c', dark: '#698366', cap: '#b9d0ae', arch: 'stone' } },
+    { ground: '#e0e9e6', layers: ['#d0dcd8', '#c1d0cb'], props: { cypress: 4, vine: 3, stone: 0.4 }, life: ['sparkle'], air: 'snow', weather: 'snowfall', animals: { sheep: 3 }, tunnel: { shape: 'peak', rock: '#82958f', dark: '#6b7f79', cap: '#ffffff', arch: 'brick' } },
+    { ground: '#dcd6e6', layers: ['#cdc3df', '#beb2d6'], props: { cypress: 3, flower: 3, house: 0.6 }, weather: 'sun', farm: true, animals: { horse: 1, sheep: 1 }, tunnel: { shape: 'round', rock: '#9489ab', dark: '#7a7093', cap: '#c3b9d8', arch: 'stone' } }],
+  3: [ // pueblo nevado; de noche; de la costa; en otoño
+    { ground: '#e8eef2', layers: ['#dae4ea', '#cbd8e0'], marks: 'dune', props: { house: 4, snowPine: 2.5 }, air: 'snow', weather: 'snowfall', animals: { sheep: 2 }, tunnel: { shape: 'peak', rock: '#8794a0', dark: '#6d7a87', cap: '#ffffff', arch: 'brick' } },
+    { ground: '#3b4d62', layers: ['#455a71', '#506781'], props: { house: 4, lantern: 2, nightPine: 1.5 }, life: ['halo', 'smoke'], air: 'starry', animals: {}, dark: true, tunnel: { shape: 'round', rock: '#566c84', dark: '#455a70', cap: '#7f98b1', arch: 'brick' } },
+    { ground: '#efe3c8', layers: ['#f8f0dc', '#a8d8e2', '#8ac8d6'], marks: 'wave', water: true, props: { house: 4, palm: 1.5, shell: 1 }, life: ['sea', 'boat', 'smoke'], air: 'gull', weather: 'sun', animals: {}, tunnel: { shape: 'round', rock: '#c0a988', dark: '#a48d6d', cap: '#a9cc96', arch: 'brick' } },
+    { ground: '#e6cda8', layers: ['#dcbd92', '#d0ad7f'], props: { house: 4, autumnTree: 3 }, air: 'leaf', weather: 'rain', animals: { horse: 2 }, tunnel: { shape: 'mesa', rock: '#ab8259', dark: '#8e6945', cap: '#dba76c', arch: 'brick' } }],
+  4: [ // claro con laguna; bosque hondo con tormenta; nevado; de noche
+    { ground: '#c6dbab', layers: ['#d6e6bf', '#a6d3d0', '#8bc2c3'], marks: 'wave', water: true, props: { pine: 4, roundTree: 2.5, reeds: 1.5, flower: 1 }, life: ['sea', 'ripple', 'butterfly'], air: 'petal', weather: 'sun', tunnel: { shape: 'round', rock: '#7d9d74', dark: '#67865f', cap: '#aacb95', arch: 'wood' } },
+    { ground: '#93b59b', layers: ['#84a68d', '#769880'], props: { pine: 7, mushroom: 2, stone: 0.6 }, life: ['beam'], weather: 'storm', animals: { horse: 1 }, tunnel: { shape: 'peak', rock: '#56745f', dark: '#435e4c', cap: '#7ba284', arch: 'wood' } },
+    { ground: '#e0eae9', layers: ['#cfdddb', '#bfd0cd'], marks: 'dune', props: { snowPine: 7, stone: 0.5 }, life: ['sparkle'], air: 'snow', weather: 'snowfall', animals: { horse: 1 }, tunnel: { shape: 'peak', rock: '#728a86', dark: '#5b726e', cap: '#ffffff', arch: 'wood' } },
+    { ground: '#33504e', layers: ['#3d5d5b', '#486b68'], props: { nightPine: 6, mushroom: 1.5, lantern: 1 }, life: ['halo'], weather: null, dark: true, tunnel: { shape: 'round', rock: '#55736c', dark: '#435e58', cap: '#80a397', arch: 'wood' } }],
+};
+/** El paisaje de un nivel en la versión que toca. */
+export const landscape = (level, version = 0) => (version ? { ...LANDSCAPES[level], ...LOOKS[level][version - 1] } : LANDSCAPES[level]);

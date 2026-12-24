@@ -1,14 +1,14 @@
 /** Las pantallas entre niveles: «¡Vamos al nivel 8!» y el final de la subida. */
 import { h, calm } from './dom.js';
-import { LANDSCAPES } from './landscapes.js';
+import { landscape } from './landscapes.js';
 import { air } from './scenery.js';
 import { scene, sky } from './scene.js';
 import { hearts, lostText } from './hearts.js';
 import { MAPS, COLORS, PASSING, SHOP, SIGNAL, SWAP, MODES, levelDef } from '../engine/levels.js';
 import { LIVES } from '../engine/game.js';
 
-function screen(kind, at, color, { above, title, below, lives, main, onMain, onMenu }) {
-  const land = LANDSCAPES[at];
+function screen(kind, at, color, { above, title, below, lives, main, onMain, onMenu, version }) {
+  const land = landscape(at, version);
   return h('section.ready', { style: `background:${sky(land)}`, class: `ready ${kind}${land.dark ? ' dark' : ''}` },
     air(land.air), scene(land, at + 3, color, 1600),
     h('div.ready-text', {}, h('p.ready-above', {}, above), h('h1.title-paper', {}, title), h('p.ready-below', {}, below), hearts(lives).el,
@@ -30,12 +30,13 @@ function topView({ level, mode, lives, before, best, onMenu }) {
   return view;
 }
 
-export function readyView({ level, mode, lives, before, streak, best, onLeave, onNext, onMenu }) {
+/** `version`: la que toca en el nivel siguiente, para que su pantalla ya muestre ese paisaje. */
+export function readyView({ level, version, mode, lives, before, streak, best, onLeave, onNext, onMenu }) {
   if (level === MAPS.length - 1) return topView({ level, mode, lives, before, best, onMenu });
   const color = COLORS[(level + 1) % COLORS.length];
   let leaving = false;
   const view = screen('next', level + 1, color, {
-    above: [`Nivel ${level + 1} superado`, streak >= 5 && seguidos(streak)], title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes${{ [SHOP.from]: ' y un taller de pintura', [SIGNAL.from]: ' y un semáforo', [SWAP.from]: ' y estaciones conectadas' }[level + 1] ?? ''}`, lives, main: '¡Vamos!',
+    version,    above: [`Nivel ${level + 1} superado`, streak >= 5 && seguidos(streak)], title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes${{ [SHOP.from]: ' y un taller de pintura', [SIGNAL.from]: ' y un semáforo', [SWAP.from]: ' y estaciones conectadas' }[level + 1] ?? ''}`, lives, main: '¡Vamos!',
     onMain: () => {
       if (leaving) return;
       leaving = true;
@@ -47,8 +48,8 @@ export function readyView({ level, mode, lives, before, streak, best, onLeave, o
   return view;
 }
 
-export const overView = ({ level, result: { hits, total, miss, best }, record, onRestart, onMenu }) => screen('over', level, miss.train, {
-  above: [`Llevaste ${hits} de ${total} trenes`, best >= 5 && seguidos(best, 'Mejor racha'), record && h('b', {}, 'Nuevo récord')],
+export const overView = ({ level, version, result: { hits, total, miss, best }, record, onRestart, onMenu }) => screen('over', level, miss.train, {
+  version,  above: [`Llevaste ${hits} de ${total} trenes`, best >= 5 && seguidos(best, 'Mejor racha'), record && h('b', {}, 'Nuevo récord')],
   title: `Llegaste al nivel ${level + 1}`, lives: 0, below: `Sin vidas: el tren ${miss.was ? `${miss.was}, pintado de ${miss.train},` : miss.train} entró ${miss.station === PASSING ? 'al túnel del tren negro' : `a la estación ${miss.station === 'rojo' ? 'roja' : miss.station === 'amarillo' ? 'amarilla' : miss.station}`}`,
   main: 'Empezar de nuevo', onMain: onRestart, onMenu,
 });

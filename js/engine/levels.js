@@ -1,3 +1,5 @@
+import { VERSIONS } from './versions.js';
+
 /**
  * La torre: 15 niveles. Cada uno tiene su mapa; el modo pone la cantidad de trenes y la velocidad.
  * El túnel está siempre en el mismo lugar (a la izquierda, al centro): lo que cambia son las vías.
@@ -207,13 +209,17 @@ export function tension(k, trains) {
   return low + (top - low) * (p < 0.75 ? p / 0.75 : Math.max(0, (1 - p) / 0.25));
 }
 
-export function levelDef(level, mode = 'normal') {
-  const m = MODES[mode], last = MAPS.length - 1;
+/** Las versiones de un nivel: la A y, si tiene, las demás (B, C…). */
+export const versionsOf = (level) => [MAPS[level], ...(VERSIONS[level] ?? []).map((v) => ({ name: MAPS[level].name, ...v }))];
+
+export function levelDef(level, mode = 'normal', version = 0) {
+  const m = MODES[mode], last = MAPS.length - 1, map = versionsOf(level)[version];
+  const [max, plan] = version ? map.programs[mode] : [m.max[level], m.plan[level]];
   const at = ([from, to]) => from + ((to - from) * level) / last;
   const share = SHOP.share[0] + ((SHOP.share[1] - SHOP.share[0]) * (level - SHOP.from)) / (last - SHOP.from);
-  return { ...MAPS[level], mode, shop: !!MAPS[level].shop && { ...SHOP, share, spot: MAPS[level].shop },
-    swap: !!MAPS[level].swap && { ...SWAP, spot: MAPS[level].swap }, signal: level >= SIGNAL.from && SIGNAL,
-    trains: Math.round(at(m.trains)), speed: at(m.speed), calm: at(m.calm), gap: [at(m.min), m.max[level]], plan: m.plan[level] };
+  return { name: map.name, map: map.map, mode, version, shop: !!map.shop && { ...SHOP, share, spot: map.shop },
+    swap: !!map.swap && { ...SWAP, spot: map.swap }, signal: level >= SIGNAL.from && SIGNAL,
+    trains: Math.round(at(m.trains)), speed: at(m.speed), calm: at(m.calm), gap: [at(m.min), max], plan };
 }
 /** Margen que le toca a cada nivel: baja siempre en la misma proporción. */
 export const marginOf = (level, mode) => { const [from, to] = MODES[mode].margin; return from * (to / from) ** (level / (MAPS.length - 1)); };

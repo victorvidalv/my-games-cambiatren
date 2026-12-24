@@ -6,7 +6,7 @@ import { pauseDialog } from '../ui/dialogs.js';
 import { lessonDialog } from '../ui/lesson.js';
 import { seenLesson, markLesson } from './storage.js';
 import { h } from '../ui/dom.js';
-import { LANDSCAPES } from '../ui/landscapes.js';
+import { landscape } from '../ui/landscapes.js';
 import { air } from '../ui/scenery.js';
 import { weather } from '../ui/weather.js';
 import { fx, music, hush, drive } from '../audio/index.js';
@@ -16,14 +16,14 @@ import { createAmbience } from '../audio/train.js';
 
 const isTall = () => innerHeight > innerWidth;
 
-export function playLevel(root, { level, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
-  const game = createGame({ level, mode, lives, streak, best: bestStreak });
+export function playLevel(root, { level, version = 0, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
+  const game = createGame({ level, version, mode, lives, streak, best: bestStreak });
   const ambience = createAmbience(fx);
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
-  const land = LANDSCAPES[level];
+  const land = landscape(level, version);
   const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
   music(level); hush(false); drive(false);
   root.replaceChildren(view);

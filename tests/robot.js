@@ -4,7 +4,7 @@
  */
 import { createGame, step, toggle, tapSignal, LIVES } from '../js/engine/game.js';
 import { createRng } from '../js/engine/rng.js';
-import { MAPS } from '../js/engine/levels.js';
+import { MAPS, versionsOf } from '../js/engine/levels.js';
 
 /** Próximo toque necesario: el tren más cercano a un desvío que está mal puesto para él. */
 export function nextTap(game, look = Infinity) {
@@ -29,8 +29,8 @@ export function nextTap(game, look = Infinity) {
   return best?.id ?? null;
 }
 
-export function play({ level, mode, rest = 0, look = Infinity, onStep, dt = 1 / 60 }) {
-  const game = createGame({ level, mode });
+export function play({ level, mode, version, rest = 0, look = Infinity, onStep, dt = 1 / 60 }) {
+  const game = createGame({ level, mode, version });
   let ready = 0, most = 0, taps = 0, end = null;
   while (!end) {
     if (game.time > 600) throw new Error('La partida no termina');
@@ -67,8 +67,8 @@ function crowded(game) {
 const fresh = (g) => ({ ...g, queue: [...g.queue], switches: [...g.switches], stationColors: [...g.stationColors], trains: [], flips: g.flips.map((f) => ({ ...f })), signal: g.signal && { ...g.signal } });
 
 /** Una persona juega un nivel. `seed` cambia lo que se demora y en qué se distrae; el nivel es siempre el mismo. Con `signal` usa el semáforo antes de que se le junten los trenes. Devuelve el resultado. */
-export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 1 / 30, signal = false, dealt }) {
-  const game = dealt ? fresh(dealt) : createGame({ level, mode, lives }), rng = createRng(seed * 7919 + level);
+export function playAs({ pace, slip }, { level, mode, version, seed, lives = LIVES, dt = 1 / 30, signal = false, dealt }) {
+  const game = dealt ? fresh(dealt) : createGame({ level, mode, lives, version }), rng = createRng(seed * 7919 + level);
   const unseen = new Set();
   let ready = 0;
   for (;;) {
@@ -89,8 +89,8 @@ export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 
  * Qué tan difícil es un nivel: segundos por toque con los que se pierde, en promedio, un tren por partida.
  * Mientras menos margen, más difícil.
  */
-export function margin(level, mode, games = 120, from = 1, plan) {
-  const dealt = createGame({ level, mode, lives: 99, plan });
+export function margin(level, mode, games = 120, from = 1, plan, version) {
+  const dealt = createGame({ level, mode, lives: 99, plan, version });
   let lo = 0.2, hi = 5;
   for (let i = 0; i < 8; i++) {
     const pace = (lo + hi) / 2;
@@ -101,11 +101,12 @@ export function margin(level, mode, games = 120, from = 1, plan) {
   return (lo + hi) / 2;
 }
 
-/** Sube la torre desde el nivel 1 con las vidas de siempre. Devuelve hasta qué nivel llegó y si la terminó. */
+/** Sube la torre desde el nivel 1 con las vidas de siempre, con versiones sorteadas en cada nivel. Devuelve hasta qué nivel llegó y si la terminó. */
 export function climb(person, mode, seed, signal = false) {
+  const rng = createRng(seed * 31 + 7);
   let lives = LIVES, time = 0;
   for (let level = 0; level < MAPS.length; level++) {
-    const r = playAs(person, { level, mode, seed: seed * 100 + level, lives, signal });
+    const r = playAs(person, { level, mode, version: Math.floor(rng() * versionsOf(level).length), seed: seed * 100 + level, lives, signal });
     time += r.time; lives = r.lives;
     if (!r.passed) return { reached: level + 1, top: false, lives, time };
   }

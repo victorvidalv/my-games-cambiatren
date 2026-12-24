@@ -105,7 +105,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   const pad = 0.98, left = tall ? pad : 1.42, top = tall ? 1.42 : pad;
   const viewBox = `${-left} ${-top} ${geo.cols - 1 + left + pad} ${geo.rows - 1 + top + pad}`;
   // Capas de abajo hacia arriba: suelo fijo, lo que se mueve, lo que flota y, siempre encima, las vías y los trenes.
-  const { ground, life } = scenery(net, geo, land, game.level + 1);
+  const { ground, life } = scenery(net, geo, land, game.level + 1 + game.version * 40);
   const back = (cls, kids) => s('svg', { viewBox, class: `board ${cls}`, 'aria-hidden': 'true' }, kids);
   const svg = s('svg.board.rails-layer', { viewBox, 'aria-label': 'Tablero de vías' },
     clip, passClip, shopClips, linked ? linked.plate : [], track, switches.map((x) => x.el), mouth.back, pass.back, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, shop ? shop.el : [], layer.smoke, mouth.front, signal ? signal.el : [], stations.map((x) => x.el), linked ? linked.badge : [], layer.effects);

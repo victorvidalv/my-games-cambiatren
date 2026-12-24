@@ -59,9 +59,9 @@ export const finalColor = (train) => train.paint ?? train.color;
 const wait = ({ gap: [min, max], trains }, i, rng) => Math.min(max, Math.max(min, (max - (max - min) * tension(i / Math.max(1, trains - 1), trains)) * (0.9 + rng() * 0.2)));
 
 /** Un nivel está programado entero: en el mismo modo es siempre igual. `plan` se pasa a mano solo al calibrar. */
-export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, best = streak, plan }) {
-  const def = levelDef(level, mode);
-  const rng = createRng((plan ?? def.plan) * 104729 + level);
+export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, best = streak, plan, version = 0 }) {
+  const def = levelDef(level, mode, version);
+  const rng = createRng((plan ?? def.plan) * 104729 + level + version * 1009);
   const net = parseMap(def.map);
   if (def.shop) def.shop = placeShop(net, def.shop);
   if (def.swap) { def.swap = placeSwap(net, def.swap); def.swap.room = def.swap.far / def.speed + def.swap.show + def.calm; }
@@ -83,7 +83,7 @@ export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, 
   deal.breath = breath(deal);
   // `line` es el reloj de la fila que sale del túnel: con el semáforo en rojo se detiene.
   const signal = def.signal && { hold: 0, count: def.signal.refill, flow: 1 };
-  return { level, ...deal, signal, line: 0, trains: [], flips: net.switches.map(() => ({ at: -9, before: 0 })), streak, best, time: 0, hits: 0, misses: 0, lives, miss: null, done: false };
+  return { level, version, ...deal, signal, line: 0, trains: [], flips: net.switches.map(() => ({ at: -9, before: 0 })), streak, best, time: 0, hits: 0, misses: 0, lives, miss: null, done: false };
 }
 
 /** Cambia un desvío. El tren que ya entró a él sigue por donde iba. */

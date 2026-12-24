@@ -19,6 +19,9 @@ export function saveClimb(mode, lost) {
   if (before === null || lost < before) write({ ...all, cima: { ...all.cima, [mode]: lost } });
   return before;
 }
+/** Las últimas versiones que salieron en cada nivel (ver pickVersion). Quien ya había jugado un nivel antes de que hubiera versiones conoce la A. */
+export const loadRecent = (level) => { const all = read(); return all.versiones?.[level] ?? (['normal', 'dificil', 'experto'].some((m) => all[m]?.[level]) ? [0] : []); };
+export const saveRecent = (level, recent) => { const all = read(); write({ ...all, versiones: { ...all.versiones, [level]: recent } }); };
 /** Novedades que ya se explicaron en este aparato. */
 export const seenLesson = (name) => !!read().visto?.[name];
 export const markLesson = (name) => { const all = read(); write({ ...all, visto: { ...all.visto, [name]: true } }); };

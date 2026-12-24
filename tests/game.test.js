@@ -87,7 +87,8 @@ test('ningún nivel es imposible: a un ritmo de toques razonable se ganan casi t
 });
 /** Subidas completas de personas de mentira (ver robot.js): cada modo tiene que costar lo que promete. */
 test('normal se termina, difícil pide jugar bien, experto pide ser experto, y no perder ni un corazón cuesta en todos', () => {
-  const rate = (who, mode, ok) => Array.from({ length: 60 }, (_, i) => climb(PEOPLE[who], mode, i + 500)).filter(ok).length / 60;
+  const done = {}, runs = (who, mode) => (done[who + mode] ??= Array.from({ length: 300 }, (_, i) => climb(PEOPLE[who], mode, i + 500)));
+  const rate = (who, mode, ok) => runs(who, mode).filter(ok).length / 300;
   const top = (r) => r.top, clean = (r) => r.top && r.lives === LIVES;
   const between = (x, a, b, what) => assert.ok(x >= a && x <= b, `${what}: ${x.toFixed(2)}`);
   between(rate('casual', 'normal', top), 0.55, 0.92, 'normal, jugador tranquilo termina');

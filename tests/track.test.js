@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMap, pointAt } from '../js/engine/track.js';
-import { MAPS, COLORS } from '../js/engine/levels.js';
+import { MAPS, COLORS, versionsOf } from '../js/engine/levels.js';
 
 const near = (a, b, msg) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-6, msg);
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -18,9 +18,9 @@ test('rechaza vías cortadas, sueltas y mapas sin túnel', () => {
   assert.throws(() => parseMap(['.──o']), /túnel/);
 });
 
-MAPS.forEach((level, i) => {
+MAPS.flatMap((_, i) => versionsOf(i).map((level, v) => ({ level, i, v }))).forEach(({ level, i, v }) => {
   const net = parseMap(level.map);
-  const name = `mapa ${i + 1} (${level.name})`;
+  const name = `mapa ${i + 1}${'ABCDE'[v]} (${level.name})`;
   test(`${name}: se llega a cada estación por un camino único`, () => {
     assert.equal(new Set(net.reach).size, net.stations.length);
     assert.equal(net.reach.length, net.stations.length);
