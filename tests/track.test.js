@@ -32,6 +32,9 @@ MAPS.forEach((level, i) => {
       near(pointAt(edge, edge.length), s, `el tramo termina en la estación ${s.id}`);
     }
   });
+  test(`${name}: los trenes salen siempre del mismo lugar`, () => {
+    assert.deepEqual([net.cols, net.rows, net.tunnel], [16, 9, { x: 0, y: 4, dir: 'E' }]);
+  });
   test(`${name}: las curvas no dan saltos`, () => {
     for (const edge of net.edges) {
       let prev = pointAt(edge, 0);

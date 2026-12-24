@@ -3,6 +3,7 @@ import { s, calm } from './dom.js';
 import { geometry } from './board-geometry.js';
 import { scenery } from './scenery.js';
 import { PAINT } from './paint.js';
+import { tunnel, station } from './buildings.js';
 import { DIRS } from '../engine/track.js';
 import { trainView, LENGTH } from './train-view.js';
 
@@ -49,30 +50,22 @@ export function createBoard(game, { tall, land, onSwitch }) {
   });
 
   const stations = net.stations.map((st) => {
-    const color = game.stationColors[st.id], paint = PAINT[color];
-    const body = s('g.station-body', {},
-      s('rect', { x: -0.62, y: -0.56, width: 1.24, height: 1.24, rx: 0.3, fill: '#9fb3c1' }),
-      s('rect', { x: -0.62, y: -0.62, width: 1.24, height: 1.24, rx: 0.3, fill: '#fff' }),
-      s('rect', { x: -0.5, y: -0.5, width: 1, height: 1, rx: 0.2, fill: paint.dark }),
-      s('rect', { x: -0.5, y: -0.5, width: 1, height: 0.93, rx: 0.2, fill: paint.fill }));
+    const color = game.stationColors[st.id], body = station(color);
     const el = s('g.station', { role: 'img', 'aria-label': `Estación ${color}` }, body);
     put(el, geo.flip(st));
     return { el, body };
   });
 
-  const t = net.tunnel;
-  const mouth = geo.place({ x: t.x, y: t.y, ...Object.fromEntries([['dx', { E: 1, W: -1 }[t.dir] ?? 0], ['dy', { S: 1, N: -1 }[t.dir] ?? 0]]) });
-  const tunnel = s('g.tunnel', { 'aria-hidden': 'true' },
-    s('path', { d: 'M.42-.66C.15-.98-.4-1-.72-.72-1.05-.42-1.02.4-.74.7-.42 1 .15.98.42.66z', fill: '#5d7284' }),
-    s('path', { d: 'M.2-.6C0-.82-.42-.82-.64-.58-.88-.3-.86.3-.64.56-.42.8 0 .8.2.6.3.4.3-.4.2-.6z', fill: `color-mix(in srgb, ${land.ground} ${land.dark ? 12 : 45}%, #fff)` }),
-    s('path', { d: 'M-.5-.42C-.66-.2-.66.18-.5.4', fill: 'none', stroke: '#fff', opacity: 0.7, 'stroke-width': 0.09, 'stroke-linecap': 'round' }),
-    s('rect', { x: 0.3, y: -0.5, width: 0.2, height: 1, rx: 0.08, fill: '#33475a' }),
-    s('rect', { x: 0.4, y: -0.33, width: 0.1, height: 0.66, fill: '#121d28' }));
-  put(tunnel, mouth, true);
+  const mouth = tunnel(land, tall);
+  for (const part of [mouth.back, mouth.front]) {
+    const { x, y } = geo.flip(net.tunnel);
+    part.setAttribute('transform', `translate(${x} ${y})${part === mouth.back && tall ? ' rotate(90)' : ''}`);
+  }
 
-  const pad = 0.8;
-  const svg = s('svg.board', { viewBox: `${-pad} ${-pad} ${geo.cols - 1 + pad * 2} ${geo.rows - 1 + pad * 2}`, 'aria-label': 'Tablero de vías' },
-    scenery(net, geo, land, game.level + 1), track, switches.map((x) => x.el), layer.trains, layer.smoke, tunnel, stations.map((x) => x.el), layer.effects);
+  // Margen alrededor de las vías; del lado del túnel va más, para que se vea el cerro entero.
+  const pad = 0.86, left = tall ? pad : 1.36, top = tall ? 1.3 : pad;
+  const svg = s('svg.board', { viewBox: `${-left} ${-top} ${geo.cols - 1 + left + pad} ${geo.rows - 1 + top + pad}`, 'aria-label': 'Tablero de vías' },
+    scenery(net, geo, land, game.level + 1), track, switches.map((x) => x.el), mouth.back, layer.trains, layer.smoke, mouth.front, stations.map((x) => x.el), layer.effects);
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
   svg.addEventListener('pointerdown', (e) => {
@@ -145,17 +138,17 @@ export function createBoard(game, { tall, land, onSwitch }) {
         if (!head.inside && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + PUFF_EVERY; puff(head); }
       }
     },
-    arrive({ train, station, ok, points }) {
+    arrive({ train, station: at, ok, points }) {
       const v = trains.get(train.id);
       trains.delete(train.id);
       if (v) leaving.add({ ...v, train, end: net.edges[train.route.at(-1)].length + LENGTH });
-      const c = geo.flip(net.stations[station]);
-      if (!calm()) stations[station].body.animate(ok
+      const c = geo.flip(net.stations[at]);
+      if (!calm()) stations[at].body.animate(ok
         ? [{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: 0.35 }, { transform: 'scale(.96)', offset: 0.7 }, { transform: 'scale(1)' }]
         : [0, -0.1, 0.1, -0.07, 0.07, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: ok ? 380 : 360, easing: 'ease-out' });
       if (ok && !calm()) burst(c, train.color);
       // El aviso va al costado de la estación, hacia el centro del tablero, para no caer sobre el tren.
-      const from = geo.flip({ x: DIRS[net.stations[station].from][0], y: DIRS[net.stations[station].from][1] });
+      const from = geo.flip({ x: DIRS[net.stations[at].from][0], y: DIRS[net.stations[at].from][1] });
       const nx = from.y ? (c.x > (geo.cols - 1) / 2 ? -1.5 : 1.5) : 0, ny = from.x ? (c.y < 1 ? 0.98 : -0.98) : 0;
       const inner = ok
         ? s('text.points', {}, `+${points}`)

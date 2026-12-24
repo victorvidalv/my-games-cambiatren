@@ -22,6 +22,6 @@ npm run dificultad   # mide qué tan difícil es cada nivel
 
 Los mapas se dibujan con texto en `js/engine/levels.js`: `T` túnel, `o` estación, `├ ┤ ┬ ┴` desvíos. Ahí mismo están la cantidad de trenes y la velocidad de cada modo.
 
-Cada nivel tiene 5 estaciones como máximo, una por color. Las pruebas exigen que se llegue a todas las estaciones, que cada nivel traiga más trenes que el anterior y que ninguno sea imposible: con un toque cada 0,7 segundos se deben ganar al menos 17 de 20 partidas.
+El túnel está siempre en el mismo lugar (a la izquierda, al centro; arriba si la pantalla es vertical) y lo que cambia son las vías. Cada nivel tiene 5 estaciones como máximo, una por color. Las pruebas exigen que se llegue a todas las estaciones, que cada nivel traiga más trenes que el anterior y que ninguno sea imposible: con un toque cada 0,7 segundos se deben ganar al menos 17 de 20 partidas.
 
 Con `?prueba` en la dirección, la partida queda visible en `window.partida`.
