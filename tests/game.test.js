@@ -78,10 +78,10 @@ test('en el mismo nivel, difícil pide más que medio, y medio más que fácil',
     assert.ok(a.trains < b.trains && b.trains < c.trains && a.speed < b.speed && b.speed < c.speed && a.gap[1] > b.gap[1] && b.gap[1] > c.gap[1]);
   }
 });
-test('ningún nivel es imposible: con un toque cada 0,5 s se ganan casi todas las partidas', () => {
+test('ningún nivel es imposible: con un toque cada 0,7 s se ganan casi todas las partidas', () => {
   for (const mode of Object.keys(MODES)) for (let i = 0; i < MAPS.length; i++) {
     let wins = 0;
-    for (let seed = 100; seed < 120; seed++) wins += play({ level: i, mode, seed, rest: 0.5, look: 3, dt: 1 / 30 }).passed;
+    for (let seed = 100; seed < 120; seed++) wins += play({ level: i, mode, seed, rest: 0.7, look: 3, dt: 1 / 30 }).passed;
     assert.ok(wins >= 17, `${mode} ${i + 1}: ${wins} de 20`);
   }
 });

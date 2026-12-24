@@ -2,11 +2,11 @@
 import { s, calm } from './dom.js';
 import { geometry } from './board-geometry.js';
 import { scenery } from './scenery.js';
-import { PAINT, symbol } from './symbols.js';
+import { PAINT } from './paint.js';
 import { DIRS } from '../engine/track.js';
-import { trainView, beam, LENGTH } from './train-view.js';
+import { trainView, LENGTH } from './train-view.js';
 
-const PUFF_EVERY = 0.19; // segundos entre bocanadas de humo
+const PUFF_EVERY = 0.3; // segundos entre bocanadas de humo
 const put = (el, p, turn) => el.setAttribute('transform', `translate(${p.x.toFixed(3)} ${p.y.toFixed(3)})${turn ? ` rotate(${p.angle.toFixed(1)})` : ''}`);
 
 export function createBoard(game, { tall, land, onSwitch }) {
@@ -54,7 +54,7 @@ export function createBoard(game, { tall, land, onSwitch }) {
       s('rect', { x: -0.62, y: -0.56, width: 1.24, height: 1.24, rx: 0.3, fill: '#9fb3c1' }),
       s('rect', { x: -0.62, y: -0.62, width: 1.24, height: 1.24, rx: 0.3, fill: '#fff' }),
       s('rect', { x: -0.5, y: -0.5, width: 1, height: 1, rx: 0.2, fill: paint.dark }),
-      s('rect', { x: -0.5, y: -0.5, width: 1, height: 0.93, rx: 0.2, fill: paint.fill }), symbol(color, 0.29));
+      s('rect', { x: -0.5, y: -0.5, width: 1, height: 0.93, rx: 0.2, fill: paint.fill }));
     const el = s('g.station', { role: 'img', 'aria-label': `Estación ${color}` }, body);
     put(el, geo.flip(st));
     return { el, body };
@@ -71,7 +71,7 @@ export function createBoard(game, { tall, land, onSwitch }) {
   put(tunnel, mouth, true);
 
   const pad = 0.8;
-  const svg = s('svg.board', { viewBox: `${-pad} ${-pad} ${geo.cols - 1 + pad * 2} ${geo.rows - 1 + pad * 2}`, 'aria-label': 'Tablero de vías' }, beam(),
+  const svg = s('svg.board', { viewBox: `${-pad} ${-pad} ${geo.cols - 1 + pad * 2} ${geo.rows - 1 + pad * 2}`, 'aria-label': 'Tablero de vías' },
     scenery(net, geo, land, game.level + 1), track, switches.map((x) => x.el), layer.trains, layer.smoke, tunnel, stations.map((x) => x.el), layer.effects);
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
@@ -96,7 +96,7 @@ export function createBoard(game, { tall, land, onSwitch }) {
 
   const trains = new Map(), leaving = new Set();
   function makeTrain(train) {
-    const view = trainView(game, geo, train, land.dark);
+    const view = trainView(game, geo, train);
     layer.trains.prepend(view.el);
     trains.set(train.id, { ...view, puffAt: 0 });
     return trains.get(train.id);
@@ -112,9 +112,9 @@ export function createBoard(game, { tall, land, onSwitch }) {
     const c = s('circle.puff', { cx: p.x, cy: p.y, r: 0.1 });
     layer.smoke.append(c);
     c.animate([
-      { opacity: 0.95, transform: `${at(0)} scale(.7)` },
-      { opacity: 0.85, transform: `${at(0.42)} scale(1.7)`, offset: 0.3 },
-      { opacity: 0, transform: `${at(0.85)} scale(3)` }], { duration: 1050, easing: 'ease-out', fill: 'forwards' }).finished.then(() => c.remove());
+      { opacity: 0.8, transform: `${at(0)} scale(.6)` },
+      { opacity: 0.65, transform: `${at(0.4)} scale(1.4)`, offset: 0.35 },
+      { opacity: 0, transform: `${at(0.85)} scale(2.2)` }], { duration: 950, easing: 'ease-out', fill: 'forwards' }).finished.then(() => c.remove());
   }
   /** Chispas del color de la estación al acertar. */
   function burst(c, color) {

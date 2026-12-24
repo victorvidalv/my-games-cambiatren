@@ -25,7 +25,7 @@ MAPS.forEach((level, i) => {
     assert.equal(new Set(net.reach).size, net.stations.length);
     assert.equal(net.reach.length, net.stations.length);
     assert.equal(net.switches.length, net.stations.length - 1);
-    assert.ok(net.stations.length <= COLORS.length);
+    assert.ok(net.stations.length <= 5 && COLORS.length === 5, 'cinco colores como máximo');
     for (const s of net.stations) {
       let edge = net.edges[net.root];
       while (edge.to.type === 'switch') edge = net.edges[net.switches[edge.to.id].exits.find((e) => e.reach.includes(s.id)).edge];

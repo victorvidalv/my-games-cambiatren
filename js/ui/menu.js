@@ -3,7 +3,7 @@ import { icons, stars } from './icons.js';
 import { parseMap } from '../engine/track.js';
 import { geometry } from './board-geometry.js';
 import { MAPS, MODES, COLORS, levelDef } from '../engine/levels.js';
-import { PAINT } from './symbols.js';
+import { PAINT } from './paint.js';
 import { LANDSCAPES } from './landscapes.js';
 import { soundButtons } from './sound-buttons.js';
 
@@ -11,7 +11,7 @@ function miniMap(level) {
   const net = parseMap(level.map), geo = geometry(net, false);
   return s('svg.mini', { viewBox: '-1 -1 17 10', 'aria-hidden': 'true' },
     s('path', { d: net.edges.map(geo.line).join('') }),
-    s('circle', { cx: net.tunnel.x, cy: net.tunnel.y, r: 0.6, fill: '#1d3146', stroke: '#fff', 'stroke-width': 0.25 }),
+    s('circle', { cx: net.tunnel.x, cy: net.tunnel.y, r: 0.5, fill: '#fff', stroke: '#71889a', 'stroke-width': 0.42 }),
     net.stations.map((st, i) => s('circle', { cx: st.x, cy: st.y, r: 0.72, fill: PAINT[COLORS[i]].fill, stroke: '#fff', 'stroke-width': 0.25 })));
 }
 

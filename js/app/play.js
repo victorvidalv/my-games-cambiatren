@@ -34,7 +34,7 @@ export function playLevel(root, { level, mode, teach, onEnd, onRestart, onMenu }
     if (paused || !toggle(game, id)) return;
     board.turnSwitch(id);
     fx('switch', { side: game.switches[id] });
-    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación con su color y su símbolo'); setTimeout(() => say(''), 5000); }
+    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color'); setTimeout(() => say(''), 5000); }
   }
   function frame(now) {
     if (stopped) return;
