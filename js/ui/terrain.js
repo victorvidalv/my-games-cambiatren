@@ -16,6 +16,16 @@ function blob(rng, x, y, r) {
   return {
     x, y, r, wide,
     at: (k) => smooth(Array.from({ length: 18 }, (_, i) => { const t = (i / 18) * 6.283, q = radius(t) * k; return [x + Math.cos(t) * q * wide, y + Math.sin(t) * q]; })),
+    /** El borde a escala k, solo en los tramos donde `free(x, y)`. Así se recorta sin máscara, que en Safari redibuja la pantalla entera en cada cuadro. */
+    shore: (k, free) => {
+      let d = '', on = false;
+      for (let i = 0; i <= 96; i++) {
+        const t = (i / 96) * 2 * Math.PI, q = radius(t) * k, px = x + Math.cos(t) * q * wide, py = y + Math.sin(t) * q, ok = free(px, py);
+        if (ok) d += `${on ? 'L' : 'M'}${n2(px)} ${n2(py)}`;
+        on = ok;
+      }
+      return d;
+    },
     inside: (px, py, k = 1) => { const dx = (px - x) / wide, dy = py - y; return Math.hypot(dx, dy) < radius(Math.atan2(dy, dx)) * k; },
   };
 }

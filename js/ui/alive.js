@@ -25,9 +25,8 @@ const BIRD = 'M0-.3C.06-.24.07-.16.09-.1C.3-.2.52-.14.74.06L.6.05.58.13.48.08.44
 const PIECES = {
   /** Espuma que respira en la orilla y olas que se mecen en dos grupos. */
   sea: (c) => [
-    // La máscara deja la espuma solo en la arena: si no, cruzaría el agua de la mancha vecina.
-    s('mask', { id: 'orilla', maskUnits: 'userSpaceOnUse', x: -9, y: -9, width: 40, height: 40 }, s('rect', { x: -9, y: -9, width: 40, height: 40, fill: '#fff' }), c.spots.map((b) => s('path', { d: b.at(0.8), fill: '#000' }))),
-    s('g', { mask: 'url(#orilla)' }, c.spots.map((b) => s('path.foam', { d: b.at(0.86), style: wait(c.rng) }))),
+    // La espuma va solo en la arena: si no, cruzaría el agua de la mancha vecina.
+    c.spots.map((b) => s('path.foam', { d: b.shore(0.86, (x, y) => c.spots.every((o) => o === b || !o.inside(x, y, 0.82))), style: wait(c.rng) })),
     [0, 1, 2].map((i) => s('path', { d: waves(c.rng, c.spots, c.cols, c.rows, 55), class: `swell swell-${i}` }))],
   boat: (c) => inside(c, 2, 0.42).map((p) => at(p.x, p.y, s('g.boat', { style: wait(c.rng) },
     s('path', { d: 'M-.3.16H.3L.2.3H-.2z', fill: '#8a6a52' }), s('path', { d: 'M-.02.1V-.42L-.3.1z', fill: '#fff' }), s('path', { d: 'M.04.1V-.32L.26.1z', fill: '#f3ead9' })))),

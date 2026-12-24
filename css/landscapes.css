@@ -26,7 +26,7 @@
 
 /* Lo que se mueve en el suelo (js/ui/alive.js). Las medidas son casillas del tablero. */
 .life-layer * { transform-box: fill-box; transform-origin: center; }
-.foam { fill: none; stroke: #fff; stroke-width: .07; opacity: .35; animation: foam 5s ease-in-out var(--w) infinite; }
+.foam { fill: none; stroke: #fff; stroke-width: .07; stroke-linecap: round; stroke-linejoin: round; opacity: .35; animation: foam 5s ease-in-out var(--w) infinite; }
 @keyframes foam { 0%, 100% { transform: scale(.95); opacity: .1; } 50% { transform: scale(1.02); opacity: .75; } }
 .swell { fill: none; stroke: #fffc; stroke-width: .05; stroke-linecap: round; animation: swell 4.6s ease-in-out infinite; } .swell-1 { animation-delay: -1.6s; } .swell-2 { animation-delay: -3.1s; }
 @keyframes swell { 0%, 100% { transform: translateX(-.16px); opacity: .35; } 50% { transform: translateX(.16px); opacity: 1; } }
