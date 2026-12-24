@@ -1,9 +1,15 @@
 /** Récords guardados: por modo y nivel, cuántos trenes se llevaron bien y si se pasó. */
-const KEY = 'cambiavia.torre';
+const KEY = 'cambiavia.subida';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
+/** Los modos cambiaron de nombre: los récords viejos se pasan una sola vez. */
+const OLD = 'cambiavia.torre', RENAMED = { facil: 'normal', medio: 'dificil', dificil: 'experto' };
 const write = (all) => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* modo privado */ } };
+try {
+  const old = JSON.parse(localStorage.getItem(OLD));
+  if (old && !localStorage.getItem(KEY)) write(Object.fromEntries(Object.entries(old).map(([k, v]) => (k === 'elegido' ? [k, RENAMED[v] ?? 'normal'] : [RENAMED[k] ?? k, v]))));
+} catch { /* sin récords viejos */ }
 export const loadRecords = (mode) => read()[mode] ?? {};
-export const loadMode = () => read().elegido ?? 'medio';
+export const loadMode = () => read().elegido ?? 'normal';
 export const saveMode = (mode) => write({ ...read(), elegido: mode });
 /** Guarda el resultado de un nivel. Devuelve si mejoró un récord anterior. */
 export function saveResult(mode, level, { hits, passed }) {

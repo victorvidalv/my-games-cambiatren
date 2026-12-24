@@ -23,13 +23,17 @@ export function scene(land, seed, color, x) {
     for (let px = gap * rng(); px < W; px += gap * (0.6 + rng() * 0.9)) out.push(s('g', { transform: `translate(${px.toFixed(0)} ${(y - size * 0.4 + rng() * 10).toFixed(0)}) scale(${(size * (0.8 + rng() * 0.4)).toFixed(0)})` }, PROPS[kinds[Math.floor(rng() * kinds.length)]]().filter(Boolean)));
     return out;
   };
-  const far = land.dark ? `color-mix(in srgb, ${land.patch} 70%, ${land.ground})` : `color-mix(in srgb, ${land.patch} 65%, ${land.ground})`;
+  const far = land.dark ? `color-mix(in srgb, ${land.layers.at(-1)} 70%, ${land.ground})` : `color-mix(in srgb, ${land.layers.at(-1)} 65%, ${land.ground})`;
   const sleepers = Array.from({ length: W / 40 }, (_, i) => `M${i * 40 + 8} 8h22`).join('');
+  // Cada capa deja una sombra corta sobre la de atrás, como en el tablero.
+  const paper = (d, fill) => [s('path', { d, transform: 'translate(0 -7)', fill: '#12283c', opacity: land.dark ? 0.25 : 0.08 }), s('path', { d, fill })];
+  const cloud = (px, py, k) => s('path.scene-cloud', { d: 'M0 0a26 26 0 0 1 8-50 40 40 0 0 1 74-14 34 34 0 0 1 52 22 21 21 0 0 1 2 42z', transform: `translate(${px} ${py}) scale(${k})`, fill: '#fff', opacity: land.dark ? 0.12 : 0.85 });
   return s('svg.scene', { viewBox: `0 -300 ${W} 400`, 'aria-hidden': 'true' },
-    s('path', { d: hills(rng, -40, 150, 540), fill: `color-mix(in srgb, ${far} 55%, ${sky(land)})` }),
-    s('path', { d: hills(rng, -22, 80, 400), fill: far }),
+    s('g', {}, [0, 1, 2, 3, 4, 5].map((i) => cloud(i * 560 + rng() * 260, -270 - rng() * 130, 0.7 + rng() * 0.6))),
+    paper(hills(rng, -40, 150, 540), `color-mix(in srgb, ${far} 55%, ${sky(land)})`),
+    paper(hills(rng, -22, 80, 400), far),
     row(-46, 62, 150),
-    s('path', { d: `M0-26Q800-40 1600-26T3200-26V100H0z`, fill: land.ground }),
+    paper('M0-26Q800-40 1600-26T3200-26V100H0z', land.ground),
     row(-14, 96, 260),
     s('path', { d: `M0 0H${W}V20H0z`, fill: '#b9c4cc' }), s('path', { d: sleepers, stroke: '#8d7764', 'stroke-width': 9 }), s('path', { d: `M0 0H${W}`, stroke: '#4a5c6b', 'stroke-width': 6 }),
     s('g.scene-train', {}, s('g', { transform: `translate(${x} ${-42 * SCALE - 3}) scale(${SCALE * 100})` },

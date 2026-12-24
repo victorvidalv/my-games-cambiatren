@@ -1,0 +1,50 @@
+/**
+ * Justicia de una partida. Con las vías y la fila de trenes ya sorteadas se sabe qué toques hacen falta y entre qué
+ * momentos se puede dar cada uno: desde que pasó el tren anterior (y el que viene ya se ve) hasta que llega al desvío.
+ */
+const SEE = 0.35; // segundos para reconocer el color de un tren que recién asoma
+
+/** Toques necesarios, cada uno con el rato en que sirve: { from, by }. */
+export function decisions({ net, stationColors, switches, queue, def }) {
+  const state = [...switches], passed = state.map(() => 0), out = [];
+  const path = (color) => {
+    const home = stationColors.indexOf(color), steps = [];
+    let edge = net.edges[net.root], d = 0;
+    while (edge.to.type === 'switch') {
+      d += edge.length;
+      const id = edge.to.id, want = net.switches[id].exits.findIndex((e) => e.reach.includes(home));
+      steps.push({ id, want, d });
+      edge = net.edges[net.switches[id].exits[want].edge];
+    }
+    return steps;
+  };
+  const paths = Object.fromEntries(stationColors.map((c) => [c, path(c)]));
+  for (const { color, at } of queue) for (const { id, want, d } of paths[color]) {
+    const by = at + d / def.speed;
+    if (state[id] !== want) { out.push({ from: Math.max(at + SEE, passed[id]), by }); state[id] = want; }
+    passed[id] = by;
+  }
+  return out;
+}
+
+/** ¿Se alcanzan todos los toques si cada uno toma `pace` segundos? Siempre se atiende el más urgente. */
+function fits(taps, pace) {
+  const left = [...taps].sort((a, b) => a.from - b.from), ready = [];
+  let now = 0;
+  while (left.length || ready.length) {
+    if (!ready.length) now = Math.max(now, left[0].from);
+    while (left.length && left[0].from <= now) ready.push(left.shift());
+    ready.sort((a, b) => a.by - b.by);
+    now += pace;
+    if (now > ready.shift().by) return false;
+  }
+  return true;
+}
+
+/** Segundos que hay para cada decisión en el momento más apretado de la partida. */
+export function breath(game) {
+  const taps = decisions(game);
+  let lo = 0, hi = 4;
+  for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (fits(taps, mid)) lo = mid; else hi = mid; }
+  return lo;
+}

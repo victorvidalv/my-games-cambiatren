@@ -1,6 +1,4 @@
 .air { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-/* Nubes y aurora son grandes: van detrás, para no lavar los colores de las estaciones. */
-.air.cloud, .air.aurora { z-index: -1; }
 .air i { position: absolute; width: 9px; height: 9px; scale: var(--k); opacity: 0; animation: fall var(--t) linear var(--w) infinite; }
 @keyframes fall { 0% { transform: translate(0, -30vh); opacity: 0; } 15%, 80% { opacity: .85; } 100% { transform: translate(9vw, 55vh) rotate(300deg); opacity: 0; } }
 .snow i { background: #fff; border-radius: 50%; }
@@ -13,7 +11,51 @@
 .firefly i, .starry i { width: 6px; height: 6px; border-radius: 50%; background: #fffbd0; animation-name: glow; animation-timing-function: ease-in-out; }
 .starry i { width: 4px; height: 4px; background: #fff; }
 @keyframes glow { 0%, 100% { opacity: 0; transform: none; } 50% { opacity: .9; transform: translate(14px, -10px); } }
-.aurora i { left: -10% !important; width: 120%; height: 24vh; border-radius: 50%; scale: 1; background: linear-gradient(90deg, #0000, #5fe0b04d, #8f9cff33, #0000); animation: wave calc(var(--t) * 1.5) ease-in-out var(--w) infinite alternate; }
-@keyframes wave { from { transform: translateX(-9%) rotate(-5deg); opacity: .4; } to { transform: translateX(9%) rotate(4deg); opacity: 1; } }
-.cloud i { width: 190px; height: 58px; border-radius: 40px; background: #fff; animation: drift calc(var(--t) * 5) linear var(--w) infinite; }
+/* Cortinas de luz: tiras verticales que ondean y se apagan hacia abajo. */
+.aurora i { top: -6% !important; left: -15% !important; width: 130%; height: 62vh; scale: 1; opacity: .5; background: linear-gradient(#0000, #6fe8bb66 22%, #7fb4ff2e 60%, #0000), repeating-linear-gradient(94deg, #0000 0 5%, #6fe8bb2b 8%, #0000 13%); mask: linear-gradient(90deg, #0000, #000 25% 70%, #0000); animation: wave calc(var(--t) * 1.6) ease-in-out var(--w) infinite alternate; }
+.aurora i:nth-child(2) { top: 12% !important; filter: hue-rotate(60deg); }
+@keyframes wave { from { transform: translateX(-10%) skewX(-14deg) scaleY(.86); opacity: .3; } to { transform: translateX(10%) skewX(12deg) scaleY(1.08); opacity: .95; } }
+.cloud i { width: 200px; height: 98px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-26 -90 188 92'%3E%3Cpath fill='%23fff' d='M0 0a26 26 0 0 1 8-50 40 40 0 0 1 74-14 34 34 0 0 1 52 22 21 21 0 0 1 2 42z'/%3E%3C/svg%3E") center / contain no-repeat; animation: drift calc(var(--t) * 5) linear var(--w) infinite; }
 @keyframes drift { from { transform: translateX(-40vw); opacity: 0; } 20%, 80% { opacity: .4; } to { transform: translateX(50vw); opacity: 0; } }
+.gull i { width: 34px; height: 12px; background: #fff; clip-path: polygon(0 20%, 22% 0, 50% 55%, 78% 0, 100% 20%, 78% 30%, 50% 100%, 22% 30%); animation: gull calc(var(--t) * 2) linear var(--w) infinite; }
+@keyframes gull { 0% { transform: translate(-30vw, 6vh); opacity: 0; } 15%, 85% { opacity: .95; } 50% { transform: translate(10vw, -4vh); } 100% { transform: translate(50vw, 3vh); opacity: 0; } }
+
+/* Sombras de nubes que cruzan los paisajes claros. */
+.shade { position: absolute; width: 46vmax; height: 20vmax; border-radius: 50%; background: radial-gradient(closest-side, #17324a24, #17324a1c 62%, #0000); animation: shade 46s linear var(--w) infinite; }
+@keyframes shade { from { transform: translateX(-60vmax); } to { transform: translateX(125vmax); } }
+
+/* Lo que se mueve en el suelo (js/ui/alive.js). Las medidas son casillas del tablero. */
+.life-layer * { transform-box: fill-box; transform-origin: center; }
+.foam { fill: none; stroke: #fff; stroke-width: .07; opacity: .35; animation: foam 5s ease-in-out var(--w) infinite; }
+@keyframes foam { 0%, 100% { transform: scale(.95); opacity: .1; } 50% { transform: scale(1.02); opacity: .75; } }
+.swell { fill: none; stroke: #fffc; stroke-width: .05; stroke-linecap: round; animation: swell 4.6s ease-in-out infinite; } .swell-1 { animation-delay: -1.6s; } .swell-2 { animation-delay: -3.1s; }
+@keyframes swell { 0%, 100% { transform: translateX(-.16px); opacity: .35; } 50% { transform: translateX(.16px); opacity: 1; } }
+.boat { transform-origin: 50% 100% !important; animation: boat 4s ease-in-out var(--w) infinite; }
+@keyframes boat { 0%, 100% { transform: rotate(-6deg); } 50% { transform: translate(.12px, -.04px) rotate(6deg); } }
+.ring { fill: none; stroke: #fff; stroke-width: .035; opacity: 0; animation: ring 4s ease-out var(--w) infinite; }
+@keyframes ring { 0% { transform: scale(.1); opacity: 0; } 12% { opacity: .9; } 60%, 100% { transform: scale(1.5); opacity: 0; } }
+.flutter { animation: flutter 13s ease-in-out var(--w) infinite; }
+@keyframes flutter { 0%, 100% { transform: none; } 20% { transform: translate(.7px, -.5px) rotate(18deg); } 45% { transform: translate(1.3px, .1px) rotate(-14deg); } 70% { transform: translate(.5px, .55px) rotate(12deg); } }
+.wing { transform-origin: 100% 50% !important; animation: wing .34s ease-in-out infinite alternate; } .wing + .wing { transform-origin: 0 50% !important; }
+@keyframes wing { to { transform: scaleX(.25); } }
+.chimney { fill: #fff; opacity: 0; animation: chimney 3.6s ease-out var(--w) infinite; }
+@keyframes chimney { 0% { transform: scale(.5); opacity: 0; } 15% { opacity: .8; } 100% { transform: translate(.3px, -.85px) scale(2.2); opacity: 0; } }
+.beam { fill: #fffbe0; opacity: .1; animation: beam 9s ease-in-out var(--w) infinite; }
+@keyframes beam { 0%, 100% { opacity: .04; } 50% { opacity: .24; } }
+.tumble { animation: tumble 18s linear var(--w) infinite; } .tumble-hop { animation: hop .9s cubic-bezier(.3, 0, .7, 1) infinite alternate; } .tumble-ball { fill: none; stroke: #a5814f; stroke-width: .045; animation: roll 1.6s linear infinite; }
+@keyframes tumble { to { transform: translateX(var(--go)); } }
+@keyframes hop { to { transform: translateY(-.32px); } }
+@keyframes roll { to { transform: rotate(360deg); } }
+.circling { transform-box: view-box !important; transform-origin: 0 0 !important; animation: roll 17s linear var(--w) infinite reverse; }
+.sparkle { fill: #fff; opacity: 0; animation: sparkle 4.2s ease-in-out var(--w) infinite; }
+@keyframes sparkle { 0%, 55%, 100% { transform: scale(0) rotate(-20deg); opacity: 0; } 75% { transform: scale(1.25) rotate(20deg); opacity: 1; } }
+.lava { fill: #d98a4e; opacity: .4; animation: lava 6s ease-in-out var(--w) infinite; }
+@keyframes lava { 0%, 100% { transform: scale(.8); opacity: .25; } 50% { transform: scale(1.12); opacity: .7; } }
+.bubble { fill: #e5a066; stroke: #8c4336; stroke-width: .04; opacity: 0; animation: bubble 4s ease-out var(--w) infinite; }
+@keyframes bubble { 0% { transform: scale(0); opacity: 1; } 55% { transform: scale(1); opacity: 1; } 65% { transform: scale(1.5); opacity: 0; } 100% { opacity: 0; } }
+.halo { fill: #ffdf9a; opacity: .12; animation: halo 4.5s ease-in-out var(--w) infinite; }
+@keyframes halo { 0%, 100% { transform: scale(.8); opacity: .08; } 50% { transform: scale(1.2); opacity: .28; } }
+.comet { fill: #fff; opacity: 0; animation: comet 11s ease-in var(--w) infinite; }
+@keyframes comet { 0%, 88% { transform: translate(2px, -.9px); opacity: 0; } 92% { opacity: .9; } 100% { transform: translate(-3px, 1.4px); opacity: 0; } }
+.balloon { animation: balloon 9s ease-in-out var(--w) infinite; }
+@keyframes balloon { 0%, 100% { transform: translateY(.14px) rotate(-2deg); } 50% { transform: translate(.18px, -.16px) rotate(2deg); } }

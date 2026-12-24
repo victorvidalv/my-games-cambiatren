@@ -1,19 +1,25 @@
-/** Mide si los niveles suben de verdad: `npm run dificultad`. */
+/** Mide la dificultad con personas de mentira (ver robot.js): `npm run dificultad`. */
 import { MAPS, MODES, levelDef } from '../js/engine/levels.js';
-import { play } from './robot.js';
-const SEEDS = 40;
-const RESTS = [0.3, 0.4, 0.5, 0.6, 0.8, 1, 1.2, 1.5, 2];
+import { playAs, climb, PEOPLE } from './robot.js';
+const GAMES = 60, CLIMBS = 100;
+const people = Object.entries(PEOPLE), cell = (x, n = 9) => String(x).padStart(n);
 for (const [mode, { label }] of Object.entries(MODES)) {
-  console.log(`\n${label}: partidas ganadas (%) según los segundos que tarda el jugador en cada toque`);
-  console.log('nivel          estac. trenes  juntos  dura  toques/s |', RESTS.map((r) => `${r}s`.padStart(5)).join(''));
+  if (process.argv[2] && process.argv[2] !== mode) continue;
+  console.log(`\n${label}: vidas que se pierden en promedio en cada nivel`);
+  console.log('nivel       trenes  veloc.  dura ', people.map(([p]) => cell(p)).join(''));
   MAPS.forEach((l, level) => {
-    const base = play({ level, mode, seed: 1 });
-    const wins = RESTS.map((rest) => {
+    let time = 0;
+    const lost = people.map(([, who]) => {
       let n = 0;
-      for (let seed = 1; seed <= SEEDS; seed++) n += play({ level, mode, seed, rest, look: 3, dt: 1 / 30 }).passed;
-      return `${Math.round((n / SEEDS) * 100)}`.padStart(5);
+      for (let seed = 1; seed <= GAMES; seed++) { const r = playAs(who, { level, mode, seed, lives: 99 }); n += r.misses; time = r.time; }
+      return cell((n / GAMES).toFixed(2));
     });
-    console.log(`${level + 1} ${l.name}`.padEnd(15), String(l.map.join('').split('o').length - 1).padStart(4), String(levelDef(level, mode).trains).padStart(6), String(base.most).padStart(7),
-      `${Math.round(base.time)}s`.padStart(6), (base.taps / base.time).toFixed(2).padStart(8), ' |', wins.join(''));
+    const def = levelDef(level, mode);
+    console.log(`${level + 1} ${l.name}`.padEnd(12), cell(def.trains, 5), cell(def.speed.toFixed(2), 7), cell(`${Math.round(time)}s`, 6), lost.join(''));
   });
+  for (const [name, who] of people) {
+    const all = Array.from({ length: CLIMBS }, (_, i) => climb(who, mode, i + 1)), reach = all.map((r) => r.reached).sort((a, b) => a - b);
+    const pct = (f) => `${Math.round((all.filter(f).length / CLIMBS) * 100)}%`;
+    console.log(`  ${name.padEnd(8)} suele caer en el nivel ${reach[CLIMBS / 2]}; llega al 15: ${pct((r) => r.reached === 15)}; termina la torre: ${pct((r) => r.top)}`);
+  }
 }

@@ -1,0 +1,23 @@
+/** Las vidas de la subida: un corazón por vida. Los perdidos quedan partidos y vacíos. */
+import { h, s, calm } from './dom.js';
+import { LIVES } from '../engine/game.js';
+
+const LEFT = 'M16 28C6 21 3 16 3 11A7 7 0 0 1 16 8L13 13 18 17 14 21z', RIGHT = 'M16 28C26 21 29 16 29 11A7 7 0 0 0 16 8L13 13 18 17 14 21z';
+const heart = () => s('svg.heart', { viewBox: '0 0 32 32', 'aria-hidden': 'true' },
+  s('path.heart-back', { d: 'M16 28C6 21 3 16 3 11A7 7 0 0 1 16 8 7 7 0 0 1 29 11C29 16 26 21 16 28z' }),
+  s('g.heart-full', {}, s('path.heart-l', { d: LEFT }), s('path.heart-r', { d: RIGHT }), s('path.heart-shine', { d: 'M7.5 11.500a3 3 0 0 1 2.500-3' })),
+  s('path.heart-crack', { d: 'M16 9.500 13 13 18 17 14 21 16 26' }));
+
+export function hearts(lives) {
+  const all = Array.from({ length: LIVES }, heart), el = h('div.hearts', { role: 'img' }, all);
+  const set = (n, animate) => {
+    el.setAttribute('aria-label', n === 1 ? 'Queda 1 vida' : `Quedan ${n} vidas`);
+    el.classList.toggle('last', n === 1);
+    all.forEach((x, i) => {
+      if (animate && i === n && !calm()) x.classList.add('breaking');
+      x.classList.toggle('lost', i >= n);
+    });
+  };
+  set(lives);
+  return { el, set };
+}

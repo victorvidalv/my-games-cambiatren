@@ -10,14 +10,14 @@ import { fx, music } from '../audio/index.js';
 
 const isTall = () => innerHeight > innerWidth;
 
-export function playLevel(root, { level, mode, best, teach, onEnd, onRestart, onMenu }) {
-  const game = createGame({ level, mode, seed: (Math.random() * 2 ** 32) >>> 0 });
+export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRestart, onMenu }) {
+  const game = createGame({ level, mode, lives, seed: (Math.random() * 2 ** 32) >>> 0 });
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach;
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
   const land = LANDSCAPES[level];
-  const view = h('section.game', { style: `background:${land.ground}` }, stage, air(land.air), hud.el, tip);
+  const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
   music(level);
   root.replaceChildren(view);
 
@@ -25,7 +25,7 @@ export function playLevel(root, { level, mode, best, teach, onEnd, onRestart, on
   function mount() {
     if (tall === isTall()) return;
     tall = isTall();
-    board = createBoard(game, { tall, land, onSwitch });
+    board = createBoard(game, { tall, land, sky: air(land.air, !land.dark && land.air !== 'cloud'), onSwitch });
     stage.replaceChildren(board.el);
     if (!touched) board.hint(0, true);
     board.draw();
@@ -34,7 +34,14 @@ export function playLevel(root, { level, mode, best, teach, onEnd, onRestart, on
     if (paused || !toggle(game, id)) return;
     board.turnSwitch(id);
     fx('switch', { side: game.switches[id] });
-    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color. Con un error se vuelve al inicio.'); setTimeout(() => say(''), 5000); }
+    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color. Tienes 3 vidas para toda la subida.'); setTimeout(() => say(''), 5000); }
+  }
+  /** Vida perdida: el borde se tiñe, el corazón se rompe y la barra de arriba dice cuántas quedan (ahí no tapa ninguna vía). */
+  function lost() {
+    hud.lose();
+    view.classList.remove('hurt'); void view.offsetWidth; view.classList.add('hurt');
+    const text = ['Se acabaron', '¡Te queda una!', 'Te quedan 2'][game.lives];
+    hud.say(text);
   }
   function frame(now) {
     if (stopped) return;
@@ -42,7 +49,7 @@ export function playLevel(root, { level, mode, best, teach, onEnd, onRestart, on
     last = now;
     if (!paused) {
       for (const e of step(game, dt)) {
-        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: game.hits, level }); }
+        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: game.hits, level }); if (!e.ok) lost(); }
         else if (e.type === 'spawn') fx('depart');
         else if (e.type === 'end') setTimeout(() => { if (!stopped) { stop(); onEnd(e.result); } }, 1500);
       }

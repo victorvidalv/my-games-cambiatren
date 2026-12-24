@@ -6,6 +6,7 @@
   "scripts": {
     "start": "python3 -m http.server 5180",
     "test": "node --test tests/*.test.js",
-    "dificultad": "node tests/dificultad.js"
+    "dificultad": "node tests/dificultad.js",
+    "calibrar": "node tests/calibrar.js"
   }
 }

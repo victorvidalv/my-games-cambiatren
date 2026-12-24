@@ -2,7 +2,9 @@
  * Jugador automático. `rest` es lo que tarda entre un toque y otro; `look`, cuántos segundos antes
  * del desvío empieza a atender un tren. Con rest 0 juega perfecto.
  */
-import { createGame, step, toggle } from '../js/engine/game.js';
+import { createGame, step, toggle, LIVES } from '../js/engine/game.js';
+import { createRng } from '../js/engine/rng.js';
+import { MAPS } from '../js/engine/levels.js';
 
 /** Próximo toque necesario: el tren más cercano a un desvío que está mal puesto para él. */
 export function nextTap(game, look = Infinity) {
@@ -39,4 +41,43 @@ export function play({ level, mode, seed, rest = 0, look = Infinity, onStep, dt 
     end = events.find((e) => e.type === 'end');
   }
   return { ...end.result, time: game.time, most, taps };
+}
+
+/**
+ * Personas de mentira. `pace`: segundos que se demoran en promedio por toque (cada toque varía).
+ * `slip`: de cada tren, la probabilidad de no fijarse en él. Son supuestos, no mediciones de gente real.
+ */
+export const PEOPLE = {
+  casual: { pace: 1.05, slip: 0.006 },
+  buena: { pace: 0.8, slip: 0.004 },
+  experta: { pace: 0.6, slip: 0.002 },
+};
+
+/** Una persona juega un nivel. Devuelve el resultado. */
+export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 1 / 30 }) {
+  const game = createGame({ level, mode, seed, lives }), rng = createRng(seed * 7919 + level);
+  const unseen = new Set();
+  let ready = 0;
+  for (;;) {
+    if (game.time >= ready) {
+      const seen = { ...game, trains: game.trains.filter((t) => !unseen.has(t.id)) };
+      const id = nextTap(seen, 3);
+      if (id !== null) { toggle(game, id); ready = game.time + pace * (0.6 + rng() * 0.5 + rng() * 0.3); }
+    }
+    for (const e of step(game, dt)) {
+      if (e.type === 'spawn' && rng() < slip) unseen.add(e.train.id);
+      if (e.type === 'end') return { ...e.result, time: game.time };
+    }
+  }
+}
+
+/** Sube la torre desde el nivel 1 con las vidas de siempre. Devuelve hasta qué nivel llegó y si la terminó. */
+export function climb(person, mode, seed) {
+  let lives = LIVES, time = 0;
+  for (let level = 0; level < MAPS.length; level++) {
+    const r = playAs(person, { level, mode, seed: seed * 100 + level, lives });
+    time += r.time; lives = r.lives;
+    if (!r.passed) return { reached: level + 1, top: false, time };
+  }
+  return { reached: MAPS.length, top: true, time };
 }

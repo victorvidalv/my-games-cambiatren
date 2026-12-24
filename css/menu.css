@@ -13,11 +13,11 @@
 .menu-title, .mode-box { grid-column: 1 / -1; }
 .menu h1 { font-size: clamp(36px, 7vw, 92px); letter-spacing: -.03em; line-height: 1; }
 .menu-title p { font-size: clamp(16px, 1.9vw, 22px); font-weight: 600; color: #3d5265; margin-top: 10px; text-wrap: balance; }
-.menu .sound-buttons { align-items: center; } .menu .round-btn { background: #ffffffb0; }
-.modes { display: flex; padding: 5px; border-radius: 21px; background: #1d31461f; }
+.menu .sound-buttons { align-items: center; } .menu .round-btn { background: #fff; }
+.modes { display: flex; padding: 5px; border-radius: 21px; background: #fff; box-shadow: 0 5px 0 #c3cfd8; }
 .modes label { position: relative; flex: 1; } .modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .modes span { display: grid; place-items: center; min-height: 54px; border-radius: 16px; font-size: 20px; font-weight: 700; transition: background .15s; }
-.modes :checked + span { background: var(--white); } .modes :focus-visible + span { outline: 3px solid var(--ink); }
+.modes :checked + span { background: var(--ink); color: #fff; } .modes :focus-visible + span { outline: 3px solid var(--ink); }
 .mode-note { text-align: center; color: #3d5265; font-size: 18px; font-weight: 600; margin-top: 8px; }
 
 /* La torre: un piso por nivel. Se pinta con el paisaje de cada nivel a medida que se llega a él. */
@@ -32,7 +32,7 @@
 .floor b { flex: none; width: 1.5em; font-size: 1.25em; font-weight: 800; } .floor-name { flex: 1; font-weight: 700; }
 .floor-trains { font-weight: 700; font-variant-numeric: tabular-nums; }
 .floor-done { display: grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: #1f7f3f; color: #fff; } .floor-done .icon { width: .95em; height: .95em; stroke-width: 3.6; }
-.floor.best { box-shadow: inset 0 0 0 3px var(--ink); border-bottom-color: var(--ink); }
+.floor.best { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); border-radius: 4px; border-bottom-color: transparent; background-clip: border-box; position: relative; z-index: 1; }
 
 @media (max-height: 460px) and (orientation: landscape) {
   .menu { --land: 150px; } .side { gap: 9px 12px; padding-bottom: 92px; } .menu-title p { display: none; } .menu h1 { font-size: 46px; }
@@ -45,7 +45,7 @@
 @media (max-width: 480px) { .menu-title p { font-size: 16px; margin-top: 5px; } .btn.play { min-height: 60px; font-size: 24px; } .modes span { min-height: 46px; font-size: 18px; } .mode-note { font-size: 16px; margin-top: 5px; } }
 
 /* Entre niveles. */
-.ready { --land: 46vh; height: 100%; position: relative; isolation: isolate; overflow: hidden; text-align: center; }
+.ready { --land: 42vh; height: 100%; position: relative; isolation: isolate; overflow: hidden; text-align: center; }
 .ready .scene { left: 50%; margin-left: calc(var(--land) * -4); }
 .ready .air { z-index: -1; }
 .ready.dark { color: #fff; }
@@ -56,7 +56,8 @@
 .ready-above b { background: var(--ink); color: #fff; border-radius: 10px; padding: 3px 12px; } .ready.dark .ready-above b { background: #ffd21f; color: var(--ink); }
 .ready-below { font-size: clamp(18px, 2.3vw, 27px); font-weight: 600; }
 .ready-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; margin-top: clamp(4px, 1.6vh, 16px); } .ready-actions .play { min-width: 260px; }
-.ready .btn.soft { background: #ffffffb0; } .ready.dark .btn.solid { background: #fff; color: var(--ink); } .ready.dark .btn.soft { background: #ffffff2e; color: #fff; }
+.ready .btn.soft { background: #fff; } .ready.dark .btn { color: var(--ink); } .ready.dark .btn.solid { background: #ffd21f; --canto: #b98f00; }
+.ready .heart { width: 44px; height: 44px; } .ready .hearts { gap: 8px; }
 .next .scene-train, .top .scene-train { animation: train-in 1.2s cubic-bezier(.15, .7, .3, 1) backwards; }
 .next .wheel { animation: spin 1.2s cubic-bezier(.15, .7, .3, 1) backwards; }
 .leaving .scene-train { animation: train-out .55s cubic-bezier(.6, 0, .9, .6) forwards; }

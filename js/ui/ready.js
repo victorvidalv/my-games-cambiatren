@@ -3,22 +3,24 @@ import { h, calm } from './dom.js';
 import { LANDSCAPES } from './landscapes.js';
 import { air } from './scenery.js';
 import { scene, sky } from './scene.js';
+import { hearts } from './hearts.js';
 import { MAPS, COLORS, levelDef } from '../engine/levels.js';
+import { LIVES } from '../engine/game.js';
 
-function screen(kind, at, color, { above, title, below, main, onMain, onMenu }) {
+function screen(kind, at, color, { above, title, below, lives, main, onMain, onMenu }) {
   const land = LANDSCAPES[at];
   return h('section.ready', { style: `background:${sky(land)}`, class: `ready ${kind}${land.dark ? ' dark' : ''}` },
     air(land.air), scene(land, at + 3, color, 1600),
-    h('div.ready-text', {}, h('p.ready-above', {}, above), h('h1', {}, title), h('p.ready-below', {}, below),
+    h('div.ready-text', {}, h('p.ready-above', {}, above), h('h1.title-paper', {}, title), h('p.ready-below', {}, below), hearts(lives).el,
       h('div.ready-actions', {}, h('button.btn.solid.play', { on: { click: onMain } }, main), onMenu && h('button.btn.soft.big', { on: { click: onMenu } }, 'Salir'))));
 }
 
-export function readyView({ level, mode, onNext, onMenu }) {
+export function readyView({ level, mode, lives, onNext, onMenu }) {
   const color = COLORS[(level + 1) % COLORS.length];
-  if (level === MAPS.length - 1) return screen('top', level, color, { above: 'Nivel 15 superado', title: '¡Llegaste a la cima!', below: 'Subiste los 15 niveles sin un solo error', main: 'Ver la torre', onMain: onMenu });
+  if (level === MAPS.length - 1) return screen('top', level, color, { above: 'Nivel 15 superado', title: '¡Llegaste a la cima!', below: lives === LIVES ? 'Subiste los 15 niveles sin perder una vida' : 'Subiste los 15 niveles', lives, main: 'Ver la torre', onMain: onMenu });
   let leaving = false;
   const view = screen('next', level + 1, color, {
-    above: `Nivel ${level + 1} superado`, title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes`, main: '¡Vamos!',
+    above: `Nivel ${level + 1} superado`, title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes`, lives, main: '¡Vamos!',
     onMain: () => {
       if (leaving) return;
       leaving = true;
@@ -31,6 +33,6 @@ export function readyView({ level, mode, onNext, onMenu }) {
 
 export const overView = ({ level, result: { hits, total, miss }, record, onRestart, onMenu }) => screen('over', level, miss.train, {
   above: [`Llevaste ${hits} de ${total} trenes`, record && h('b', {}, 'Nuevo récord')],
-  title: `Llegaste al nivel ${level + 1}`, below: `El tren ${miss.train} entró a la estación ${miss.station === 'negro' ? 'negra' : miss.station === 'rojo' ? 'roja' : miss.station === 'amarillo' ? 'amarilla' : miss.station}`,
+  title: `Llegaste al nivel ${level + 1}`, lives: 0, below: `Sin vidas: el tren ${miss.train} entró a la estación ${miss.station === 'negro' ? 'negra' : miss.station === 'rojo' ? 'roja' : miss.station === 'amarillo' ? 'amarilla' : miss.station}`,
   main: 'Empezar de nuevo', onMain: onRestart, onMenu,
 });
