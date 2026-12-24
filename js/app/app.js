@@ -5,6 +5,7 @@ import { playLevel } from './play.js';
 import { MODES } from '../engine/levels.js';
 import { LIVES } from '../engine/game.js';
 import { fx, music } from '../audio/index.js';
+import { updateMoment } from './update.js';
 
 /** La torre se sube siempre desde el nivel 1. Hay 3 vidas para toda la subida; al perderlas se vuelve a empezar y quedan los récords. */
 export function startApp(root) {
@@ -18,16 +19,18 @@ export function startApp(root) {
     });
     view.classList.toggle('enter', enter);
     root.replaceChildren(view);
+    updateMoment('now');
   };
   const isNew = () => Object.keys(MODES).every((m) => !loadRecords(m)[0]);
   function play(level, lives = LIVES, streak = 0, bestStreak = 0) {
+    updateMoment('never');
     playLevel(root, {
       level, mode, lives, streak, bestStreak, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
       onEnd: (result) => {
         const record = saveResult(mode, level, result);
         music(level, true);
         fx(result.passed ? 'win' : 'lose', { level });
-        if (result.passed) fx('arriving');
+        if (result.passed) fx('arriving'); else updateMoment('away');
         show(result.passed ? readyView({ level, mode, lives: result.lives, streak: result.streak, best: result.best, onLeave: () => fx('leaving'), onNext: () => play(level + 1, result.lives, result.streak, result.best), onMenu: () => menu() })
           : overView({ level, result, record, onRestart: () => play(0), onMenu: () => menu() }));
       },

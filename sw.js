@@ -1,9 +1,9 @@
 /**
  * Juego sin internet: guarda todos los archivos la primera vez y después abre siempre desde ahí.
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
- * Cuando hay una versión nueva se baja entera por detrás y aparece la próxima vez que se abre el juego.
+ * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '39a2d38e0bd7';
+const VERSION = '02420a08f3e4';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -20,6 +20,7 @@ const FILES = [
   'js/app/app.js',
   'js/app/play.js',
   'js/app/storage.js',
+  'js/app/update.js',
   'js/audio/fx.js',
   'js/audio/index.js',
   'js/audio/music.js',
@@ -60,17 +61,36 @@ const FILES = [
   'js/version.js',
 ];
 
-const PREFIX = 'cambiatren-', CACHE = PREFIX + VERSION;
+const PREFIX = 'cambiatren-', CACHE = PREFIX + VERSION, BORN = Date.now();
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   // Si falla un solo archivo no se instala nada: nunca queda una versión a medias.
-  await cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+  // La versión va en la dirección para que ningún servidor intermedio entregue un archivo de la versión anterior.
+  await Promise.all(FILES.map(async (f) => {
+    const answer = await fetch(`${f}?v=${VERSION}`, { cache: 'reload' });
+    if (!answer.ok) throw new Error(`${f}: ${answer.status}`);
+    await cache.put(f, answer);
+  }));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   // En la misma dirección puede haber otros juegos: solo se borran las versiones viejas de este.
-  for (const key of await caches.keys()) if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
+  let old = false;
+  for (const key of await caches.keys()) if (key.startsWith(PREFIX) && key !== CACHE) { old = true; await caches.delete(key); }
   await self.clients.claim();
+  // Hasta la 1.4 el juego no sabía cambiarse solo. A esas páginas se las recarga desde aquí, solo si recién se abrieron:
+  // más tarde podría cortar una partida, y entonces cambian la próxima vez que se abran.
+  if (!old) return;
+  for (const client of await self.clients.matchAll({ type: 'window' })) {
+    const answers = await new Promise((done) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => done(true);
+      client.postMessage('nueva', [port2]);
+      setTimeout(done, 1200, false);
+    });
+    // Sin `await`: la recarga espera a que termine esta activación, y se quedarían esperando la una a la otra.
+    if (!answers && client.visibilityState === 'visible' && Date.now() - BORN < 6000) client.navigate(client.url).catch(() => { /* cambia al abrirla de nuevo */ });
+  }
 })()));
 self.addEventListener('fetch', (e) => {
   const { request } = e;

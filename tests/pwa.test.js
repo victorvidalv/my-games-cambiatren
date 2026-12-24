@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { stamp } from '../herramientas/version.js';
+import { canSwap } from '../js/app/update.js';
 import { VERSION } from '../js/version.js';
 
 const root = new URL('../', import.meta.url), read = (f) => readFileSync(new URL(f, root), 'utf8');
@@ -20,4 +21,10 @@ test('el manifiesto y la página apuntan a íconos que existen, con su tamaño r
 });
 test('la versión del inicio es la misma de package.json', () => {
   assert.equal(`${VERSION}.0`, JSON.parse(read('package.json')).version);
+});
+test('la versión nueva entra sola en el menú y nunca corta una partida', () => {
+  assert.equal(canSwap('now', false), true);
+  assert.equal(canSwap('away', false), false);
+  assert.equal(canSwap('away', true), true);
+  assert.equal(canSwap('never', true) || canSwap('never', false), false);
 });

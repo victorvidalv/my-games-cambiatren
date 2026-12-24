@@ -2,7 +2,7 @@
 
 Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Son 15 niveles que se suben como una torre, siempre desde el primero: hay 3 vidas para toda la subida y al perderlas se vuelve a empezar. Desde el nivel 6 hay un taller que pinta algunos trenes de otro color (el letrero muestra con cuál salen) y desde el 11 un semáforo a la salida del túnel: por 4 segundos no sale ningún tren y los de afuera van a media velocidad, con un uso al empezar y otro cada 10 trenes; toda partida se puede ganar sin usarlo. Los aciertos seguidos forman una racha que pasa de nivel en nivel, y salvar un tren a último momento es un «¡Justo!»: solo se celebran, no cambian la dificultad. El tren negro está en todos los niveles y no va a una estación: cruza otro túnel. Quedan guardados los récords de cada nivel. Hay tres modos: Normal, Difícil y Experto. Cambian la cantidad de trenes, la velocidad y el tiempo para decidir.
 
-HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app y funciona sin internet.
+HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app, funciona sin internet y se actualiza sola: busca versiones nuevas al abrir, al volver a la app y cada media hora, y cambia en el menú, nunca en medio de una partida (`js/app/update.js`).
 
 ```
 npm start            # http://localhost:5180
