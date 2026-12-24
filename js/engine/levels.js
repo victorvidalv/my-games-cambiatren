@@ -158,14 +158,14 @@ export const MAPS = [
 
 /**
  * Modos de juego. Cada valor va del nivel 1 al último, subiendo parejo.
+ * Entre fácil, medio y difícil solo cambian la cantidad de trenes y la velocidad.
  * trains: trenes del nivel. speed: casillas por segundo. gap: segundos entre los últimos trenes.
  */
 export const MODES = {
-  facil: { label: 'Fácil', trains: [8, 36], speed: [1.2, 1.9], gap: [4, 1.9] },
-  medio: { label: 'Medio', trains: [10, 45], speed: [1.5, 2.3], gap: [3.2, 1.5] },
-  dificil: { label: 'Difícil', trains: [14, 55], speed: [1.9, 2.55], gap: [2.4, 1.43] },
+  facil: { label: 'Fácil', pace: 'lentos', trains: [6, 24], speed: [1.2, 1.75], gap: [4, 2.6] },
+  medio: { label: 'Medio', pace: 'rápidos', trains: [8, 32], speed: [1.5, 2.1], gap: [3.2, 2.2] },
+  dificil: { label: 'Difícil', pace: 'muy rápidos', trains: [10, 40], speed: [2.1, 2.8], gap: [2.4, 1.7] },
 };
-export const MISSES = 3;
 /** Al empezar el nivel los trenes salen más espaciados que al terminar. */
 const WARM_UP = 1.35;
 
@@ -174,7 +174,7 @@ export function levelDef(level, mode = 'medio') {
   const k = level / (MAPS.length - 1);
   const at = ([from, to]) => from + (to - from) * k;
   const gap = at(m.gap);
-  return { ...MAPS[level], mode, trains: Math.round(at(m.trains)), speed: at(m.speed), gap: [gap * WARM_UP, gap], misses: MISSES };
+  return { ...MAPS[level], mode, trains: Math.round(at(m.trains)), speed: at(m.speed), gap: [gap * WARM_UP, gap] };
 }
 /** Cinco colores y no más, para reconocerlos al tiro. Cada nivel usa los primeros que necesita. */
 export const COLORS = ['rojo', 'azul', 'amarillo', 'verde', 'negro'];

@@ -1,33 +1,34 @@
 import { menuView } from '../ui/menu.js';
-import { resultDialog } from '../ui/dialogs.js';
-import { loadProgress, saveResult, loadMode, saveMode } from './storage.js';
+import { readyView, overView } from '../ui/ready.js';
+import { loadRecords, saveResult, loadMode, saveMode } from './storage.js';
 import { playLevel } from './play.js';
-import { MAPS } from '../engine/levels.js';
+import { MODES } from '../engine/levels.js';
 import { fx, music } from '../audio/index.js';
 
+/** La torre se sube siempre desde el nivel 1. Con un error, la subida termina; quedan los récords. */
 export function startApp(root) {
   let mode = loadMode();
+  const show = (view) => { root.replaceChildren(view); root.querySelector('.btn.play').focus({ preventScroll: true }); };
   const menu = () => {
-    const progress = loadProgress(mode);
-    // En el menú suena, bajito, el tema del nivel que toca.
-    music(Math.max(0, MAPS.findIndex((_, i) => !progress[i]?.stars)), true);
-    root.replaceChildren(menuView(mode, progress, {
-    onPlay: play,
-    onMode: (m) => { mode = m; saveMode(m); menu(); root.querySelector('.modes :checked')?.focus(); },
+    music(0, true);
+    root.replaceChildren(menuView(mode, loadRecords(mode), {
+      onPlay: () => play(0),
+      onMode: (m) => { mode = m; saveMode(m); menu(); root.querySelector('.modes :checked')?.focus(); },
     }));
   };
-  const isNew = () => ['facil', 'medio', 'dificil'].every((m) => !loadProgress(m)[0]?.stars);
+  const isNew = () => Object.keys(MODES).every((m) => !loadRecords(m)[0]);
   function play(level) {
     playLevel(root, {
-      level, mode, teach: level === 0 && isNew(), onMenu: menu, onRestart: () => play(level),
-      onEnd: (result, def) => {
-        const record = result.passed && saveResult(mode, level, result);
+      level, mode, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: menu, onRestart: () => play(0),
+      onEnd: (result) => {
+        const record = saveResult(mode, level, result);
         music(level, true);
-        fx(result.passed ? 'win' : 'lose', { level, stars: result.stars });
-        resultDialog(root, result, { last: level === MAPS.length - 1, record, allowed: def.misses, onNext: () => play(level + 1), onRetry: () => play(level), onMenu: menu });
+        fx(result.passed ? 'win' : 'lose', { level });
+        show(result.passed ? readyView({ level, mode, onNext: () => play(level + 1), onMenu: menu })
+          : overView({ level, result, record, onRestart: () => play(0), onMenu: menu }));
       },
     });
   }
-  root.addEventListener('click', (e) => { if (e.target.closest('.btn, .level')) fx('tap'); });
+  root.addEventListener('click', (e) => { if (e.target.closest('.btn')) fx('tap'); });
   menu();
 }

@@ -1,37 +1,35 @@
+/** Inicio: modo, botón para jugar y la torre, que muestra hasta dónde se ha llegado en cada nivel. */
 import { h, s } from './dom.js';
-import { icons, stars } from './icons.js';
-import { parseMap } from '../engine/track.js';
-import { geometry } from './board-geometry.js';
-import { MAPS, MODES, COLORS, levelDef } from '../engine/levels.js';
-import { PAINT } from './paint.js';
+import { icons } from './icons.js';
+import { MAPS, MODES, levelDef } from '../engine/levels.js';
 import { LANDSCAPES } from './landscapes.js';
 import { soundButtons } from './sound-buttons.js';
+import { scene, sky } from './scene.js';
 
-function miniMap(level) {
-  const net = parseMap(level.map), geo = geometry(net, false);
-  return s('svg.mini', { viewBox: '-1 -1 17 10', 'aria-hidden': 'true' },
-    s('path', { d: net.edges.map(geo.line).join('') }),
-    s('circle', { cx: net.tunnel.x, cy: net.tunnel.y, r: 0.5, fill: '#fff', stroke: '#71889a', 'stroke-width': 0.42 }),
-    net.stations.map((st, i) => s('circle', { cx: st.x, cy: st.y, r: 0.72, fill: PAINT[COLORS[i]].fill, stroke: '#fff', 'stroke-width': 0.25 })));
-}
+const HOME = 1; // el inicio se ve como la Pradera
+const roof = () => s('svg.roof', { viewBox: '0 0 400 56', 'aria-hidden': 'true' },
+  s('path', { d: 'M200 30V3', stroke: '#1d3146', 'stroke-width': 4, 'stroke-linecap': 'round' }), s('path', { d: 'M202 3 228 11 202 19z', fill: '#d8232a' }),
+  s('path', { d: 'M2 56 26 38Q30 34 36 34H364Q370 34 374 38L398 56z', fill: '#1d3146' }), s('path', { d: 'M150 34 192 22Q200 20 208 22L250 34z', fill: '#1d3146' }));
 
-/** La torre se sube: el nivel 1 está abajo y el 15 arriba (el orden lo da css/menu.css). */
-export function menuView(mode, progress, { onPlay, onMode }) {
-  const open = (i) => i === 0 || progress[i - 1]?.stars > 0;
-  const next = Math.max(0, MAPS.findIndex((_, i) => open(i) && !progress[i]?.stars));
-  return h('section.menu', {},
-    h('header.menu-head', {},
-      h('div.menu-title', {}, h('h1', {}, 'Cambiavía'), h('p', {}, 'Lleva cada tren a la estación de su color y sube la torre.')),
-      soundButtons(),
-      h('div.modes', { role: 'radiogroup', 'aria-label': 'Dificultad' }, Object.entries(MODES).map(([id, m]) =>
-        h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, m.label)))),
-      h('button.btn.solid.big', { on: { click: () => onPlay(next) } }, `Jugar nivel ${next + 1}`)),
-    h('div.tower', {}, MAPS.map((level, i) => {
-      const got = progress[i]?.stars ?? 0, { trains } = levelDef(i, mode);
-      const land = LANDSCAPES[i];
-      return h(`button.level${i === next ? '.next' : ''}`, { style: open(i) && `background:${land.ground}`, class: `level${i === next ? ' next' : ''}${land.dark && open(i) ? ' dark' : ''}`, disabled: !open(i), 'aria-label': `Nivel ${i + 1}, ${level.name}, ${trains} trenes${open(i) ? `, ${got} de 3 estrellas` : ', cerrado'}`, on: { click: () => onPlay(i) } },
-        h('b.level-num', {}, i + 1), miniMap(level),
-        h('span.level-trains', {}, `${trains} trenes`),
-        h('span.level-state', {}, open(i) ? stars(got) : icons.lock()));
-    })));
+/** La torre se lee de abajo hacia arriba: el nivel 1 está abajo (el orden lo da css/menu.css). */
+export function menuView(mode, records, { onPlay, onMode }) {
+  const { pace, trains: [from, to] } = MODES[mode];
+  const best = Math.max(-1, ...Object.keys(records).map(Number));
+  const floor = (level, i) => {
+    const land = LANDSCAPES[i], got = records[i], { trains } = levelDef(i, mode);
+    return h('li', { style: `--floor:${i};${got ? `--wall:${land.ground}` : ''}`, class: `floor${got ? ' seen' : ''}${i === best ? ' best' : ''}${got && land.dark ? ' dark' : ''}` },
+      h('b.num', {}, i + 1), h('span.floor-name', {}, level.name),
+      got && (got.passed ? h('span.floor-done', { role: 'img', 'aria-label': 'Superado' }, icons.check()) : h('span.floor-trains', {}, `${Math.min(got.trains, trains)} de ${trains} trenes`)));
+  };
+  return h('section.menu', { style: `background:${sky(LANDSCAPES[HOME])}` },
+    scene(LANDSCAPES[HOME], 4, 'rojo', 420),
+    h('div.side', {},
+      h('div.menu-title', {}, h('h1', {}, 'Cambiavía'), h('p', {}, 'Lleva cada tren a la estación de su color. Un error y vuelves a empezar.')),
+      h('div.mode-box', {},
+        h('div.modes', { role: 'radiogroup', 'aria-label': 'Dificultad' }, Object.entries(MODES).map(([id, m]) =>
+          h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, m.label)))),
+        h('p.mode-note', {}, `De ${from} a ${to} trenes, ${pace}`)),
+      h('button.btn.solid.play', { on: { click: onPlay } }, 'Jugar'),
+      soundButtons()),
+    h('div.tower', {}, roof(), h('ol', { 'aria-label': 'Récords por nivel', reversed: true }, MAPS.map(floor))));
 }

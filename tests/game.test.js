@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, toggle, trainPoint, result, POINTS } from '../js/engine/game.js';
+import { createGame, step, toggle, trainPoint } from '../js/engine/game.js';
 import { MAPS, MODES, levelDef } from '../js/engine/levels.js';
 import { play } from './robot.js';
 
@@ -23,37 +23,28 @@ test('el desvío decide la vía, y no afecta al tren que ya entró', () => {
   assert.equal(turn.train.route.at(-1), chosen);
   assert.equal(toggle(game, 99), false);
 });
-test('puntaje: acierto, racha y error que la corta', () => {
-  const game = createGame({ level: 0, seed: 1 });
-  const arrivals = [];
-  while (!game.done) arrivals.push(...step(game, 1 / 60).filter((e) => e.type === 'arrive'));
-  assert.equal(arrivals.length, game.def.trains);
-  let streak = 0, score = 0;
-  for (const a of arrivals) {
-    assert.equal(a.ok, game.stationColors[a.station] === a.train.color);
-    streak = a.ok ? streak + 1 : 0;
-    if (a.ok) score += POINTS.hit + Math.min((streak - 1) * POINTS.streakStep, POINTS.streakMax);
-  }
-  assert.ok(game.misses > 0, 'sin tocar nada hay errores');
-  assert.equal(game.score, score);
-  assert.equal(game.hits + game.misses, game.def.trains);
-});
-test('estrellas y límite de errores', () => {
-  const at = (misses) => { const r = result({ ...createGame({ level: 0 }), misses }); return [r.passed, r.stars]; };
-  assert.deepEqual([0, 1, 2, 3, 4].map(at), [[true, 3], [true, 2], [true, 1], [true, 1], [false, 0]]);
+test('con un solo error se termina, y dice qué tren y qué estación fueron', () => {
+  const game = createGame({ level: 0, seed: 1 }), all = [];
+  while (!game.done) all.push(...step(game, 1 / 60)); // sin tocar nada
+  const arrivals = all.filter((e) => e.type === 'arrive'), last = arrivals.at(-1), { result } = all.at(-1);
+  assert.deepEqual(arrivals.map((e) => e.ok), [...arrivals.slice(1).map(() => true), false]);
+  assert.equal(result.passed, false);
+  assert.equal(result.hits, arrivals.length - 1);
+  assert.deepEqual(result.miss, { train: last.train.color, station: game.stationColors[last.station] });
+  assert.deepEqual(step(game, 1), []);
+  assert.equal(toggle(game, 0), false);
 });
 test('un salto grande de tiempo no pierde trenes', () => {
   const game = createGame({ level: 14, mode: 'dificil', seed: 3 });
   while (!game.done) step(game, 2.5);
-  assert.equal(game.hits + game.misses, levelDef(14, 'dificil').trains);
+  assert.equal(game.hits + 1 + game.trains.length + game.queue.length, levelDef(14, 'dificil').trains);
 });
 for (const mode of Object.keys(MODES)) MAPS.forEach((_, i) => {
   test(`${mode}, nivel ${i + 1}: siempre se puede hacer perfecto y salen todos los colores`, () => {
     for (let seed = 1; seed <= 8; seed++) {
       const seen = new Set();
       const r = play({ level: i, mode, seed, onStep: (_, ev) => ev.forEach((e) => e.type === 'spawn' && seen.add(e.train.color)) });
-      assert.equal(r.misses, 0, `semilla ${seed}`);
-      assert.equal(r.stars, 3);
+      assert.ok(r.passed && r.hits === r.total, `semilla ${seed}`);
       assert.equal(seen.size, createGame({ level: i }).net.stations.length);
     }
   });
@@ -78,10 +69,12 @@ test('en el mismo nivel, difícil pide más que medio, y medio más que fácil',
     assert.ok(a.trains < b.trains && b.trains < c.trains && a.speed < b.speed && b.speed < c.speed && a.gap[1] > b.gap[1] && b.gap[1] > c.gap[1]);
   }
 });
-test('ningún nivel es imposible: con un toque cada 0,7 s se ganan casi todas las partidas', () => {
+/** Segundos por toque con los que cada modo se tiene que poder ganar hasta el último nivel. */
+const REST = { facil: 1, medio: 0.8, dificil: 0.6 };
+test('ningún nivel es imposible: a un ritmo de toques razonable se ganan casi todas las partidas', () => {
   for (const mode of Object.keys(MODES)) for (let i = 0; i < MAPS.length; i++) {
     let wins = 0;
-    for (let seed = 100; seed < 120; seed++) wins += play({ level: i, mode, seed, rest: 0.7, look: 3, dt: 1 / 30 }).passed;
+    for (let seed = 100; seed < 120; seed++) wins += play({ level: i, mode, seed, rest: REST[mode], look: 3, dt: 1 / 30 }).passed;
     assert.ok(wins >= 17, `${mode} ${i + 1}: ${wins} de 20`);
   }
 });

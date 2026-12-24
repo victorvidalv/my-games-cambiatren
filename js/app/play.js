@@ -10,10 +10,10 @@ import { fx, music } from '../audio/index.js';
 
 const isTall = () => innerHeight > innerWidth;
 
-export function playLevel(root, { level, mode, teach, onEnd, onRestart, onMenu }) {
+export function playLevel(root, { level, mode, best, teach, onEnd, onRestart, onMenu }) {
   const game = createGame({ level, mode, seed: (Math.random() * 2 ** 32) >>> 0 });
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach;
-  const hud = createHud(game, { onPause: pause });
+  const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
   const land = LANDSCAPES[level];
@@ -34,7 +34,7 @@ export function playLevel(root, { level, mode, teach, onEnd, onRestart, onMenu }
     if (paused || !toggle(game, id)) return;
     board.turnSwitch(id);
     fx('switch', { side: game.switches[id] });
-    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color'); setTimeout(() => say(''), 5000); }
+    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color. Con un error se vuelve al inicio.'); setTimeout(() => say(''), 5000); }
   }
   function frame(now) {
     if (stopped) return;
@@ -42,9 +42,9 @@ export function playLevel(root, { level, mode, teach, onEnd, onRestart, onMenu }
     last = now;
     if (!paused) {
       for (const e of step(game, dt)) {
-        if (e.type === 'arrive') { board.arrive(e); hud.update(e.ok ? 'hit' : 'miss'); fx(e.ok ? 'hit' : 'miss', { streak: game.streak, level }); }
+        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: game.hits, level }); }
         else if (e.type === 'spawn') fx('depart');
-        else if (e.type === 'end') setTimeout(() => { if (!stopped) { stop(); onEnd(e.result, game.def); } }, 1500);
+        else if (e.type === 'end') setTimeout(() => { if (!stopped) { stop(); onEnd(e.result); } }, 1500);
       }
       board.draw(dt);
     }
@@ -55,6 +55,7 @@ export function playLevel(root, { level, mode, teach, onEnd, onRestart, onMenu }
     paused = true;
     music(level, true);
     pauseDialog(root, {
+      level,
       onResume: () => { paused = false; music(level); },
       onRestart: () => { stop(); onRestart(); }, onMenu: () => { stop(); onMenu(); },
     });

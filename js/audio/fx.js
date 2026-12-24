@@ -16,9 +16,9 @@ export const FX = {
     tone(c, o, 'marimba', t + 0.08, 0.3, pitch(THEMES[level], d + 2) + 12, 0.24);
   },
   miss: (c, o, t) => { slide(c, o, t, 0.2, 0.3, 230, 170, 'triangle'); slide(c, o, t + 0.17, 0.32, 0.3, 175, 110, 'triangle'); },
-  win: (c, o, t, { level = 0, stars = 1 }) => {
+  win: (c, o, t, { level = 0 }) => {
     [0, 2, 4, 7].forEach((d, i) => tone(c, o, 'piano', t + i * 0.11, 0.5, pitch(THEMES[level], d) + 12, 0.24));
-    for (let i = 0; i < stars; i++) tone(c, o, 'bell', t + 0.5 + i * 0.16, 0.6, pitch(THEMES[level], [7, 9, 11][i]) + 12, 0.26);
+    for (let i = 0; i < 3; i++) tone(c, o, 'bell', t + 0.5 + i * 0.16, 0.6, pitch(THEMES[level], [7, 9, 11][i]) + 12, 0.26);
   },
   lose: (c, o, t, { level = 0 }) => [4, 2, 0].forEach((d, i) => tone(c, o, 'piano', t + i * 0.2, 0.5, pitch(THEMES[level], d), 0.24)),
 };

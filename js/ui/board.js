@@ -4,7 +4,6 @@ import { geometry } from './board-geometry.js';
 import { scenery } from './scenery.js';
 import { PAINT } from './paint.js';
 import { tunnel, station } from './buildings.js';
-import { DIRS } from '../engine/track.js';
 import { trainView, LENGTH } from './train-view.js';
 
 const PUFF_EVERY = 0.3; // segundos entre bocanadas de humo
@@ -62,10 +61,15 @@ export function createBoard(game, { tall, land, onSwitch }) {
     part.setAttribute('transform', `translate(${x} ${y})${part === mouth.back && tall ? ' rotate(90)' : ''}`);
   }
 
+  // Antes de la boca del túnel los trenes no se ven: si no, la cola asoma por detrás del cerro.
+  const gate = tall ? { x: -9, y: 0, width: 40, height: 40 } : { x: 0, y: -9, width: 40, height: 40 };
+  const clip = s('clipPath', { id: 'boca' }, s('rect', gate));
+  layer.trains.setAttribute('clip-path', 'url(#boca)');
+
   // Margen alrededor de las vías; del lado del túnel va más, para que se vea el cerro entero.
   const pad = 0.86, left = tall ? pad : 1.36, top = tall ? 1.3 : pad;
   const svg = s('svg.board', { viewBox: `${-left} ${-top} ${geo.cols - 1 + left + pad} ${geo.rows - 1 + top + pad}`, 'aria-label': 'Tablero de vías' },
-    scenery(net, geo, land, game.level + 1), track, switches.map((x) => x.el), mouth.back, layer.trains, layer.smoke, mouth.front, stations.map((x) => x.el), layer.effects);
+    clip, scenery(net, geo, land, game.level + 1), track, switches.map((x) => x.el), mouth.back, layer.trains, layer.smoke, mouth.front, stations.map((x) => x.el), layer.effects);
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
   svg.addEventListener('pointerdown', (e) => {
@@ -94,14 +98,9 @@ export function createBoard(game, { tall, land, onSwitch }) {
     trains.set(train.id, { ...view, puffAt: 0 });
     return trains.get(train.id);
   }
-  /**
-   * Humo: nace chico en la chimenea, crece y se deshace. Se va hacia el costado de la vía, así no
-   * tapa el símbolo de la cabina cuando el tren le pasa por debajo.
-   */
+  /** Humo: nace chico en la chimenea, sale hacia donde ella apunta y se deshace subiendo. */
   function puff(p) {
-    let sx = Math.sin(p.angle), sy = -Math.cos(p.angle);
-    if (sy > 0.01 || (Math.abs(sy) <= 0.01 && sx < 0)) { sx = -sx; sy = -sy; }
-    const wobble = 0.8 + Math.random() * 0.4, at = (k) => `translate(${(sx * k * wobble).toFixed(3)}px, ${(sy * k * wobble).toFixed(3)}px)`;
+    const wobble = 0.8 + Math.random() * 0.4, at = (k) => `translate(${(p.out.x * k * wobble).toFixed(3)}px, ${((p.out.y * 0.8 - 0.2) * k * wobble).toFixed(3)}px)`;
     const c = s('circle.puff', { cx: p.x, cy: p.y, r: 0.1 });
     layer.smoke.append(c);
     c.animate([
@@ -138,7 +137,7 @@ export function createBoard(game, { tall, land, onSwitch }) {
         if (!head.inside && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + PUFF_EVERY; puff(head); }
       }
     },
-    arrive({ train, station: at, ok, points }) {
+    arrive({ train, station: at, ok }) {
       const v = trains.get(train.id);
       trains.delete(train.id);
       if (v) leaving.add({ ...v, train, end: net.edges[train.route.at(-1)].length + LENGTH });
@@ -147,16 +146,10 @@ export function createBoard(game, { tall, land, onSwitch }) {
         ? [{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: 0.35 }, { transform: 'scale(.96)', offset: 0.7 }, { transform: 'scale(1)' }]
         : [0, -0.1, 0.1, -0.07, 0.07, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: ok ? 380 : 360, easing: 'ease-out' });
       if (ok && !calm()) burst(c, train.color);
-      // El aviso va al costado de la estación, hacia el centro del tablero, para no caer sobre el tren.
-      const from = geo.flip({ x: DIRS[net.stations[at].from][0], y: DIRS[net.stations[at].from][1] });
-      const nx = from.y ? (c.x > (geo.cols - 1) / 2 ? -1.5 : 1.5) : 0, ny = from.x ? (c.y < 1 ? 0.98 : -0.98) : 0;
-      const inner = ok
-        ? s('text.points', {}, `+${points}`)
-        : s('g', {}, s('circle', { r: 0.36, fill: '#fff', stroke: '#b3261e', 'stroke-width': 0.07 }), s('path', { d: 'M-.14-.14.14.14M.14-.14-.14.14', stroke: '#b3261e', 'stroke-width': 0.1, 'stroke-linecap': 'round' }));
-      const note = s('g', { transform: `translate(${Math.min(geo.cols - 1.15, Math.max(0.15, c.x + nx))} ${c.y + ny})` }, inner);
-      layer.effects.append(note);
-      inner.animate([{ opacity: 0, transform: `translateY(.3px) scale(.6)` }, { opacity: 1, transform: 'none', offset: 0.2 }, { opacity: 1, transform: 'none', offset: 0.75 }, { opacity: 0, transform: `translateY(-.2px)` }],
-        { duration: ok ? 850 : 1200, easing: 'ease-out', fill: 'forwards' }).finished.then(() => note.remove());
+      if (ok) return;
+      const cross = s('g', {}, s('circle', { r: 0.42, fill: '#fff', stroke: '#b3261e', 'stroke-width': 0.08 }), s('path', { d: 'M-.16-.16.16.16M.16-.16-.16.16', stroke: '#b3261e', 'stroke-width': 0.12, 'stroke-linecap': 'round' }));
+      layer.effects.append(s('g', { transform: `translate(${c.x} ${c.y})` }, cross));
+      cross.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.15)', offset: 0.6 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' });
     },
   };
 }

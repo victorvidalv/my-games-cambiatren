@@ -3,7 +3,6 @@ import { createRng, shuffle } from './rng.js';
 import { parseMap, pointAt } from './track.js';
 import { levelDef, COLORS } from './levels.js';
 
-export const POINTS = { hit: 100, streakStep: 10, streakMax: 100, perfect: 500 };
 const FIRST_TRAIN = 1.5;
 
 /** Colores de salida: se reparten por mazos con todos los colores, sin tres iguales seguidos. */
@@ -31,7 +30,7 @@ export function createGame({ level, mode = 'medio', seed = 1 }) {
   return {
     level, def, net, queue, stationColors: colors,
     switches: net.switches.map(() => (rng() < 0.5 ? 0 : 1)),
-    trains: [], time: 0, hits: 0, misses: 0, streak: 0, bestStreak: 0, score: 0, done: false,
+    trains: [], time: 0, hits: 0, miss: null, done: false,
   };
 }
 
@@ -44,17 +43,12 @@ export function toggle(game, id) {
 
 function arrive(game, train, station) {
   const ok = game.stationColors[station] === train.color;
-  let points = 0;
-  if (ok) {
-    game.hits++; game.streak++;
-    game.bestStreak = Math.max(game.bestStreak, game.streak);
-    points = POINTS.hit + Math.min((game.streak - 1) * POINTS.streakStep, POINTS.streakMax);
-    game.score += points;
-  } else { game.misses++; game.streak = 0; }
-  return { type: 'arrive', train, station, ok, points };
+  if (ok) game.hits++;
+  else game.miss = { train: train.color, station: game.stationColors[station] };
+  return { type: 'arrive', train, station, ok };
 }
 
-/** Avanza `dt` segundos. Devuelve lo que pasó: spawn, turn, arrive, end. */
+/** Avanza `dt` segundos. Con el primer tren mal llevado, el nivel termina. Devuelve lo que pasó: spawn, turn, arrive, end. */
 export function step(game, dt) {
   const events = [];
   if (game.done) return events;
@@ -67,6 +61,7 @@ export function step(game, dt) {
     events.push({ type: 'spawn', train });
   }
   game.trains = game.trains.filter((train) => {
+    if (game.miss) return true;
     for (;;) {
       const edge = game.net.edges[train.route.at(-1)];
       if (train.d < edge.length) return true;
@@ -77,9 +72,8 @@ export function step(game, dt) {
       events.push({ type: 'turn', train, switch: edge.to.id });
     }
   });
-  if (!game.queue.length && !game.trains.length) {
+  if (game.miss || (!game.queue.length && !game.trains.length)) {
     game.done = true;
-    if (!game.misses) game.score += POINTS.perfect;
     events.push({ type: 'end', result: result(game) });
   }
   return events;
@@ -93,9 +87,4 @@ export function trainPoint(game, train, back) {
   return { ...pointAt(game.net.edges[train.route[i]], d), inside: d < 0 };
 }
 
-export function result(game) {
-  const { hits, misses, score, bestStreak, def } = game;
-  const passed = misses <= def.misses;
-  const stars = !passed ? 0 : misses === 0 ? 3 : misses <= Math.floor(def.misses / 2) ? 2 : 1;
-  return { hits, misses, total: def.trains, score, bestStreak, passed, stars };
-}
+export const result = ({ hits, miss, def }) => ({ hits, miss, total: def.trains, passed: !miss });
