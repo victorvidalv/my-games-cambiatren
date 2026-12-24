@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, toggle, trainPoint, LIVES } from '../js/engine/game.js';
-import { MAPS, MODES, levelDef } from '../js/engine/levels.js';
+import { createGame, step, toggle, finalColor, trainPoint, LIVES } from '../js/engine/game.js';
+import { MAPS, MODES, levelDef, PASSING } from '../js/engine/levels.js';
 import { play, climb, PEOPLE } from './robot.js';
 
 const run = (game, seconds) => { const ev = []; for (let t = 0; t < seconds; t += 1 / 60) ev.push(...step(game, 1 / 60)); return ev; };
@@ -51,7 +51,7 @@ for (const mode of Object.keys(MODES)) MAPS.forEach((_, i) => {
   test(`${mode}, nivel ${i + 1}: siempre se puede hacer perfecto y salen todos los colores`, () => {
     for (let seed = 1; seed <= 8; seed++) {
       const seen = new Set();
-      const r = play({ level: i, mode, seed, onStep: (_, ev) => ev.forEach((e) => e.type === 'spawn' && seen.add(e.train.color)) });
+      const r = play({ level: i, mode, seed, onStep: (_, ev) => ev.forEach((e) => e.type === 'arrive' && seen.add(e.train.color)) });
       assert.ok(r.passed && r.hits === r.total, `semilla ${seed}`);
       assert.equal(seen.size, createGame({ level: i }).net.stations.length);
     }
@@ -99,11 +99,10 @@ test('normal cuesta un poco, en difícil cuesta llegar al 15 y experto es muy ex
 });
 
 test('el tren negro está en los 15 niveles y su destino no es una estación más', async () => {
-  const { MAPS, PASSING, MODES } = await import('../js/engine/levels.js');
   for (const mode of Object.keys(MODES)) for (let level = 0; level < MAPS.length; level++) for (let seed = 1; seed <= 5; seed++) {
     const g = createGame({ level, mode, seed });
     assert.equal(g.stationColors.filter((c) => c === PASSING).length, 1);
     assert.equal(new Set(g.stationColors).size, g.net.stations.length);
-    assert.ok(g.queue.some((t) => t.color === PASSING), `${mode} ${level + 1} sin tren negro`);
+    assert.ok(g.queue.some((t) => finalColor(t) === PASSING), `${mode} ${level + 1} sin tren negro`);
   }
 });

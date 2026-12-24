@@ -2,7 +2,7 @@
  * Jugador automático. `rest` es lo que tarda entre un toque y otro; `look`, cuántos segundos antes
  * del desvío empieza a atender un tren. Con rest 0 juega perfecto.
  */
-import { createGame, step, toggle, LIVES } from '../js/engine/game.js';
+import { createGame, step, toggle, tapSignal, behindSignal, LIVES } from '../js/engine/game.js';
 import { createRng } from '../js/engine/rng.js';
 import { MAPS } from '../js/engine/levels.js';
 
@@ -17,6 +17,7 @@ export function nextTap(game, look = Infinity) {
   }
   let best = null;
   for (const [id, { t, left }] of first) {
+    if (t.paint) continue; // todavía no sale del taller: espera a ver el color nuevo
     const home = game.stationColors.indexOf(t.color);
     const want = game.net.switches[id].exits.findIndex((e) => e.reach.includes(home));
     if (want < 0 || want === game.switches[id] || left / game.def.speed > look) continue;
@@ -53,14 +54,21 @@ export const PEOPLE = {
   experta: { pace: 0.6, slip: 0.002 },
 };
 
-/** Una persona juega un nivel. Devuelve el resultado. */
-export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 1 / 30 }) {
+/** Buen momento para el semáforo: nada urgente, un tren todavía detrás y varios en camino. Tocarlo ya apurado no ayuda. */
+function crowded(game) {
+  if (!game.signal || game.signal.charge < 1 || nextTap(game, 0.9) !== null) return false;
+  return game.trains.length >= 3 && game.trains.some((t) => behindSignal(game, t));
+}
+
+/** Una persona juega un nivel. Con `signal` usa el semáforo antes de que se le junten los trenes. Devuelve el resultado. */
+export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 1 / 30, signal = false }) {
   const game = createGame({ level, mode, seed, lives }), rng = createRng(seed * 7919 + level);
   const unseen = new Set();
   let ready = 0;
   for (;;) {
     if (game.time >= ready) {
       const seen = { ...game, trains: game.trains.filter((t) => !unseen.has(t.id)) };
+      if (signal && crowded(seen)) { tapSignal(game); ready = game.time + pace * 0.5; continue; }
       const id = nextTap(seen, 3);
       if (id !== null) { toggle(game, id); ready = game.time + pace * (0.6 + rng() * 0.5 + rng() * 0.3); }
     }
@@ -72,10 +80,10 @@ export function playAs({ pace, slip }, { level, mode, seed, lives = LIVES, dt = 
 }
 
 /** Sube la torre desde el nivel 1 con las vidas de siempre. Devuelve hasta qué nivel llegó y si la terminó. */
-export function climb(person, mode, seed) {
+export function climb(person, mode, seed, signal = false) {
   let lives = LIVES, time = 0;
   for (let level = 0; level < MAPS.length; level++) {
-    const r = playAs(person, { level, mode, seed: seed * 100 + level, lives });
+    const r = playAs(person, { level, mode, seed: seed * 100 + level, lives, signal });
     time += r.time; lives = r.lives;
     if (!r.passed) return { reached: level + 1, top: false, time };
   }

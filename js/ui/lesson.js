@@ -1,0 +1,36 @@
+/** Explica una novedad la primera vez que aparece: un dibujo que la muestra funcionando y dos frases. */
+import { h, s } from './dom.js';
+import { loco } from './train-view.js';
+import { paintShop, signalPost, barrier } from './yard.js';
+import { station } from './buildings.js';
+
+const rail = (y) => [s('path.bed', { d: `M-1 ${y}H9` }), s('path.sleepers', { d: Array.from({ length: 40 }, (_, i) => `M${i * 0.25 - 1} ${y - 0.23}v.46`).join('') }), s('path.rails', { d: `M-1 ${y - 0.13}H9M-1 ${y + 0.13}H9` })];
+const big = (color, cls) => s(`g.${cls}`, {}, s('g', { transform: 'scale(1.3)' }, loco(color)));
+const picture = (label, ...kids) => s('svg.lesson-art', { viewBox: '0 0 8 2.6', role: 'img', 'aria-label': label }, kids);
+const half = (id, x, width) => s('clipPath', { id }, s('rect', { x, y: 0, width, height: 3 }));
+const place = (x, y, el) => s('g', { transform: `translate(${x} ${y})` }, el);
+
+const LESSONS = {
+  shop: () => {
+    const shed = paintShop(), home = station('azul');
+    shed.show('azul');
+    return { title: 'Taller de pintura', art: picture('Un tren rojo entra al taller y sale azul', half('antes', -2, 5.2), half('despues', 3.2, 8), rail(1.5),
+      s('g', { 'clip-path': 'url(#antes)' }, big('rojo', 'demo-in')), s('g', { 'clip-path': 'url(#despues)' }, big('azul', 'demo-out')), place(3.2, 1.5, shed.el), place(7, 1.4, home)),
+      text: ['Algunos trenes entran de un color y salen de otro.', 'El letrero siempre muestra el color con que van a salir. Llévalos a esa estación.'] };
+  },
+  signal: () => {
+    const post = signalPost(), stop = barrier();
+    return { title: 'Semáforo', art: picture('Un toque detiene al tren y luego sigue', rail(1.85), place(4.5, 1.85, stop), big('verde', 'demo-wait'),
+      place(4.5, 0.72, s('g.demo-signal', {}, post.el, s('circle.demo-red', { cy: -0.19, r: 0.135 }), s('circle.demo-off', { cy: 0.19, r: 0.135 }))), place(4.5, 0.72, s('circle.demo-tap', { r: 0.6 }))),
+      text: ['Tócalo y los trenes que vienen detrás esperan 2 segundos. Los que ya pasaron siguen.', 'Luego se carga de nuevo. Sirve más si lo usas antes de que se te junten.'] };
+  },
+};
+
+export function lessonDialog(root, kind, onClose) {
+  const { title, art, text } = LESSONS[kind]();
+  const go = h('button.btn.solid.big', { on: { click: () => { el.close(); el.remove(); onClose(); } } }, '¡Entendido!');
+  const el = h('dialog.lesson', { 'aria-label': `Novedad: ${title}` }, h('small', {}, 'Novedad'), h('h2', {}, title), h('div.lesson-frame', {}, art), text.map((t) => h('p.note', {}, t)), h('div.actions', {}, go));
+  el.addEventListener('cancel', (e) => { e.preventDefault(); go.click(); });
+  root.append(el);
+  el.showModal();
+}

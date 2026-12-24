@@ -40,9 +40,9 @@ export function loco(color) {
     s('rect', { x: 12, y: 18, width: 17, height: 11, rx: 2.5, fill, stroke: '#fff', 'stroke-width': 2 }));
 }
 
-export function trainView(game, geo, train) {
-  const passing = train.color === PASSING; // el negro alumbra el camino y se mece: va de paso
-  const drawing = loco(train.color), el = s('g.train', {}, passing && s('path.headlight', { d: 'M.42-.02 1.02-.2Q1.08.05 1.02.3L.42.1z' }), drawing), wheels = drawing.querySelectorAll('.wheel');
+export function trainView(game, geo, train, color = train.color) {
+  const passing = color === PASSING; // el negro alumbra el camino y se mece: va de paso
+  const drawing = loco(color), el = s('g.train', {}, passing && s('path.headlight', { d: 'M.42-.02 1.02-.2Q1.08.05 1.02.3L.42.1z' }), drawing), wheels = drawing.querySelectorAll('.wheel');
   let face = 1; // 1: mira a la derecha; -1: a la izquierda. Pasa de uno a otro en pocos cuadros.
   let toward = 1;
   return { el, /** Mueve el tren y devuelve dónde quedó la chimenea y hacia dónde apunta. */
@@ -57,8 +57,8 @@ export function trainView(game, geo, train) {
       const edge = game.net.edges[train.route.at(-1)], left = edge.length - train.d + (AXLES[0] + AXLES[1]) / 2;
       const to = edge.to.type === 'station' ? game.stationColors[edge.to.id] : null, through = to === PASSING;
       const k = SIZE * (to && !through ? Math.min(1, Math.max(0, 0.3 + left / 0.85)) : 1);
-      el.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${((angle * 180) / Math.PI + (passing && !calm() ? Math.sin(game.time * 9) * 1.6 : 0)).toFixed(1)}) scale(${k.toFixed(3)} ${(k * face).toFixed(3)})`);
-      const spin = `rotate(${((game.time * game.def.speed * 340) % 360).toFixed(0)})`;
+      el.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${((angle * 180) / Math.PI + (passing && !calm() ? Math.sin(train.run * 5) * 1.6 : 0)).toFixed(1)}) scale(${k.toFixed(3)} ${(k * face).toFixed(3)})`);
+      const spin = `rotate(${((train.run * 340) % 360).toFixed(0)})`;
       for (const w of wheels) w.setAttribute('transform', spin);
       const up = CHIMNEY.y * SIZE * face;
       return { x: x + cos * CHIMNEY.x * SIZE - sin * up, y: y + sin * CHIMNEY.x * SIZE + cos * up, out: { x: sin * face, y: -cos * face }, through, inside: front.inside || k < SIZE || (through && left < MOUTH + CHIMNEY.x * SIZE) };

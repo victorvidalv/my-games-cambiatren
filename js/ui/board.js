@@ -8,14 +8,16 @@ import { station } from './buildings.js';
 import { startTunnel, passTunnel, MOUTH } from './tunnels.js';
 import { PASSING } from '../engine/levels.js';
 import { trainView, LENGTH } from './train-view.js';
+import { paintShop, signalPost, barrier, SHED } from './yard.js';
+import { behindSignal, finalColor, shopSign } from '../engine/game.js';
 
 const PUFF_EVERY = 0.3, PASSING_PUFF = 0.17; // segundos entre bocanadas de humo; el tren negro echa más
 const put = (el, p, turn) => el.setAttribute('transform', `translate(${p.x.toFixed(3)} ${p.y.toFixed(3)})${turn ? ` rotate(${p.angle.toFixed(1)})` : ''}`);
 
-export function createBoard(game, { tall, land, sky, onSwitch }) {
-  const { net } = game;
+export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint }) {
+  const { net } = game, shopDef = game.def.shop || null, signalDef = game.def.signal || null; // solo en los niveles que los tienen
   const geo = geometry(net, tall);
-  const layer = { smoke: s('g'), trains: s('g'), through: s('g'), effects: s('g') };
+  const layer = { smoke: s('g'), unpainted: s('g'), painted: s('g'), trains: s('g'), through: s('g'), effects: s('g') };
 
   const track = s('g', { 'aria-hidden': 'true' });
   const all = (fn) => net.edges.map(fn).join('');
@@ -70,6 +72,17 @@ export function createBoard(game, { tall, land, sky, onSwitch }) {
     return { el, body };
   });
 
+  // El taller va sobre la vía de salida, y el semáforo al lado, donde ningún tren lo tapa.
+  const spot = (d, aside = 0) => geo.flip({ x: net.tunnel.x + d, y: net.tunnel.y - aside });
+  const shop = shopDef && { ...paintShop(), at: spot(shopDef.at) }, signal = signalDef && { ...signalPost(), at: spot(signalDef.at, 1.12) }, gateArm = signalDef && barrier();
+  if (shop) put(shop.el, shop.at);
+  if (signal) {
+    put(signal.el, signal.at);
+    signal.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSignal(); } });
+    const c = spot(signalDef.at - 0.12);
+    gateArm.setAttribute('transform', `translate(${c.x} ${c.y})${tall ? ' matrix(0 1 1 0 0 0)' : ''}`);
+  }
+
   const mouth = startTunnel(land, tall ? 'S' : 'E'), from = geo.flip(net.tunnel);
   for (const part of [mouth.back, mouth.front]) part.setAttribute('transform', `translate(${from.x} ${from.y})`);
 
@@ -80,6 +93,11 @@ export function createBoard(game, { tall, land, sky, onSwitch }) {
   const passClip = s('clipPath', { id: 'paso' }, s('path', { 'clip-rule': 'evenodd', d: `M${gate.x} ${gate.y}h40v49h-40z${pass.hide}` }));
   layer.through.setAttribute('clip-path', 'url(#paso)');
 
+  // Mientras cruza el taller, el tren se dibuja dos veces: hasta la mitad con el color viejo y desde ahí con el nuevo.
+  const cut = shopDef && net.tunnel.x + shopDef.at, side = (from, size) => (tall ? { x: -9, y: from, width: 40, height: size } : { x: from, y: -9, width: size, height: 40 });
+  const shopClips = shopDef ? [s('clipPath', { id: 'sin-pintar' }, s('rect', side(0, cut))), s('clipPath', { id: 'pintado' }, s('rect', side(cut, 40)))] : [];
+  layer.unpainted.setAttribute('clip-path', 'url(#sin-pintar)'); layer.painted.setAttribute('clip-path', 'url(#pintado)');
+
   // Margen alrededor de las vías; del lado del túnel va más, para que se vea el cerro entero.
   const pad = 0.98, left = tall ? pad : 1.42, top = tall ? 1.42 : pad;
   const viewBox = `${-left} ${-top} ${geo.cols - 1 + left + pad} ${geo.rows - 1 + top + pad}`;
@@ -87,7 +105,7 @@ export function createBoard(game, { tall, land, sky, onSwitch }) {
   const { ground, life } = scenery(net, geo, land, game.level + 1);
   const back = (cls, kids) => s('svg', { viewBox, class: `board ${cls}`, 'aria-hidden': 'true' }, kids);
   const svg = s('svg.board.rails-layer', { viewBox, 'aria-label': 'Tablero de vías' },
-    clip, passClip, track, switches.map((x) => x.el), mouth.back, pass.back, layer.trains, layer.through, layer.smoke, mouth.front, stations.map((x) => x.el), layer.effects);
+    clip, passClip, shopClips, track, switches.map((x) => x.el), mouth.back, pass.back, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, shop ? shop.el : [], layer.smoke, mouth.front, signal ? signal.el : [], stations.map((x) => x.el), layer.effects);
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
   svg.addEventListener('pointerdown', (e) => {
@@ -97,6 +115,10 @@ export function createBoard(game, { tall, land, sky, onSwitch }) {
     for (const sw of net.switches) {
       const c = geo.flip(sw), d = Math.hypot(c.x - p.x, c.y - p.y);
       if (d < 1.1 && (!best || d < best.d)) best = { id: sw.id, d };
+    }
+    if (signal) {
+      const d = Math.hypot(signal.at.x - p.x, signal.at.y - p.y);
+      if (d < 1.1 && (!best || d < best.d)) { e.preventDefault(); onSignal(); return; }
     }
     if (best) { e.preventDefault(); ripple(geo.flip(net.switches[best.id])); onSwitch(best.id); }
   });
@@ -111,8 +133,9 @@ export function createBoard(game, { tall, land, sky, onSwitch }) {
 
   const trains = new Map(), leaving = new Set();
   function makeTrain(train) {
-    const view = trainView(game, geo, train);
-    layer.trains.prepend(view.el);
+    const view = trainView(game, geo, train, finalColor(train));
+    const old = train.paint ?? null ? trainView(game, geo, train, train.color) : null; // dibujo con el color de llegada
+    if (old) { layer.unpainted.prepend(old.el); layer.painted.prepend(view.el); view.old = old; } else layer.trains.prepend(view.el);
     trains.set(train.id, { ...view, puffAt: 0 });
     return trains.get(train.id);
   }
@@ -125,6 +148,17 @@ export function createBoard(game, { tall, land, sky, onSwitch }) {
       { opacity: 0.8, transform: `${at(0)} scale(.6)` },
       { opacity: 0.65, transform: `${at(0.4)} scale(1.4)`, offset: 0.35 },
       { opacity: 0, transform: `${at(0.85)} scale(2.2)` }], { duration: 950, easing: 'ease-out', fill: 'forwards' }).finished.then(() => c.remove());
+  }
+  /** Sale del taller: gotas del color nuevo hacia los lados y el galpón que se sacude. */
+  function splash(color) {
+    if (calm()) return;
+    for (let i = 0; i < 9; i++) {
+      const a = (tall ? Math.PI / 2 : 0) + (i / 8 - 0.5) * 2.2, far = 0.95 + Math.random() * 0.5, d = s('circle.fleck', { cx: shop.at.x, cy: shop.at.y, r: 0.07 + Math.random() * 0.06, fill: PAINT[color].fill, stroke: '#fff', 'stroke-width': 0.025 });
+      layer.effects.append(d);
+      d.animate([{ transform: `translate(${Math.cos(a) * 0.6}px, ${Math.sin(a) * 0.6}px)`, opacity: 1 }, { transform: `translate(${Math.cos(a) * far}px, ${Math.sin(a) * far}px) scale(.35)`, opacity: 0 }],
+        { duration: 460 + Math.random() * 160, easing: 'cubic-bezier(.1, .7, .3, 1)', fill: 'forwards' }).finished.then(() => d.remove());
+    }
+    shop.body.animate([{ transform: 'scale(1)' }, { transform: tall ? 'scale(1.05, .95)' : 'scale(.95, 1.06)', offset: 0.3 }, { transform: 'scale(1.03, .98)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
   }
   /** Chispas del color de la estación al acertar. */
   function burst(c, color) {
@@ -147,24 +181,41 @@ export function createBoard(game, { tall, land, sky, onSwitch }) {
     pass.lamp.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.6)', offset: 0.25 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' });
   }
 
-  if (!calm()) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body)].forEach((el, i) =>
+  // Aparecen saltando al empezar; al girar el aparato en plena partida ya están ahí.
+  if (!calm() && !game.time) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body), ...(shop ? [shop.body] : []), ...(signal ? [signal.body] : [])].forEach((el, i) =>
     el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 380, delay: 60 + i * 35, easing: 'ease-out', fill: 'backwards' }));
 
   return {
     el: h('div.layers', {}, back('ground-layer', ground), back('life-layer', life), sky, svg),
     turnSwitch: (id) => switches[id].turn(),
+    /** Respuesta del semáforo al dedo: 'stop', 'go' o false si todavía se está cargando. */
+    signal(done) { if (done) { ripple(signal.at); signal.press(); } else signal.refuse(); },
+    hintSignal: (on) => signal?.el.classList.toggle('hint', on),
     hint: (id, on) => switches[id].el.classList.toggle('hint', on),
     /** Dibuja los trenes. `dt` hace avanzar a los que ya llegaron y todavía están entrando. */
     draw(dt = 0) {
       for (const v of leaving) {
-        v.train.d += game.def.speed * dt;
+        v.train.d += game.def.speed * dt; v.train.run += game.def.speed * dt;
         v.draw();
         if (v.train.d > v.end) { v.el.remove(); leaving.delete(v); }
       }
+      shop?.show(shopSign(game));
+      if (signal) {
+        const { hold, charge } = game.signal;
+        signal.show(hold > 0 ? 'stop' : charge < 1 ? 'wait' : 'ready', hold > 0 ? hold / signalDef.hold : charge);
+        gateArm.classList.toggle('down', hold > 0);
+      }
       for (const train of game.trains) {
         const v = trains.get(train.id) ?? makeTrain(train), head = v.draw(), dark = train.color === PASSING;
+        if (v.old) {
+          v.old.draw();
+          // La pintura salta justo cuando asoma la punta.
+          if (!v.splashed && train.d > shopDef.at + SHED - 0.08) { v.splashed = true; splash(train.color); onPaint(); }
+          if (train.route.length > 1 || train.d > shopDef.at + LENGTH) { v.old.el.remove(); v.old = null; layer.trains.prepend(v.el); }
+        }
+        const still = game.signal?.hold > 0 && behindSignal(game, train), hidden = shop && Math.abs(head.x - shop.at.x) < SHED && Math.abs(head.y - shop.at.y) < SHED;
         if (head.through && v.el.parentNode !== layer.through) layer.through.append(v.el);
-        if (!head.inside && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + (dark ? PASSING_PUFF : PUFF_EVERY); puff(head, dark); }
+        if (!head.inside && !hidden && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + (still ? 0.6 : dark ? PASSING_PUFF : PUFF_EVERY); puff(head, dark); }
       }
     },
     arrive({ train, station: at, ok }) {

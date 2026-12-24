@@ -11,6 +11,9 @@ try {
 export const loadRecords = (mode) => read()[mode] ?? {};
 export const loadMode = () => read().elegido ?? 'normal';
 export const saveMode = (mode) => write({ ...read(), elegido: mode });
+/** Novedades que ya se explicaron en este aparato. */
+export const seenLesson = (name) => !!read().visto?.[name];
+export const markLesson = (name) => { const all = read(); write({ ...all, visto: { ...all.visto, [name]: true } }); };
 /** Guarda el resultado de un nivel. Devuelve si mejoró un récord anterior. */
 export function saveResult(mode, level, { hits, passed }) {
   const all = read(), levels = (all[mode] ??= {}), old = levels[level];

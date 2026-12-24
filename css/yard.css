@@ -1,0 +1,34 @@
+/* Taller de pintura, semáforo y las tarjetas que los explican. */
+.shop-body, .shop-sign, .signal-face, .barrier-arm { transform-box: fill-box; transform-origin: center; }
+.shop { pointer-events: none; }
+.shop-disc { fill: #fff; stroke: #7b6a5d; stroke-width: .07; transition: fill .15s; } .shop-drop { fill: #d5cbbd; }
+.shop-sign.on .shop-disc { fill: var(--paint); stroke: #fff; stroke-width: .08; } .shop-sign.on .shop-drop { fill: #fff; }
+.signal { cursor: pointer; outline: none; }
+.signal-disc { fill: #fff; stroke: #c3ced7; stroke-width: .1; }
+.signal-ring { fill: none; stroke: var(--ink); stroke-width: 10; stroke-dasharray: 100 100; }
+.light { fill: #42566a; transition: fill .1s; }
+.signal.ready .green { fill: #4fe07f; } .signal.stop .red { fill: #ff4b45; } .signal.stop .signal-ring { stroke: var(--red); }
+.signal.wait .signal-face { opacity: .82; } .signal.wait .signal-ring { stroke: #7d90a0; }
+@keyframes signal-hint { 50% { stroke-width: 24; stroke: #e08600; } }
+.signal.hint.ready .signal-ring { animation: signal-hint 1.1s ease-in-out infinite; }
+.lesson .note { text-wrap: balance; }
+.signal:focus-visible .signal-disc { stroke: var(--ink); stroke-width: .18; }
+.barrier { pointer-events: none; }
+.barrier-arm { transform: scaleY(0); opacity: 0; transform-origin: 50% 0; transition: transform .16s var(--spring), opacity .08s; }
+.barrier.down .barrier-arm { transform: none; opacity: 1; }
+.fleck { transform-box: fill-box; transform-origin: center; }
+
+.lesson small { font-size: 16px; color: #a65b00; font-weight: 800; } .lesson .note { color: var(--ink); }
+dialog.lesson { width: min(600px, 94vw); }
+.lesson-frame { background: #cfe3b4; border-radius: 20px; overflow: hidden; } .lesson-art { display: block; width: 100%; }
+.demo-in, .demo-out { transform: translate(1.5px, 1.4px); animation: demo-ride 3.6s linear infinite; } .demo-out { transform: translate(5px, 1.4px); }
+@keyframes demo-ride { 0%, 8% { transform: translate(-1px, 1.4px); } 88%, 100% { transform: translate(7px, 1.4px); } }
+.demo-out { clip-path: none; }
+.demo-wait { transform: translate(3.4px, 1.75px); animation: demo-wait 5s linear infinite; }
+@keyframes demo-wait { 0% { transform: translate(-1px, 1.75px); } 30%, 66% { transform: translate(3.5px, 1.75px); } 100% { transform: translate(9px, 1.75px); } }
+.demo-red { fill: #ff4b45; } .demo-off { fill: #42566a; } .demo-red, .demo-off { animation: demo-stop 5s step-end infinite; }
+@keyframes demo-stop { 0% { opacity: 0; } 24% { opacity: 1; } 66% { opacity: 0; } }
+.lesson .barrier-arm { transform: none; opacity: 1; animation: demo-stop 5s step-end infinite; }
+.demo-tap { fill: none; stroke: #fff; stroke-width: .12; opacity: 0; transform-box: fill-box; transform-origin: center; animation: demo-tap 5s ease-out infinite; }
+@keyframes demo-tap { 0%, 23% { opacity: 0; transform: scale(1); } 24% { opacity: 1; } 34%, 100% { opacity: 0; transform: scale(1.8); } }
+@media (max-height: 460px) { .lesson-frame { width: 62%; margin: 0 auto; } .lesson .note { font-size: 16px; } }

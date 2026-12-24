@@ -3,7 +3,7 @@
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja entera por detrás y aparece la próxima vez que se abre el juego.
  */
-const VERSION = 'a7e1b1709a38';
+const VERSION = '188110a7c83c';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -12,6 +12,7 @@ const FILES = [
   'css/landscapes.css',
   'css/menu.css',
   'css/weather.css',
+  'css/yard.css',
   'iconos/icono-180.png',
   'iconos/icono-192.png',
   'iconos/icono-512.png',
@@ -42,6 +43,7 @@ const FILES = [
   'js/ui/hud.js',
   'js/ui/icons.js',
   'js/ui/landscapes.js',
+  'js/ui/lesson.js',
   'js/ui/menu.js',
   'js/ui/paint.js',
   'js/ui/props.js',
@@ -53,6 +55,7 @@ const FILES = [
   'js/ui/train-view.js',
   'js/ui/tunnels.js',
   'js/ui/weather.js',
+  'js/ui/yard.js',
   'js/version.js',
 ];
 

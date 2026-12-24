@@ -17,9 +17,9 @@ for (const [mode, { label }] of Object.entries(MODES)) {
     const def = levelDef(level, mode);
     console.log(`${level + 1} ${l.name}`.padEnd(12), cell(def.trains, 5), cell(def.speed.toFixed(2), 7), cell(`${Math.round(time)}s`, 6), lost.join(''));
   });
-  for (const [name, who] of people) {
-    const all = Array.from({ length: CLIMBS }, (_, i) => climb(who, mode, i + 1)), reach = all.map((r) => r.reached).sort((a, b) => a - b);
+  for (const [name, who] of people) for (const signal of [false, true]) {
+    const all = Array.from({ length: CLIMBS }, (_, i) => climb(who, mode, i + 1, signal)), reach = all.map((r) => r.reached).sort((a, b) => a - b);
     const pct = (f) => `${Math.round((all.filter(f).length / CLIMBS) * 100)}%`;
-    console.log(`  ${name.padEnd(8)} suele caer en el nivel ${reach[CLIMBS / 2]}; llega al 15: ${pct((r) => r.reached === 15)}; termina la torre: ${pct((r) => r.top)}`);
+    console.log(`  ${name.padEnd(8)} ${signal ? 'con' : 'sin'} semáforo: suele caer en el nivel ${reach[CLIMBS / 2]}; llega al 15: ${pct((r) => r.reached === 15)}; termina la torre: ${pct((r) => r.top)}`);
   }
 }
