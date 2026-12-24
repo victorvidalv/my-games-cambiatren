@@ -5,6 +5,7 @@ import { MAPS, MODES, levelDef } from '../engine/levels.js';
 import { LANDSCAPES } from './landscapes.js';
 import { soundButtons } from './sound-buttons.js';
 import { scene, sky } from './scene.js';
+import { VERSION } from '../version.js';
 
 const HOME = 1; // el inicio se ve como la Pradera
 const roof = () => s('svg.roof', { viewBox: '0 0 400 56', 'aria-hidden': 'true' },
@@ -24,12 +25,13 @@ export function menuView(mode, records, { onPlay, onMode }) {
   return h('section.menu', { style: `background:${sky(LANDSCAPES[HOME])}` },
     scene(LANDSCAPES[HOME], 4, 'rojo', 420),
     h('div.side', {},
-      h('div.menu-title', {}, h('h1.title-paper', {}, 'cambiaTREN!'), h('p', {}, 'Lleva cada tren a la estación de su color. Tienes 3 vidas para subir los 15 niveles.')),
+      h('div.menu-title', {}, h('h1.title-paper', {}, 'cambiaTREN!'), h('p', {}, 'Cada tren a la estación de su color, y el negro a su túnel. Tienes 3 vidas para subir los 15 niveles.')),
       h('div.mode-box', {},
         h('div.modes', { role: 'radiogroup', 'aria-label': 'Dificultad' }, Object.entries(MODES).map(([id, m]) =>
           h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, m.label)))),
         h('p.mode-note', {}, `De ${from} a ${to} trenes, ${pace}`)),
       h('button.btn.solid.play', { on: { click: onPlay } }, 'Jugar'),
       soundButtons()),
-    h('div.tower', {}, roof(), h('ol', { 'aria-label': 'Récords por nivel', reversed: true }, MAPS.map(floor))));
+    h('div.tower', {}, roof(), h('ol', { 'aria-label': 'Récords por nivel', reversed: true }, MAPS.map(floor))),
+    h('small.version', { 'aria-label': `Versión ${VERSION}` }, VERSION));
 }

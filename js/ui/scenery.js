@@ -6,6 +6,7 @@ import { s, h } from './dom.js';
 import { PROPS } from './props.js';
 import { blobs, terrain } from './terrain.js';
 import { alive } from './alive.js';
+import { farm, herd, settle } from './animals.js';
 import { createRng } from '../engine/rng.js';
 
 export function scenery(net, geo, land, seed) {
@@ -31,11 +32,17 @@ export function scenery(net, geo, land, seed) {
       if (dry(p.x, p.y)) items.push({ ...p, k: (many === 2 ? 0.85 : 0.7) + rng() * 0.35, kind: g > 0.55 && rng() < 0.7 ? main : pick() });
     }
   }
+  // La granja y los animales se instalan al final y los adornos les hacen lugar.
+  const homes = settle(land, rng, clear, dry, geo.cols, geo.rows), open = items.filter((t) => homes.every((o) => Math.hypot(o.x - t.x, o.y - t.y) > o.room));
+  items.splice(0, items.length, ...open);
+  for (const o of homes) if (o.kind === 'farm') items.push({ x: o.x, y: o.y, k: 0.95, kind: 'farm' });
   items.sort((p, q) => p.y - q.y);
   const free = (x, y) => clear(Math.round(x), Math.round(y), 0) && dry(x, y);
   const ground = s('g', {}, terrain(rng, land, spots, free, geo.cols, geo.rows), items.map((t) =>
-    s('g', { transform: `translate(${t.x.toFixed(2)} ${t.y.toFixed(2)}) scale(${t.k.toFixed(2)})` }, PROPS[t.kind]().filter(Boolean))));
-  return { ground, life: alive(land, { rng, spots, items, cols: geo.cols, rows: geo.rows }) };
+    s('g', { transform: `translate(${t.x.toFixed(2)} ${t.y.toFixed(2)}) scale(${t.k.toFixed(2)})` }, (t.kind === 'farm' ? farm : PROPS[t.kind])().filter(Boolean))));
+  const life = alive(land, { rng, spots, items, cols: geo.cols, rows: geo.rows });
+  life.append(...herd(homes, rng));
+  return { ground, life };
 }
 
 /** Lo que flota sobre el paisaje: nieve, hojas, gaviotas… Son pocas piezas y las mueve solo CSS. */

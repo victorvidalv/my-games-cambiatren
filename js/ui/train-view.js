@@ -1,7 +1,9 @@
 /** La locomotora: a vapor, de perfil, de un solo color con líneas blancas. Mira hacia +x. */
-import { s } from './dom.js';
+import { s, calm } from './dom.js';
 import { PAINT } from './paint.js';
 import { trainPoint } from '../engine/game.js';
+import { PASSING } from '../engine/levels.js';
+import { MOUTH } from './tunnels.js';
 
 const SIZE = 1.3;
 const CHIMNEY = { x: 0.25, y: -0.44 };
@@ -39,7 +41,8 @@ export function loco(color) {
 }
 
 export function trainView(game, geo, train) {
-  const drawing = loco(train.color), el = s('g.train', {}, drawing), wheels = drawing.querySelectorAll('.wheel');
+  const passing = train.color === PASSING; // el negro alumbra el camino y se mece: va de paso
+  const drawing = loco(train.color), el = s('g.train', {}, passing && s('path.headlight', { d: 'M.42-.02 1.02-.2Q1.08.05 1.02.3L.42.1z' }), drawing), wheels = drawing.querySelectorAll('.wheel');
   let face = 1; // 1: mira a la derecha; -1: a la izquierda. Pasa de uno a otro en pocos cuadros.
   let toward = 1;
   return { el, /** Mueve el tren y devuelve dónde quedó la chimenea y hacia dónde apunta. */
@@ -52,11 +55,12 @@ export function trainView(game, geo, train) {
       face += Math.max(-0.25, Math.min(0.25, toward - face));
       // Al entrar a la estación se achica, para quedar oculto bajo ella.
       const edge = game.net.edges[train.route.at(-1)], left = edge.length - train.d + (AXLES[0] + AXLES[1]) / 2;
-      const k = SIZE * (edge.to.type === 'station' ? Math.min(1, Math.max(0, 0.3 + left / 0.85)) : 1);
-      el.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${((angle * 180) / Math.PI).toFixed(1)}) scale(${k.toFixed(3)} ${(k * face).toFixed(3)})`);
+      const to = edge.to.type === 'station' ? game.stationColors[edge.to.id] : null, through = to === PASSING;
+      const k = SIZE * (to && !through ? Math.min(1, Math.max(0, 0.3 + left / 0.85)) : 1);
+      el.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${((angle * 180) / Math.PI + (passing && !calm() ? Math.sin(game.time * 9) * 1.6 : 0)).toFixed(1)}) scale(${k.toFixed(3)} ${(k * face).toFixed(3)})`);
       const spin = `rotate(${((game.time * game.def.speed * 340) % 360).toFixed(0)})`;
       for (const w of wheels) w.setAttribute('transform', spin);
       const up = CHIMNEY.y * SIZE * face;
-      return { x: x + cos * CHIMNEY.x * SIZE - sin * up, y: y + sin * CHIMNEY.x * SIZE + cos * up, out: { x: sin * face, y: -cos * face }, inside: front.inside || k < SIZE };
+      return { x: x + cos * CHIMNEY.x * SIZE - sin * up, y: y + sin * CHIMNEY.x * SIZE + cos * up, out: { x: sin * face, y: -cos * face }, through, inside: front.inside || k < SIZE || (through && left < MOUTH + CHIMNEY.x * SIZE) };
     } };
 }

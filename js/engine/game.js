@@ -1,7 +1,7 @@
 /** Reglas de una partida. No sabe nada de la pantalla: recibe tiempo y toques, y devuelve avisos. */
 import { createRng, shuffle } from './rng.js';
 import { parseMap, pointAt } from './track.js';
-import { levelDef, COLORS } from './levels.js';
+import { levelDef, levelColors } from './levels.js';
 import { breath } from './fair.js';
 
 /** Vidas para toda la subida: no se recuperan al pasar de nivel. */
@@ -19,16 +19,19 @@ function trainColors(colors, count, rng) {
   return out.slice(0, count);
 }
 
+/** Espera hasta el tren siguiente: distinta cada vez, a veces corta y a veces larga, pero nunca menor que `space`. */
+const wait = (def, k, rng) => Math.max(def.space, (def.gap[0] + (def.gap[1] - def.gap[0]) * k) * (0.9 + rng() * 0.65));
+
 export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, tries = TRIES }) {
   const def = levelDef(level, mode);
   const rng = createRng(seed);
   const net = parseMap(def.map);
-  const colors = shuffle(COLORS.slice(0, net.stations.length), rng);
+  const colors = shuffle(levelColors(net.stations.length), rng);
   const draw = () => {
     let at = FIRST_TRAIN;
     const queue = trainColors(colors, def.trains, rng).map((color, i) => {
       const item = { id: i, color, at };
-      at += (def.gap[0] + (def.gap[1] - def.gap[0]) * (i / Math.max(1, def.trains - 1))) * def.rhythm[i % def.rhythm.length];
+      at += wait(def, i / Math.max(1, def.trains - 1), rng);
       return item;
     });
     const deal = { net, def, stationColors: colors, queue, switches: net.switches.map(() => (rng() < 0.5 ? 0 : 1)) };

@@ -97,3 +97,13 @@ test('normal cuesta un poco, en difícil cuesta llegar al 15 y experto es muy ex
   between(rate('experta', 'experto', top), 0.12, 0.5, 'experto, jugador experto termina');
   between(rate('buena', 'experto', last), 0, 0.05, 'experto, buen jugador llega al 15');
 });
+
+test('el tren negro está en los 15 niveles y su destino no es una estación más', async () => {
+  const { MAPS, PASSING, MODES } = await import('../js/engine/levels.js');
+  for (const mode of Object.keys(MODES)) for (let level = 0; level < MAPS.length; level++) for (let seed = 1; seed <= 5; seed++) {
+    const g = createGame({ level, mode, seed });
+    assert.equal(g.stationColors.filter((c) => c === PASSING).length, 1);
+    assert.equal(new Set(g.stationColors).size, g.net.stations.length);
+    assert.ok(g.queue.some((t) => t.color === PASSING), `${mode} ${level + 1} sin tren negro`);
+  }
+});

@@ -36,8 +36,11 @@ const VOICES = {
   piano: { wave: 'triangle', partials: [[1, 1], [2, 0.28], [3, 0.1]], attack: 0.004, decay: 1.1, cut: 3200 },
   flute: { wave: 'sine', partials: [[1, 0.6], [2, 0.1], [3, 0.04]], attack: 0.05, hold: true, cut: 3000 },
   accordion: { wave: 'sawtooth', partials: [[1, 0.4], [1.006, 0.35]], attack: 0.03, hold: true, cut: 1700 },
-  pad: { wave: 'triangle', partials: [[1, 1], [1.004, 0.8]], attack: 0.35, hold: true, cut: 1200 },
-  bass: { wave: 'triangle', partials: [[1, 1], [2, 0.3]], attack: 0.008, decay: 0.8, cut: 620 },
+  pizz: { wave: 'triangle', partials: [[1, 1], [2, 0.45], [3, 0.12]], attack: 0.002, decay: 0.24, cut: 3000 },
+  reed: { wave: 'square', partials: [[1, 0.42]], attack: 0.018, hold: true, cut: 1900 },
+  whistle: { wave: 'sine', partials: [[1, 0.62], [2, 0.05]], attack: 0.03, hold: true, cut: 5000 },
+  brass: { wave: 'sawtooth', partials: [[1, 0.42], [0.997, 0.3]], attack: 0.014, hold: true, cut: 2300 },
+  bass: { wave: 'triangle', partials: [[1, 1], [2, 0.4]], attack: 0.006, decay: 0.42, cut: 760 },
 };
 export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 export function tone(ctx, out, voice, t, seconds, midi, gain) {
@@ -74,5 +77,7 @@ export function slide(ctx, out, t, seconds, gain, from, to, wave = 'sine') {
 export function drum(ctx, out, kind, t, gain) {
   if (kind === 'k') slide(ctx, out, t, 0.2, gain * 2.4, 120, 48);
   else if (kind === 'w') slide(ctx, out, t, 0.06, gain * 0.9, 980, 760);
-  else hiss(ctx, out, t, 0.05, gain * 0.5, 'highpass', 7000);
+  else if (kind === 's') { hiss(ctx, out, t, 0.11, gain * 0.75, 'bandpass', 1900); slide(ctx, out, t, 0.08, gain * 0.6, 240, 170); }
+  else if (kind === 'r') hiss(ctx, out, t, 0.07, gain * 0.32, 'bandpass', 5200);
+  else hiss(ctx, out, t, 0.05, gain * 0.42, 'highpass', 7000);
 }

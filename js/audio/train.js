@@ -37,6 +37,8 @@ export const TRAIN = {
   chuffing: (c, o, t, { gain = 0.3 }) => chuffs(c, o, t, 12, 0.24, 0.2, gain, 0.8),
   steam: (c, o, t, { gain = 0.2 }) => { hiss(c, o, t, 1.5, gain, 'highpass', 2600, 1200); hiss(c, o, t + 0.05, 1.1, gain * 0.7, 'bandpass', 900, 500); },
   bell: (c, o, t, { gain = 0.16 }) => { for (let i = 0; i < 4; i++) tone(c, o, 'bell', t + i * 0.42, 0.5, i % 2 ? 79 : 81, gain); },
+  /** El tren negro cruza su túnel: un toque corto y resoplidos que se alejan. */
+  pass: (c, o, t) => { blow(c, o, t + 0.05, 0.16, 0.11, 0.8); chuffs(c, o, t, 9, 0.1, 0.16, 0.26, 0.92); },
   /** Llega a la estación: resopla cada vez más lento y suelta vapor. */
   arriving: (c, o, t) => { chuffs(c, o, t, 7, 0.13, 0.3, 0.32); TRAIN.steam(c, o, t + 1.45, { gain: 0.16 }); },
   /** Parte: silbato corto y resoplidos que se apuran. */

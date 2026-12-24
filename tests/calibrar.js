@@ -11,14 +11,14 @@ for (const [mode, { gap: gaps }] of Object.entries(MODES)) {
   const out = [];
   MAPS.forEach((_, level) => {
     gaps[level] = 1;
-    const { rhythm, speed, calm, space } = levelDef(level, mode);
+    const { speed, calm, space } = levelDef(level, mode);
     const fair = (gap) => {
       gaps[level] = gap;
       let n = 0;
       for (let seed = 1; seed <= GAMES; seed++) n += createGame({ level, mode, seed, tries: 1 }).breath >= calm;
       return n / GAMES;
     };
-    let gap = Math.max(space, SPACE / speed / Math.min(...rhythm));
+    let gap = Math.max(space, SPACE / speed);
     while (gap < 5 && fair(gap) < 1 / 3) gap += 0.05;
     gaps[level] = Math.ceil(gap * 100) / 100;
     out.push(gaps[level]);

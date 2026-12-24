@@ -22,3 +22,13 @@ test('trenes más juntos dejan menos tiempo para decidir', () => {
   const game = createGame({ level: 9, mode: 'normal', seed: 4 }), tight = { ...game, queue: game.queue.map((t) => ({ ...t, at: t.at / 2 })) };
   assert.ok(breath(tight) < breath(game));
 });
+test('los trenes salen con esperas variadas, pero nunca más seguidos que el mínimo', () => {
+  for (const mode of Object.keys(MODES)) MAPS.forEach((_, level) => {
+    const { space } = levelDef(level, mode);
+    for (let seed = 1; seed <= 40; seed++) {
+      const { queue } = createGame({ level, mode, seed }), waits = queue.slice(1).map((t, i) => t.at - queue[i].at);
+      assert.ok(Math.min(...waits) >= space - 1e-9, `${mode} ${level + 1}: ${Math.min(...waits).toFixed(2)} s`);
+      assert.ok(Math.max(...waits) > Math.min(...waits) * 1.25, `${mode} ${level + 1}: esperas casi iguales`);
+    }
+  });
+});

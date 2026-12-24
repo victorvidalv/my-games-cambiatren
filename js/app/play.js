@@ -6,7 +6,9 @@ import { pauseDialog } from '../ui/dialogs.js';
 import { h } from '../ui/dom.js';
 import { LANDSCAPES } from '../ui/landscapes.js';
 import { air } from '../ui/scenery.js';
+import { weather } from '../ui/weather.js';
 import { fx, music } from '../audio/index.js';
+import { PASSING } from '../engine/levels.js';
 import { createAmbience } from '../audio/train.js';
 
 const isTall = () => innerHeight > innerWidth;
@@ -27,7 +29,7 @@ export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRest
   function mount() {
     if (tall === isTall()) return;
     tall = isTall();
-    board = createBoard(game, { tall, land, sky: air(land.air, !land.dark && land.air !== 'cloud'), onSwitch });
+    board = createBoard(game, { tall, land, sky: [air(land.air, !land.dark && land.air !== 'cloud'), weather(land.weather)], onSwitch });
     stage.replaceChildren(board.el);
     if (!touched) board.hint(0, true);
     board.draw();
@@ -36,7 +38,7 @@ export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRest
     if (paused || !toggle(game, id)) return;
     board.turnSwitch(id);
     fx('switch', { side: game.switches[id] });
-    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color. Tienes 3 vidas para toda la subida.'); setTimeout(() => say(''), 5000); }
+    if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color. El negro va al otro túnel.'); setTimeout(() => say(''), 5000); }
   }
   /** Vida perdida: el borde se tiñe, el corazón se rompe y la barra de arriba dice cuántas quedan (ahí no tapa ninguna vía). */
   function lost() {
@@ -51,7 +53,7 @@ export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRest
     last = now;
     if (!paused) {
       for (const e of step(game, dt)) {
-        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: game.hits, level }); if (!e.ok) lost(); }
+        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: game.hits, level }); if (!e.ok) lost(); else if (e.train.color === PASSING) fx('pass'); }
         else if (e.type === 'spawn') fx('depart');
         else if (e.type === 'end') setTimeout(() => { if (!stopped) { stop(); onEnd(e.result); } }, 1500);
       }

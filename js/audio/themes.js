@@ -1,64 +1,90 @@
 /**
- * Un tema por nivel, compuesto por reglas: acordes, bajo, arpegio y una melodía que siempre es la misma.
- * scale: semitonos de la escala. chords: grado de cada compás (8). lead/arp: timbres de js/audio/synth.js.
- * beat: golpe de acompañamiento por corcheas (k bombo suave, h platillo, w madera, . silencio).
+ * Un tema por nivel, escrito nota por nota. Cada compás tiene 8 corcheas y cada letra es una:
+ * 0-9 y a-e son grados de la escala (7 es la tónica, e la tónica de arriba), - alarga la nota y . es silencio.
+ * a: frase de 4 compases; end: su final cuando se repite, ya en la tónica; b: el puente.
+ * chords: grado del acorde de cada compás. bass: grados sobre el acorde. comp: golpes de acorde (x).
+ * beat: batería en semicorcheas o corcheas (k bombo, s caja suave, w madera, h platillo, r maraca).
+ * swing: cuánto se atrasa cada segunda corchea. level: iguala el volumen entre temas.
  */
-import { createRng } from '../engine/rng.js';
-const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], DORIAN = [0, 2, 3, 5, 7, 9, 10], LYDIAN = [0, 2, 4, 6, 7, 9, 11], MIXO = [0, 2, 4, 5, 7, 9, 10];
+const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], DORIAN = [0, 2, 3, 5, 7, 9, 10], LYDIAN = [0, 2, 4, 6, 7, 9, 11], MIXO = [0, 2, 4, 5, 7, 9, 10], PHRYGIAN = [0, 1, 4, 5, 7, 8, 10];
 export const THEMES = [
-  { name: 'Playa', bpm: 96, root: 60, scale: MAJOR, chords: [0, 3, 0, 4, 0, 3, 4, 0], lead: 'marimba', arp: 'pluck', arpUp: [0, 2, 1, 2], beat: 'k.hhk.h.', density: 0.55 },
-  { name: 'Pradera', bpm: 100, root: 62, scale: MAJOR, chords: [0, 5, 3, 4, 0, 5, 3, 4], lead: 'flute', arp: 'pluck', arpUp: [0, 1, 2, 1], beat: 'k...h...', density: 0.45 },
-  { name: 'Viñedo', bpm: 104, root: 57, scale: DORIAN, chords: [0, 3, 0, 6, 0, 3, 4, 0], lead: 'accordion', arp: 'pluck', arpUp: [0, 2, 1, 2], beat: 'k.h.w.h.', density: 0.45 },
-  { name: 'Pueblo', bpm: 108, root: 65, scale: MAJOR, chords: [0, 0, 3, 4, 5, 3, 4, 0], lead: 'piano', arp: 'pluck', arpUp: [0, 2, 1, 2], beat: 'k.w.k.w.', density: 0.6 },
-  { name: 'Bosque', bpm: 100, root: 55, scale: MIXO, chords: [0, 6, 3, 0, 0, 6, 4, 0], lead: 'flute', arp: 'marimba', arpUp: [0, 1, 2, 1], beat: 'k..w..w.', density: 0.5 },
-  { name: 'Laguna', bpm: 92, root: 63, scale: LYDIAN, chords: [0, 1, 0, 4, 5, 1, 4, 0], lead: 'bell', arp: 'pluck', arpUp: [0, 1, 2, 1], beat: '....h...', density: 0.4 },
-  { name: 'Desierto', bpm: 104, root: 57, scale: [0, 1, 4, 5, 7, 8, 10], chords: [0, 1, 0, 6, 0, 1, 6, 0], lead: 'pluck', arp: 'marimba', arpUp: [0, 2, 0, 1], beat: 'k..wk.w.', density: 0.6 },
-  { name: 'Otoño', bpm: 96, root: 62, scale: MINOR, chords: [0, 5, 2, 6, 0, 5, 3, 4], lead: 'piano', arp: 'pluck', arpUp: [0, 1, 2, 1], beat: 'k...h.h.', density: 0.5 },
-  { name: 'Cañón', bpm: 112, root: 64, scale: MINOR, chords: [0, 6, 5, 6, 0, 6, 3, 0], lead: 'accordion', arp: 'pluck', arpUp: [0, 2, 1, 2], beat: 'k.hhk.hw', density: 0.5 },
-  { name: 'Nevado', bpm: 104, root: 67, scale: MAJOR, chords: [0, 2, 5, 3, 0, 2, 3, 4], lead: 'bell', arp: 'marimba', arpUp: [0, 1, 2, 1], beat: 'h.h.h.h.', density: 0.55 },
-  { name: 'Glaciar', bpm: 108, root: 59, scale: DORIAN, chords: [0, 2, 3, 6, 0, 2, 6, 0], lead: 'bell', arp: 'pluck', arpUp: [0, 2, 1, 2], beat: 'k.h.h.h.', density: 0.5 },
-  { name: 'Volcán', bpm: 120, root: 60, scale: MINOR, chords: [0, 0, 5, 6, 0, 0, 3, 4], lead: 'accordion', arp: 'marimba', arpUp: [0, 0, 2, 1], beat: 'k.wkk.w.', density: 0.6 },
-  { name: 'Noche', bpm: 112, root: 57, scale: MINOR, chords: [0, 3, 6, 2, 5, 3, 4, 0], lead: 'flute', arp: 'bell', arpUp: [0, 1, 2, 1], beat: 'k...h...', density: 0.45 },
-  { name: 'Aurora', bpm: 116, root: 66, scale: LYDIAN, chords: [0, 1, 5, 4, 0, 1, 2, 4], lead: 'bell', arp: 'pluck', arpUp: [0, 2, 1, 2], beat: 'k.h.k.h.', density: 0.55 },
-  { name: 'Cielo', bpm: 124, root: 60, scale: MAJOR, chords: [0, 4, 5, 3, 0, 4, 3, 4], lead: 'marimba', arp: 'bell', arpUp: [0, 2, 1, 2], beat: 'k.hhk.hh', density: 0.7 },
+  { name: 'Playa', bpm: 116, root: 60, scale: MAJOR, lead: 'marimba', second: 'flute', chordVoice: 'pluck', swing: 0, level: 1.11,
+    chords: { a: [0, 3, 4, 0], b: [3, 0, 3, 4] }, bass: '0..0..4.', comp: '..x..x..', beat: 'k.r.r.k.w.r.k.r.',
+    a: ['7.79.b.9', 'a.ac.b.a', 'b.b8.9.8', '7..9b...'], end: '7..77...', b: ['c-.ac.ba', 'b-.9b.97', 'a.ab.cb.', 'b..db...'] },
+  { name: 'Pradera', bpm: 120, root: 60, scale: MAJOR, lead: 'flute', second: 'pluck', chordVoice: 'pizz', swing: 0.24, level: 1.21,
+    chords: { a: [0, 4, 5, 3], b: [5, 3, 0, 4] }, bass: '0...4...', comp: '..x...x.', beat: 'k.h.s.h.',
+    a: ['9.b9.78.', '8.b8.67.', '7.c7.9b.', 'a-9a7...'], end: '7.9.7...', b: ['c-c.9.b.', 'a-a.c.a.', '9-9.b.9.', '8.9.b-..'] },
+  { name: 'Viñedo', bpm: 118, root: 57, scale: DORIAN, lead: 'accordion', second: 'pizz', chordVoice: 'pizz', swing: 0, level: 1.27,
+    chords: { a: [0, 3, 0, 6], b: [2, 6, 3, 4] }, bass: '0...4...', comp: '..xx..x.', beat: 'k...s.r.k.r.s...',
+    a: ['7.9b.9.7', 'a.9a.c.a', 'b.a9.7.8', '8..68...'], end: '7.4.7...', b: ['b-.b9.b.', 'a-.a8.a.', 'c-.ca.cb', 'b.d.8...'] },
+  { name: 'Pueblo', bpm: 126, root: 60, scale: MAJOR, lead: 'piano', second: 'reed', chordVoice: 'pluck', swing: 0.2, level: 0.98,
+    chords: { a: [0, 5, 1, 4], b: [3, 0, 1, 4] }, bass: '0.4.0.4.', comp: '.x.x.x.x', beat: 'k.s.k.sh',
+    a: ['9b.9b.9.', '9c.9c.9.', '8a.8c.a.', '8b.d8...'], end: '9b.97...', b: ['c.ca.7..', 'b.b9.7..', 'a.ac.8a.', 'b.a.8.6.'] },
+  { name: 'Bosque', bpm: 112, root: 58, scale: MIXO, lead: 'reed', second: 'marimba', chordVoice: 'pizz', swing: 0.18, level: 1.06,
+    chords: { a: [0, 6, 3, 0], b: [6, 3, 6, 4] }, bass: '0.0.4.2.', comp: '..x..xx.', beat: 'k.wh.kw.',
+    a: ['7.9.b.97', '6.8.a.86', 'a.7.a.c.', 'b--.9-..'], end: '7.8.7...', b: ['d-a.8.a.', 'c-a.7.a.', 'd-a.8.d.', 'b.b.8b..'] },
+  { name: 'Laguna', bpm: 110, root: 58, scale: LYDIAN, lead: 'bell', second: 'flute', chordVoice: 'pluck', swing: 0, level: 1.05,
+    chords: { a: [0, 1, 0, 4], b: [5, 1, 5, 4] }, bass: '0..4..0.', comp: 'x..x..x.', beat: 'k.r.h.r.r.k.h.r.',
+    a: ['b.9.b.9b', 'c.a.c.ac', 'b.97.9..', 'd..b8...'], end: '7.b.7...', b: ['c--97.9.', 'a--c8.a.', '9.7.9.c.', 'b.d.b...'] },
+  { name: 'Desierto', bpm: 120, root: 57, scale: PHRYGIAN, lead: 'pluck', second: 'reed', chordVoice: 'marimba', swing: 0, level: 1.08,
+    chords: { a: [0, 1, 0, 6], b: [3, 1, 3, 0] }, bass: '0.00.4..', comp: '...x..x.', beat: 'k..wk.w.k.w.s.ww',
+    a: ['7.89.b.9', 'a.98.a.8', '9.87.4.7', '8.a86...'], end: '98787...', b: ['c.ba.c.a', 'c.a8.a.8', 'a.b.c.ba', 'b.9.b...'] },
+  { name: 'Otoño', bpm: 118, root: 57, scale: MINOR, lead: 'piano', second: 'reed', chordVoice: 'pizz', swing: 0.26, level: 1.09,
+    chords: { a: [0, 3, 6, 2], b: [5, 6, 0, 4] }, bass: '0.2.4.2.', comp: '..x..x..', beat: 'k.hsh.hs',
+    a: ['b.b9.7.9', 'a.ac.a.7', 'a.a8.6.8', '9..b9...'], end: '7..47...', b: ['c.9.c.9b', 'd.a.d.ac', 'e.b.e.b9', 'b.a.8...'] },
+  { name: 'Cañón', bpm: 130, root: 57, scale: MINOR, lead: 'whistle', second: 'accordion', chordVoice: 'pluck', swing: 0, level: 0.99,
+    chords: { a: [0, 0, 5, 6], b: [2, 6, 5, 6] }, bass: '0.0.4.0.', comp: '.xx..xx.', beat: 'k.hhw.hhk.hhw.hh',
+    a: ['b--ab-9-', '7.7.9-..', 'c--bc-9-', 'a.a.8-..'], end: '9.8.7-..', b: ['b-b9b-d-', 'd-d8a-..', 'c-cbc-9-', '8-9-a-..'] },
+  { name: 'Nevado', bpm: 124, root: 60, scale: MAJOR, lead: 'bell', second: 'marimba', chordVoice: 'pizz', swing: 0, level: 1.05,
+    chords: { a: [0, 5, 3, 4], b: [3, 0, 1, 4] }, bass: '0..00.4.', comp: '..x...x.', beat: 'k.r.r.r.s.r.r.r.',
+    a: ['b9b.7.9.', 'c9c.7.9.', 'cac.7.a.', 'b.ab8...'], end: 'b.987...', b: ['a.c.e.ca', 'b.9.e.b9', 'a.8.c.a8', 'b.b.d...'] },
+  { name: 'Glaciar', bpm: 122, root: 58, scale: DORIAN, lead: 'marimba', second: 'bell', chordVoice: 'pluck', swing: 0, level: 1.16,
+    chords: { a: [0, 2, 6, 3], b: [3, 6, 0, 6] }, bass: '0..0..0.', comp: 'x..x..x.', beat: 'k.h.h.k.h.h.k.h.',
+    a: ['7..b..9.', 'b..9..b.', 'a..8..a.', 'c..a7...'], end: '9..87...', b: ['c.c.a.7a', 'a.a.8.68', 'b.b.9.79', '8.a.d...'] },
+  { name: 'Volcán', bpm: 134, root: 57, scale: MINOR, lead: 'brass', second: 'piano', chordVoice: 'marimba', swing: 0, level: 0.96,
+    chords: { a: [0, 0, 5, 6], b: [3, 0, 5, 4] }, bass: '00.00.4.', comp: '..x..x.x', beat: 'k.hhs.h.k.k.s.hh',
+    a: ['7.77.9.b', '7.77.b.9', 'c.cc.b.9', '8.8a8...'], end: '9.897...', b: ['a.a.c.ca', 'b.b.9.97', 'c.c.9.7c', 'b.b.8...'] },
+  { name: 'Noche', bpm: 120, root: 57, scale: MINOR, lead: 'reed', second: 'bell', chordVoice: 'pizz', swing: 0.2, level: 1.03,
+    chords: { a: [0, 6, 5, 4], b: [3, 6, 2, 5] }, bass: '0.4.0.4.', comp: '.x..x..x', beat: 'k.hws.h.',
+    a: ['7-.9b.a9', '8-.ad.ca', 'c-.9c.b9', 'b-.a8...'], end: '9.8.7-..', b: ['c-a.7-..', 'd-a.8-..', 'b-9.d-.b', 'c.9.7...'] },
+  { name: 'Aurora', bpm: 128, root: 57, scale: LYDIAN, lead: 'bell', second: 'whistle', chordVoice: 'pluck', swing: 0, level: 0.92,
+    chords: { a: [0, 1, 5, 4], b: [1, 5, 1, 4] }, bass: '0.0..0.4', comp: 'x.xx.xx.', beat: 'k.h.s.hhk.k.s.h.',
+    a: ['e-b9b-9-', 'c-a8a-c-', 'c-97c-9-', 'b-d.8-..'], end: 'b-987-..', b: ['8.a.c-.a', '7.9.c-.9', '8.a.c.ac', 'd-b.8-..'] },
+  { name: 'Cielo', bpm: 138, root: 60, scale: MAJOR, lead: 'marimba', second: 'brass', chordVoice: 'pizz', swing: 0, level: 0.96,
+    chords: { a: [0, 4, 5, 3], b: [3, 4, 2, 5] }, bass: '0.00.04.', comp: '..x..x.x', beat: 'k.hhs.hhk.khs.hh',
+    a: ['7.9be--b', 'd.b8.b.8', 'c.9c.e.c', 'c.ac7...'], end: 'b.9be...', b: ['a-c.e.ca', 'b-d.b.8b', 'b-d.b.9b', 'c.c.9...'] },
 ];
+/** Cuánto hay que subir o bajar cada timbre para que la melodía se escuche siempre sobre la base. */
+const SING = { bell: 0.95, marimba: 1.35, pluck: 1.6, accordion: 1.6, piano: 1.35, reed: 1.35, brass: 1.5, pizz: 2, flute: 1.3, whistle: 1 };
+export const INTRO = 2, FORM = 16;
 export const pitch = ({ root, scale }, degree) => root + scale[((degree % 7) + 7) % 7] + 12 * Math.floor(degree / 7);
 
-/** Melodía de 8 compases: notas del acorde en los tiempos fuertes y pasos vecinos entre medio. */
-function compose(theme, seed) {
-  const rng = createRng(seed * 7919 + 5);
-  const chordTone = (chord, near) => {
-    const all = [];
-    for (let o = -1; o <= 2; o++) for (const k of [0, 2, 4]) all.push(chord + k + o * 7);
-    return all.filter((d) => d >= 4 && d <= 14).sort((a, b) => Math.abs(a - near) - Math.abs(b - near))[Math.floor(rng() ** 1.6 * 3)];
-  };
-  // Dos frases de ritmo; se alternan para que la melodía se recuerde.
-  const rhythm = [0, 1].map(() => [0, 1, 2, 3, 4, 5, 6, 7].filter((i) => i === 0 || rng() < theme.density * (i % 2 ? 0.55 : 1.1)));
-  const bars = [];
-  let at = 7;
-  for (let b = 0; b < 8; b++) {
-    const last = b % 4 === 3;
-    const slots = last ? [0, 2].filter((i) => i === 0 || rng() < 0.6) : rhythm[b % 2];
-    bars.push(slots.map((slot, i) => {
-      at = slot % 4 === 0 ? chordTone(theme.chords[b], at) : Math.min(14, Math.max(4, at + (rng() < 0.5 ? -1 : 1)));
-      return { slot, degree: at, len: (slots[i + 1] ?? 8) - slot };
-    }));
-  }
-  return bars;
+const read = (bar) => [...bar].flatMap((c, slot) => (c === '.' || c === '-' ? [] : [{ slot, degree: parseInt(c, 15), len: 1 + bar.slice(slot + 1).match(/^-*/)[0].length }]));
+/** Compás de la forma A A' B A': qué melodía suena y sobre qué acorde. */
+export function bar(id, at) {
+  const { chords, a, b, end } = THEMES[id], part = Math.floor(at / 4), k = at % 4, bridge = part === 2;
+  if (part !== 0 && !bridge && k === 3) return { chord: 0, notes: read(end), bridge };
+  return { chord: (bridge ? chords.b : chords.a)[k], notes: read((bridge ? b : a)[k]), bridge };
 }
-const cache = new Map();
-/** Notas de un compás (8 corcheas). Vueltas: entra de a poco, y cada tanto la melodía descansa. */
+/** Notas de un compás. Parte la base sola, entra la melodía y en cada vuelta cambia algo para que no canse. */
 export function barNotes(id, index) {
-  const theme = THEMES[id];
-  if (!cache.has(id)) cache.set(id, compose(theme, id + 1));
-  const bar = index % 8, turn = Math.floor(index / 8), chord = theme.chords[bar], out = [];
-  const add = (voice, slot, degree, len, gain, octave = 0) => out.push({ voice, slot, len, gain, midi: pitch(theme, degree) + octave * 12 });
-  add('bass', 0, chord, 3, 0.3, -2);
-  add('bass', 4, chord + (bar % 2 ? 4 : 0), 3, 0.24, -2);
-  for (const k of [0, 2, 4]) add('pad', 0, chord + k, 8, 0.035, chord > 3 ? -1 : 0);
-  for (let i = 0; i < 8; i++) add(theme.arp, i, chord + theme.arpUp[i % 4] * 2, 1, i % 4 ? 0.055 : 0.075, chord > 3 ? -1 : 0);
-  if (turn % 4 !== 3 && index >= 2) for (const n of cache.get(id)[bar]) add(theme.lead, n.slot, n.degree, n.len, 0.17);
-  if (index >= 4) [...theme.beat].forEach((c, slot) => { if (c !== '.') out.push({ voice: c, slot, len: 1, gain: 0.1 }); });
+  const theme = THEMES[id], at = index < INTRO ? index : (index - INTRO) % FORM, turn = index < INTRO ? -1 : Math.floor((index - INTRO) / FORM);
+  const { chord, notes, bridge } = bar(id, at), low = chord > 3 ? -1 : 0, out = [];
+  const time = (slot) => slot + (slot % 2 === 1 ? theme.swing : 0);
+  const add = (part, voice, slot, degree, len, gain, octave = 0) => out.push({ part, voice, slot: time(slot), len, gain: gain * theme.level, midi: pitch(theme, degree) + (octave - 1) * 12 });
+  [...theme.bass].forEach((c, slot) => { if (c !== '.') add('bass', 'bass', slot, chord + Number(c), 1.4, slot ? 0.2 : 0.26, chord > 4 ? -1 : 0); });
+  [...theme.comp].forEach((c, slot) => { if (c === 'x') for (const k of [0, 2, 4]) add('comp', theme.chordVoice, slot, 7 + chord + k, 0.8, 0.058, low); });
+  if (turn >= 0) {
+    // En el puente y cada tercera vuelta canta el otro instrumento.
+    const voice = bridge !== (turn % 3 === 2) ? theme.second : theme.lead;
+    for (const n of notes) add('lead', voice, n.slot, n.degree, n.len * 0.92, (n.slot % 4 === 0 ? 0.18 : 0.155) * SING[voice]);
+    // Desde la segunda vuelta, un eco suave contesta en los huecos de la melodía.
+    if (turn % 2 === 1 && at % 4 === 3) [2, 4, 7].forEach((k, i) => add('echo', theme.second, 5 + i, 7 + chord + k, 0.8, 0.07, low));
+  }
+  const step = 8 / theme.beat.length;
+  [...theme.beat].forEach((c, i) => { if (c !== '.') out.push({ part: 'drum', voice: c, slot: step === 1 ? time(i) : i * step, len: 1, gain: 0.12 * theme.level }); });
+  // Un redoble corto de madera anuncia cada frase nueva.
+  if (at % 8 === 7) for (const slot of [6, 6.5, 7, 7.5]) out.push({ part: 'drum', voice: 'w', slot, len: 1, gain: (0.05 + (slot - 6) * 0.04) * theme.level });
   return out;
 }
 export const slotSeconds = (id) => 30 / THEMES[id].bpm;

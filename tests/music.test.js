@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { THEMES, barNotes } from '../js/audio/themes.js';
+import { THEMES, INTRO, FORM, bar, barNotes } from '../js/audio/themes.js';
 import { MAPS } from '../js/engine/levels.js';
 import { LANDSCAPES } from '../js/ui/landscapes.js';
 
@@ -19,10 +19,32 @@ test('todas las notas son de la escala y de un registro cómodo', () => {
     }
   });
 });
-test('no hay dos melodías iguales y cada una se repite igual', () => {
-  const lead = (id) => [2, 3, 4, 5, 6, 7].map((b) => barNotes(id, b).filter((n) => n.gain === 0.17).map((n) => `${n.slot}:${n.midi}`).join()).join('|');
-  assert.equal(new Set(THEMES.map((_, i) => lead(i))).size, THEMES.length);
-  assert.equal(lead(4), lead(4));
+test('cada compás está bien escrito y la melodía calza con su acorde', () => {
+  THEMES.forEach((theme, id) => {
+    for (const text of [...theme.a, theme.end, ...theme.b, theme.bass, theme.comp]) assert.equal(text.length, 8, `${theme.name}: ${text}`);
+    assert.ok([8, 16].includes(theme.beat.length), theme.name);
+    for (let at = 0; at < FORM; at++) {
+      const { chord, notes } = bar(id, at);
+      assert.ok(notes.length >= 2, `${theme.name} compás ${at + 1} casi vacío`);
+      for (const n of notes) if (n.slot % 4 === 0) assert.ok([0, 2, 4].includes((((n.degree - chord) % 7) + 7) % 7), `${theme.name} compás ${at + 1}: ${n.degree} sobre ${chord}`);
+      notes.forEach((n, i) => { if (i) assert.ok(Math.abs(n.degree - notes[i - 1].degree) <= 7, `${theme.name} compás ${at + 1}: salto grande`); });
+    }
+  });
+});
+test('las 15 melodías son distintas en notas y en ritmo, y más rápidas arriba', () => {
+  const tune = (id, k) => Array.from({ length: FORM }, (_, at) => bar(id, at).notes.map((n) => n[k]).join()).join('|');
+  for (const k of ['degree', 'slot']) assert.equal(new Set(THEMES.map((_, i) => tune(i, k))).size, THEMES.length, k);
+  const pace = (from) => THEMES.slice(from, from + 5).reduce((sum, t) => sum + t.bpm, 0);
+  assert.ok(pace(0) < pace(5) && pace(5) < pace(10));
+});
+test('la base parte sola, después entra la melodía y nunca deja de haber ritmo', () => {
+  THEMES.forEach((theme, id) => {
+    for (let i = 0; i < INTRO + FORM * 3; i++) {
+      const parts = new Set(barNotes(id, i).map((n) => n.part));
+      assert.equal(parts.has('lead'), i >= INTRO, theme.name);
+      assert.ok(parts.has('drum') && parts.has('bass'), theme.name);
+    }
+  });
 });
 
 test('el ambiente de locomotora suena a veces, suave y sin repetir seguido', async () => {

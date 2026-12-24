@@ -1,12 +1,13 @@
 # cambiaTREN!
 
-Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Son 15 niveles que se suben como una torre, siempre desde el primero: hay 3 vidas para toda la subida y al perderlas se vuelve a empezar. Quedan guardados los récords de cada nivel. Hay tres modos: Normal, Difícil y Experto. Cambian la cantidad de trenes, la velocidad y el tiempo para decidir.
+Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Son 15 niveles que se suben como una torre, siempre desde el primero: hay 3 vidas para toda la subida y al perderlas se vuelve a empezar. El tren negro está en todos los niveles y no va a una estación: cruza otro túnel. Quedan guardados los récords de cada nivel. Hay tres modos: Normal, Difícil y Experto. Cambian la cantidad de trenes, la velocidad y el tiempo para decidir.
 
-HTML, CSS y JavaScript, sin dependencias ni compilación.
+HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app y funciona sin internet.
 
 ```
 npm start            # http://localhost:5180
 npm test             # reglas, mapas y música
+npm run version-pwa  # después de cambiar el juego: actualiza la copia para jugar sin internet
 npm run dificultad   # mide qué tan difícil es cada nivel, con jugadores simulados
 npm run calibrar     # busca la separación entre trenes de cada nivel
 ```

@@ -4,7 +4,7 @@ import { LANDSCAPES } from './landscapes.js';
 import { air } from './scenery.js';
 import { scene, sky } from './scene.js';
 import { hearts } from './hearts.js';
-import { MAPS, COLORS, levelDef } from '../engine/levels.js';
+import { MAPS, COLORS, PASSING, levelDef } from '../engine/levels.js';
 import { LIVES } from '../engine/game.js';
 
 function screen(kind, at, color, { above, title, below, lives, main, onMain, onMenu }) {
@@ -34,6 +34,6 @@ export function readyView({ level, mode, lives, onLeave, onNext, onMenu }) {
 
 export const overView = ({ level, result: { hits, total, miss }, record, onRestart, onMenu }) => screen('over', level, miss.train, {
   above: [`Llevaste ${hits} de ${total} trenes`, record && h('b', {}, 'Nuevo récord')],
-  title: `Llegaste al nivel ${level + 1}`, lives: 0, below: `Sin vidas: el tren ${miss.train} entró a la estación ${miss.station === 'negro' ? 'negra' : miss.station === 'rojo' ? 'roja' : miss.station === 'amarillo' ? 'amarilla' : miss.station}`,
+  title: `Llegaste al nivel ${level + 1}`, lives: 0, below: `Sin vidas: el tren ${miss.train} entró ${miss.station === PASSING ? 'al túnel del tren negro' : `a la estación ${miss.station === 'rojo' ? 'roja' : miss.station === 'amarillo' ? 'amarilla' : miss.station}`}`,
   main: 'Empezar de nuevo', onMain: onRestart, onMenu,
 });

@@ -1,6 +1,6 @@
 .game {
   height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 6px; position: relative; isolation: isolate;
-  padding: max(10px, env(safe-area-inset-top)) env(safe-area-inset-right) max(8px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  padding: max(10px, calc(env(safe-area-inset-top) + 5px)) env(safe-area-inset-right) max(8px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
 }
 .hud { display: flex; align-items: center; gap: clamp(12px, 3vw, 40px); margin: 0 clamp(10px, 1.4vw, 20px); padding: 7px clamp(14px, 2vw, 26px) 7px 8px; background: var(--white); border-radius: 33px; box-shadow: 0 5px 0 var(--edge-paper); position: relative; z-index: 4; }
 .hud > div { display: flex; flex-direction: column; line-height: 1.2; } .hud b { font-size: 21px; font-weight: 800; }
@@ -14,7 +14,7 @@
 @keyframes hurt { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
 .stage { min-height: 0; min-width: 0; grid-area: 2 / 1; } .hud { grid-area: 1 / 1; }
 .layers { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
-.layers > * { grid-area: 1 / 1; min-height: 0; min-width: 0; } .life-layer { z-index: 1; pointer-events: none; } .layers > .air { z-index: 2; } .rails-layer { z-index: 3; } .ground-layer { will-change: transform; pointer-events: none; }
+.layers > * { grid-area: 1 / 1; min-height: 0; min-width: 0; } .life-layer { z-index: 1; pointer-events: none; } .layers > .air, .layers > .weather { z-index: 2; grid-area: auto; } .rails-layer { z-index: 3; } .ground-layer { will-change: transform; pointer-events: none; }
 .board { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
 .ripple { fill: none; stroke: #fff; stroke-width: .12; transform-box: fill-box; transform-origin: center; }
 .bed { fill: none; stroke: #c7d1d8; stroke-width: .66; stroke-linecap: round; stroke-linejoin: round; }
@@ -23,6 +23,8 @@
 .switch { cursor: pointer; outline: none; }
 .switch-body, .station-body, .puff, .spark { transform-box: fill-box; transform-origin: center; }
 .puff { fill: #fff; stroke: #b9c7d2; stroke-width: .025; }
+.puff.dark { fill: #59646e; stroke: #8996a1; } .tunnel-front, .tunnel-lamp { transform-box: fill-box; transform-origin: center; }
+.headlight { fill: #fff3c4; opacity: .55; animation: headlight .5s ease-in-out infinite alternate; } @keyframes headlight { to { opacity: .32; } }
 .switch-disc { fill: #fff; stroke: var(--ink); stroke-width: .07; }
 .switch-ghost { fill: none; stroke: #ccd7df; stroke-width: .17; stroke-linecap: round; }
 .needle { fill: none; stroke: var(--ink); stroke-width: .19; } .needle-tip { fill: var(--ink); stroke: var(--ink); stroke-width: .06; stroke-linejoin: round; }
@@ -30,7 +32,7 @@
 .hint .switch-disc { animation: hint 1.1s ease-in-out infinite; }
 @keyframes hint { 50% { stroke-width: .3; stroke: #e08600; } }
 .tip {
-  position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 72px); transform: translate(-50%, -20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top) + 5px) + 72px); transform: translate(-50%, -20px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
   background: var(--ink); color: #fff; font-size: 19px; font-weight: 700; padding: 12px 22px; border-radius: 18px; box-shadow: 0 5px 0 var(--lip); z-index: 5; width: max-content; max-width: 90vw; text-align: center;
 }
 .tip.show { opacity: 1; transform: translate(-50%, 0); }
