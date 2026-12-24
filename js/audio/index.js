@@ -3,8 +3,8 @@ import { createMixer } from './synth.js';
 import { createPlayer } from './music.js';
 import { FX } from './fx.js';
 
-const KEY = 'cambiavia.sonido';
-let ctx = null, mix = null, player = null, theme = null, soft = false;
+const KEY = 'cambiavia.sonido', OPEN = 18000;
+let ctx = null, mix = null, player = null, veil = null, swell = null, theme = null, soft = false;
 let prefs = { music: true, fx: true };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* sin guardado */ }
 
@@ -25,12 +25,26 @@ export function fx(name, options = {}) {
   if (!prefs.fx || ctx?.state !== 'running') return;
   FX[name](ctx, mix.fx, ctx.currentTime + 0.005, options);
 }
+/** Semáforo en rojo: la música queda lejos y apagada. En verde vuelve de golpe, un poco más fuerte, y se asienta. */
+export function hush(on) {
+  if (!ctx) return;
+  const t = ctx.currentTime, f = veil.frequency, g = swell.gain;
+  f.cancelScheduledValues(t); g.cancelScheduledValues(t);
+  f.setTargetAtTime(on ? 380 : OPEN, t, on ? 0.09 : 0.05);
+  g.setTargetAtTime(on ? 0.6 : 1.35, t, on ? 0.12 : 0.03);
+  if (!on) g.setTargetAtTime(1, t + 0.5, 0.7);
+}
+/** Últimos trenes del nivel: la música empuja más. */
+export const drive = (on) => player?.drive(on);
 function unlock() {
   try {
     if (!ctx) {
       ctx = new AudioContext({ latencyHint: 'interactive' });
       mix = createMixer(ctx);
-      player = createPlayer(ctx, mix.music);
+      // La música pasa por un velo que se cierra con el semáforo en rojo y se abre en verde.
+      veil = ctx.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = OPEN; swell = ctx.createGain();
+      veil.connect(swell).connect(mix.music);
+      player = createPlayer(ctx, veil);
       apply();
     }
     if (ctx.state !== 'running' && !document.hidden) ctx.resume();

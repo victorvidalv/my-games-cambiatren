@@ -20,15 +20,15 @@ export function startApp(root) {
     root.replaceChildren(view);
   };
   const isNew = () => Object.keys(MODES).every((m) => !loadRecords(m)[0]);
-  function play(level, lives = LIVES) {
+  function play(level, lives = LIVES, streak = 0, bestStreak = 0) {
     playLevel(root, {
-      level, mode, lives, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
+      level, mode, lives, streak, bestStreak, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
       onEnd: (result) => {
         const record = saveResult(mode, level, result);
         music(level, true);
         fx(result.passed ? 'win' : 'lose', { level });
         if (result.passed) fx('arriving');
-        show(result.passed ? readyView({ level, mode, lives: result.lives, onLeave: () => fx('leaving'), onNext: () => play(level + 1, result.lives), onMenu: () => menu() })
+        show(result.passed ? readyView({ level, mode, lives: result.lives, streak: result.streak, best: result.best, onLeave: () => fx('leaving'), onNext: () => play(level + 1, result.lives, result.streak, result.best), onMenu: () => menu() })
           : overView({ level, result, record, onRestart: () => play(0), onMenu: () => menu() }));
       },
     });

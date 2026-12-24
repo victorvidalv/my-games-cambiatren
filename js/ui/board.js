@@ -7,6 +7,7 @@ import { PAINT } from './paint.js';
 import { station } from './buildings.js';
 import { startTunnel, passTunnel, MOUTH } from './tunnels.js';
 import { PASSING } from '../engine/levels.js';
+import { tier } from '../engine/streak.js';
 import { trainView, LENGTH } from './train-view.js';
 import { paintShop, signalPost, barrier, SHED } from './yard.js';
 import { behindSignal, shopSign } from '../engine/game.js';
@@ -141,9 +142,9 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     return trains.get(train.id);
   }
   /** Humo: nace chico en la chimenea, sale hacia donde ella apunta y se deshace subiendo. */
-  function puff(p, dark) {
+  function puff(p, kind) {
     const wobble = 0.8 + Math.random() * 0.4, at = (k) => `translate(${(p.out.x * k * wobble).toFixed(3)}px, ${((p.out.y * 0.8 - 0.2) * k * wobble).toFixed(3)}px)`;
-    const c = s('circle.puff', { cx: p.x, cy: p.y, r: dark ? 0.13 : 0.1, class: dark ? 'puff dark' : 'puff' });
+    const c = s('circle.puff', { cx: p.x, cy: p.y, r: kind ? 0.13 : 0.1, class: `puff ${kind}` });
     layer.smoke.append(c);
     c.animate([
       { opacity: 0.8, transform: `${at(0)} scale(.6)` },
@@ -162,12 +163,28 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     }
     shop.body.animate([{ transform: 'scale(1)' }, { transform: !flat ? 'scale(1.05, .95)' : 'scale(.95, 1.06)', offset: 0.3 }, { transform: 'scale(1.03, .98)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
   }
-  /** Chispas del color de la estación al acertar. */
-  function burst(c, color) {
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2, d = s('circle.spark', { cx: c.x, cy: c.y, r: 0.1, fill: PAINT[color].fill, stroke: '#fff', 'stroke-width': 0.03 });
+  /** Texto corto que salta y se deshace: el número de la racha o «¡Justo!». */
+  function pop(c, text, cls, rise = 0.55) {
+    const t = s(`text.pop.${cls}`, { x: c.x, y: c.y + 0.2 }, text);
+    layer.effects.append(t);
+    const still = calm();
+    t.animate([{ transform: still ? 'none' : 'scale(.3)', opacity: 0 }, { transform: still ? 'none' : `translateY(${-rise * 0.6}px) scale(1.2)`, opacity: 1, offset: 0.2 }, { transform: still ? 'none' : `translateY(${-rise * 0.8}px) scale(1)`, opacity: 1, offset: 0.65 }, { transform: still ? 'none' : `translateY(${-rise}px) scale(.95)`, opacity: 0 }],
+      { duration: 780, easing: 'ease-out', fill: 'forwards' }).finished.then(() => t.remove());
+  }
+  /** Anillo que se abre: acompaña a las rachas largas y al cierre. */
+  function wave(c, color, to = 2.6) {
+    const r = s('circle.wave', { cx: c.x, cy: c.y, r: 0.7, stroke: color });
+    layer.effects.append(r);
+    r.animate([{ transform: 'scale(.8)', opacity: 0.9 }, { transform: `scale(${to})`, opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.1, .7, .3, 1)', fill: 'forwards' }).finished.then(() => r.remove());
+  }
+  /** Chispas del color de la estación al acertar; con racha son más y llegan más lejos. */
+  function burst(c, color, power = 0) {
+    const n = 10 + power * 3, far = 1.25 + power * 0.2;
+    if (power > 1) wave(c, PAINT[color].fill, 1.8 + power * 0.3);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, d = s('circle.spark', { cx: c.x, cy: c.y, r: 0.1, fill: power > 2 && i % 2 ? '#ffd21f' : PAINT[color].fill, stroke: '#fff', 'stroke-width': 0.03 });
       layer.effects.append(d);
-      d.animate([{ transform: `translate(${Math.cos(a) * 0.5}px, ${Math.sin(a) * 0.5}px)`, opacity: 1 }, { transform: `translate(${Math.cos(a) * 1.25}px, ${Math.sin(a) * 1.25}px) scale(.3)`, opacity: 0 }],
+      d.animate([{ transform: `translate(${Math.cos(a) * 0.5}px, ${Math.sin(a) * 0.5}px)`, opacity: 1 }, { transform: `translate(${Math.cos(a) * far}px, ${Math.sin(a) * far}px) scale(.3)`, opacity: 0 }],
         { duration: 520, easing: 'cubic-bezier(.1, .7, .3, 1)', fill: 'forwards' }).finished.then(() => d.remove());
     }
   }
@@ -187,11 +204,34 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   if (!calm() && !game.time) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body), ...(shop ? [shop.body] : []), ...(signal ? [signal.body] : [])].forEach((el, i) =>
     el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 380, delay: 60 + i * 35, easing: 'ease-out', fill: 'backwards' }));
 
+  const stage = h('div.layers', {}, back('ground-layer', ground), back('life-layer', life), sky, svg);
   return {
-    el: h('div.layers', {}, back('ground-layer', ground), back('life-layer', life), sky, svg),
+    el: stage,
     turnSwitch: (id) => switches[id].turn(),
     /** Respuesta del semáforo al dedo: 'stop', 'go' o false si ya se gastó. */
     signal(done) { if (done) { ripple(signal.at); signal.press(); } else signal.refuse(); },
+    /** Un desvío cambiado a último momento. */
+    close(id) { const c = geo.flip(net.switches[id]); if (!calm()) wave(c, '#1f9d57', 2.1); pop({ x: c.x, y: c.y - 0.55 }, '¡Justo!', 'close'); },
+    /** Respiro: el paisaje entero va más lento mientras el semáforo está en rojo, y al dar verde el túnel suelta vapor. */
+    breath(on) {
+      for (const a of stage.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && !svg.contains(a.effect.target)) a.updatePlaybackRate(on ? 0.3 : 1);
+      if (on || calm()) return;
+      const m = geo.flip({ x: net.tunnel.x + 0.6, y: net.tunnel.y }), out = tall ? { x: 0, y: 1 } : { x: 1, y: 0 };
+      for (let i = 0; i < 8; i++) {
+        const side = (i / 7 - 0.5) * 1.3, far = 0.6 + Math.random() * 0.7, c = s('circle.puff', { cx: m.x, cy: m.y, r: 0.16 });
+        layer.effects.append(c);
+        c.animate([{ transform: 'scale(.4)', opacity: 0.95 }, { transform: `translate(${out.x * far - out.y * side}px, ${out.y * far + out.x * side}px) scale(2.2)`, opacity: 0 }], { duration: 560 + Math.random() * 300, easing: 'cubic-bezier(.1, .6, .3, 1)', fill: 'forwards' }).finished.then(() => c.remove());
+      }
+    },
+    /** Cierre del nivel: las estaciones saltan una tras otra, cada una con sus chispas. */
+    finale() {
+      if (calm()) return;
+      stations.forEach((st, i) => setTimeout(() => {
+        const c = geo.flip(net.stations[i]), color = game.stationColors[i];
+        st.body.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-.22px) scale(1.1)', offset: 0.4 }, { transform: 'translateY(0) scale(.97)', offset: 0.75 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' });
+        if (color === PASSING) gust(); else burst(c, color, 3);
+      }, 260 + i * 110));
+    },
     hintSignal: (on) => signal?.el.classList.toggle('hint', on),
     hint: (id, on) => switches[id].el.classList.toggle('hint', on),
     /** Dibuja los trenes. `dt` hace avanzar a los que ya llegaron y todavía están entrando. */
@@ -223,10 +263,10 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
         }
         const still = game.signal?.hold > 0 && behindSignal(game, train), hidden = shop && Math.abs(head.x - shop.at.x) < SHED && Math.abs(head.y - shop.at.y) < SHED;
         if (head.through && v.el.parentNode !== layer.through) layer.through.append(v.el);
-        if (!head.inside && !hidden && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + (still ? 0.6 : dark ? PASSING_PUFF : PUFF_EVERY); puff(head, dark); }
+        if (!head.inside && !hidden && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + (still ? 0.6 : dark || train.last ? PASSING_PUFF : PUFF_EVERY); puff(head, train.last ? 'gold' : dark ? 'dark' : ''); }
       }
     },
-    arrive({ train, station: at, ok }) {
+    arrive({ train, station: at, ok, streak }) {
       const v = trains.get(train.id);
       trains.delete(train.id);
       if (v?.old) { v.old.el.remove(); layer.trains.prepend(v.el); }
@@ -237,7 +277,8 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
         ? [0, 0.03, -0.03, 0.02, -0.02, 0].map((y) => ({ transform: `translateY(${y}px)` })) : ok
         ? [{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: 0.35 }, { transform: 'scale(.96)', offset: 0.7 }, { transform: 'scale(1)' }]
         : [0, -0.1, 0.1, -0.07, 0.07, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: ok ? 380 : 360, easing: 'ease-out' });
-      if (ok && !calm()) { if (through) gust(); else burst(c, train.color); }
+      if (ok && !calm()) { if (through) gust(); else burst(c, train.color, tier(streak)); }
+      if (ok && streak >= 3) pop(c, String(streak), `t${tier(streak)}`);
       if (ok) return;
       const cross = s('g', {}, s('circle', { r: 0.42, fill: '#fff', stroke: '#b3261e', 'stroke-width': 0.08 }), s('path', { d: 'M-.16-.16.16.16M.16-.16-.16.16', stroke: '#b3261e', 'stroke-width': 0.12, 'stroke-linecap': 'round' }));
       layer.effects.append(s('g', { transform: `translate(${c.x} ${c.y})` }, cross));

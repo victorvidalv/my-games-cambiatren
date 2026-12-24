@@ -9,22 +9,23 @@ import { h } from '../ui/dom.js';
 import { LANDSCAPES } from '../ui/landscapes.js';
 import { air } from '../ui/scenery.js';
 import { weather } from '../ui/weather.js';
-import { fx, music } from '../audio/index.js';
+import { fx, music, hush, drive } from '../audio/index.js';
+import { milestone } from '../engine/streak.js';
 import { PASSING } from '../engine/levels.js';
 import { createAmbience } from '../audio/train.js';
 
 const isTall = () => innerHeight > innerWidth;
 
-export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRestart, onMenu }) {
-  const game = createGame({ level, mode, lives, seed: (Math.random() * 2 ** 32) >>> 0 });
+export function playLevel(root, { level, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
+  const game = createGame({ level, mode, lives, streak, best: bestStreak, seed: (Math.random() * 2 ** 32) >>> 0 });
   const ambience = createAmbience(fx);
-  let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true; // `used`: ya probó el semáforo
+  let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
   const land = LANDSCAPES[level];
   const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
-  music(level);
+  music(level); hush(false); drive(false);
   root.replaceChildren(view);
 
   const say = (text) => { tip.textContent = text; tip.classList.toggle('show', !!text); };
@@ -36,6 +37,7 @@ export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRest
     if (!touched) board.hint(0, true);
     board.hintSignal(!used);
     board.draw();
+    if (game.signal?.hold > 0) board.breath(true); // giró el aparato con el semáforo en rojo
   }
   function onSwitch(id) {
     if (paused || !toggle(game, id)) return;
@@ -50,26 +52,49 @@ export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRest
     if (!done && game.signal.hold > 0) return;
     board.signal(done);
     if (done && !used) { used = true; board.hintSignal(false); }
-    fx(done === 'stop' ? 'brake' : done === 'go' ? 'green' : 'refuse');
+    if (done === 'stop') { fx('brake'); breath(true); } else if (done === 'go') breath(false); else fx('refuse');
+  }
+  /** Semáforo en rojo: música apagada, paisaje lento y bordes fríos. En verde todo vuelve con un golpe de vapor. */
+  function breath(on) {
+    hush(on); board.breath(on); view.classList.toggle('breath', on);
+    if (!on) fx('green');
+  }
+  /** Tren bien llevado. La racha se anuncia en la barra de arriba, donde no tapa ninguna vía. */
+  function cheer(e) {
+    if (e.train.color === PASSING) fx('pass');
+    if (milestone(e.streak) && !game.done) { fx('streak', { streak: e.streak, level }); hud.say('Racha', `¡${e.streak} seguidos!`, true); }
+  }
+  /** Un «¡Justo!» de vez en cuando emociona; uno tras otro cansa. */
+  function close(id) {
+    if (game.time - closeAt < 3) return;
+    closeAt = game.time;
+    board.close(id); fx('close', { level });
+  }
+  function finish(result) {
+    drive(false); hush(false); view.classList.remove('breath');
+    if (result.passed) { board.finale(); fx('finale', { level }); hud.say(`Nivel ${level + 1}`, game.misses ? '¡Superado!' : '¡Perfecto!', true); }
+    setTimeout(() => { if (!stopped) { stop(); onEnd(result); } }, result.passed ? 1900 : 1500);
   }
   /** Vida perdida: el borde se tiñe, el corazón se rompe y la barra de arriba dice cuántas quedan (ahí no tapa ninguna vía). */
   function lost() {
     hud.lose();
     view.classList.remove('hurt'); void view.offsetWidth; view.classList.add('hurt');
     const text = ['Se acabaron', '¡Te queda una!', 'Te quedan 2'][game.lives];
-    hud.say(text);
+    hud.say('Vida perdida', text);
   }
   function frame(now) {
     if (stopped) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     if (!paused) {
+      const before = game.streak;
       for (const e of step(game, dt)) {
-        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: game.hits, level }); if (!e.ok) lost(); else if (e.train.color === PASSING) fx('pass'); }
-        else if (e.type === 'spawn') fx('depart');
-        else if (e.type === 'go') fx('green');
+        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: e.streak, level }); if (e.ok) cheer(e); else { lost(); if (before >= 5) fx('broken', { level }); } }
+        else if (e.type === 'turn') { if (e.close) close(e.switch); }
+        else if (e.type === 'spawn') { fx('depart'); if (e.train.last) { fx('last'); hud.say('Atención', '¡Último tren!', true); } else if (game.queue.length === 3) drive(true); }
+        else if (e.type === 'go') breath(false);
         else if (e.type === 'ready') fx('charged', { level });
-        else if (e.type === 'end') setTimeout(() => { if (!stopped) { stop(); onEnd(e.result); } }, 1500);
+        else if (e.type === 'end') finish(e.result);
       }
       if (!game.done) ambience(game.time);
       board.draw(dt);
@@ -89,7 +114,7 @@ export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRest
   const onKey = (e) => { if ((e.key === 'Escape' || e.key === 'p') && !paused) { e.preventDefault(); pause(); } };
   const onHide = () => { if (document.hidden) pause(); };
   function stop() {
-    stopped = true;
+    stopped = true; hush(false); drive(false);
     removeEventListener('resize', mount); removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onHide);
   }
   addEventListener('resize', mount); addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onHide);

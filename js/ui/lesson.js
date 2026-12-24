@@ -23,7 +23,7 @@ const LESSONS = {
     const post = signalPost(), stop = barrier();
     return { title: 'Semáforo', art: picture('Un toque detiene al tren y luego sigue', rail(1.85), place(4.5, 1.85, stop), big('verde', 'demo-wait'),
       place(4.5, 0.72, s('g.demo-signal', {}, post.el, s('circle.demo-red', { cy: -0.19, r: 0.135 }), s('circle.demo-off', { cy: 0.19, r: 0.135 }))), place(4.5, 0.72, s('circle.demo-tap', { r: 0.6 }))),
-      text: [`Tócalo y por ${SIGNAL.hold} segundos no sale ningún tren del túnel. Los que ya salieron siguen.`, `Partes con un uso y recuperas otro cada ${SIGNAL.refill} trenes. ¡Guárdalo para el momento justo!`] };
+      text: [`Tócalo y por ${SIGNAL.hold} segundos no sale ningún tren del túnel. Los que ya salieron van más lento.`, `Partes con un uso y recuperas otro cada ${SIGNAL.refill} trenes. ¡Guárdalo para el momento justo!`] };
   },
 };
 

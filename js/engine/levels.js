@@ -162,11 +162,12 @@ export const MAPS = [
  * adelante. Los dos colores de un tren pintado quedan siempre pasado el taller: basta con seguir el color que se ve.
  * `share`: parte de los trenes que pinta, en su primer nivel y en el último, de los que pasan por él.
  * En casillas desde el centro del taller: `ahead`, cuánto antes se enciende el letrero; `seen`, cuánto después se apaga, cuando el tren ya se ve casi entero.
- * Semáforo: va a la salida del túnel, a `at` casillas. Por `hold` segundos no sale ningún tren. Cada nivel parte con un uso listo
+ * Semáforo: va a la salida del túnel, a `at` casillas. Por `hold` segundos no sale ningún tren y los
+ * que ya salieron van más lento (`slow`: a qué parte de su velocidad). Cada nivel parte con un uso listo
  * y se recupera cuando llegan `refill` trenes.
  */
 export const SHOP = { from: 5, ahead: 2.1, seen: 1.1, share: [0.35, 0.5] };
-export const SIGNAL = { from: 10, at: 1.2, hold: 4, refill: 10 };
+export const SIGNAL = { from: 10, at: 1.2, hold: 4, slow: 0.5, refill: 10 };
 
 /**
  * Modos de juego: cambian la cantidad de trenes, la velocidad y el tiempo para decidir.

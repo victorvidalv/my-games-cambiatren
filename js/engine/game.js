@@ -7,6 +7,8 @@ import { breath } from './fair.js';
 /** Vidas para toda la subida: no se recuperan al pasar de nivel. */
 export const LIVES = 3;
 const FIRST_TRAIN = 1.5, TRIES = 120;
+/** Cambiar bien un desvío con menos de estos segundos de sobra es un «¡Justo!». Solo se celebra: no da ventaja. */
+export const CLOSE = 0.4;
 
 /** Colores de salida: se reparten por mazos con todos los colores, sin tres iguales seguidos. */
 function trainColors(colors, count, rng) {
@@ -49,7 +51,7 @@ export const finalColor = (train) => train.paint ?? train.color;
 /** Espera hasta el tren siguiente: distinta cada vez, a veces corta y a veces larga, pero nunca menor que `space`. */
 const wait = (def, k, rng) => Math.max(def.space, (def.gap[0] + (def.gap[1] - def.gap[0]) * k) * (0.9 + rng() * 0.65));
 
-export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, tries = TRIES }) {
+export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, streak = 0, best = streak, tries = TRIES }) {
   const def = levelDef(level, mode);
   const rng = createRng(seed);
   const net = parseMap(def.map);
@@ -73,12 +75,16 @@ export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, tr
   for (let i = 1; i < tries && deal.breath < def.calm; i++) { const other = draw(); if (other.breath > deal.breath) deal = other; }
   // `line` es el reloj de la fila que sale del túnel: con el semáforo en rojo se detiene.
   const signal = def.signal && { hold: 0, count: def.signal.refill, flow: 1 };
-  return { level, ...deal, signal, line: 0, trains: [], time: 0, hits: 0, misses: 0, lives, miss: null, done: false };
+  return { level, ...deal, signal, line: 0, trains: [], flips: net.switches.map(() => ({ at: -9, before: 0 })), streak, best, time: 0, hits: 0, misses: 0, lives, miss: null, done: false };
 }
 
 /** Cambia un desvío. El tren que ya entró a él sigue por donde iba. */
 export function toggle(game, id) {
   if (game.done || !(id in game.switches)) return false;
+  // Se recuerda cómo estaba antes de los últimos toques: ir y volver no cuenta como salvada.
+  const flip = game.flips[id];
+  if (game.time - flip.at > CLOSE) flip.before = game.switches[id];
+  flip.at = game.time;
   game.switches[id] = 1 - game.switches[id];
   return true;
 }
@@ -120,12 +126,12 @@ function paint({ def: { shop } }, train, events) {
 
 function arrive(game, train, station) {
   const ok = game.stationColors[station] === train.color;
-  if (ok) game.hits++;
+  if (ok) { game.hits++; game.streak++; game.best = Math.max(game.best, game.streak); }
   else {
-    game.misses++; game.lives--;
+    game.streak = 0; game.misses++; game.lives--;
     game.miss = { train: train.color, station: game.stationColors[station], ...(train.was && { was: train.was }) };
   }
-  return { type: 'arrive', train, station, ok };
+  return { type: 'arrive', train, station, ok, streak: game.streak };
 }
 
 /** Avanza `dt` segundos. Cada tren mal llevado cuesta una vida; sin vidas, se termina. Devuelve lo que pasó: spawn, paint, turn, go, ready, arrive, end. */
@@ -142,15 +148,15 @@ export function step(game, dt) {
     signal.flow = signal.hold > 0 ? Math.max(0, signal.flow - dt / 0.09) : Math.min(1, signal.flow + dt / 0.2);
     if (signal.hold > 0) { signal.hold = Math.max(0, signal.hold - dt); if (!signal.hold) events.push({ type: 'go' }); }
   }
-  const flow = signal ? signal.flow : 1;
+  const flow = signal ? signal.flow : 1, out = signal ? def.signal.slow + (1 - def.signal.slow) * flow : 1;
   game.line += dt * flow;
   for (const t of game.trains) {
-    const move = def.speed * dt * (signal && behindSignal(game, t) ? flow : 1);
+    const move = def.speed * dt * (signal && behindSignal(game, t) ? flow : out);
     t.d += move; t.run += move;
   }
   while (game.queue.length && game.queue[0].at <= game.line) {
     const { id, color, at, paint = null } = game.queue.shift(), d = (game.line - at) * def.speed;
-    const train = { id, color, paint, route: [game.net.root], d, run: d };
+    const train = { id, color, paint, route: [game.net.root], d, run: d, last: !game.queue.length };
     game.trains.push(train);
     events.push({ type: 'spawn', train });
   }
@@ -167,9 +173,10 @@ export function step(game, dt) {
         return false;
       }
       train.d -= edge.length;
-      const exit = game.net.switches[edge.to.id].exits[game.switches[edge.to.id]];
+      const id = edge.to.id, way = game.switches[id], exit = game.net.switches[id].exits[way], flip = game.flips[id];
       train.route.push(exit.edge);
-      events.push({ type: 'turn', train, switch: edge.to.id });
+      const close = game.time - flip.at <= CLOSE && flip.before !== way && exit.reach.includes(game.stationColors.indexOf(train.color));
+      events.push({ type: 'turn', train, switch: id, close });
     }
   });
   if (!game.lives || (!game.queue.length && !game.trains.length)) {
@@ -187,4 +194,4 @@ export function trainPoint(game, train, back) {
   return { ...pointAt(game.net.edges[train.route[i]], d), inside: d < 0 };
 }
 
-export const result = ({ hits, misses, lives, miss, def }) => ({ hits, misses, lives, miss, total: def.trains, passed: lives > 0 });
+export const result = ({ hits, misses, lives, miss, streak, best, def }) => ({ hits, misses, lives, miss, streak, best, total: def.trains, passed: lives > 0 });

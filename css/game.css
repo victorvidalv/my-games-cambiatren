@@ -5,10 +5,20 @@
 .hud { display: flex; align-items: center; gap: clamp(12px, 3vw, 40px); margin: 0 clamp(10px, 1.4vw, 20px); padding: 7px clamp(14px, 2vw, 26px) 7px 8px; background: var(--white); border-radius: 33px; box-shadow: 0 5px 0 var(--edge-paper); position: relative; z-index: 4; }
 .hud > div { display: flex; flex-direction: column; line-height: 1.2; } .hud b { font-size: 21px; font-weight: 800; }
 .hud-title { flex: 1; } .hud-title.alert, .hud-title.alert small { color: var(--alert); } .hud-title.alert { animation: rise .25s ease-out; } .hud > .hearts { flex-direction: row; }
+.hud-title.good, .hud-title.good small { color: #a65b00; } .hud-title.good { animation: cheer .4s var(--spring); } @keyframes cheer { from { transform: scale(.8); opacity: 0; } } .hud-title { transform-origin: left; }
+/* La racha: gana color y tamaño a medida que crece. El lugar está siempre reservado para que la barra no salte. */
+.hud-run { min-width: 62px; align-items: center; transition: opacity .25s; } .hud-run.off { opacity: 0; } .hud-run b { padding: 0 10px; border-radius: 12px; transition: background .25s, color .25s; }
+.hud-run.t1 b { background: #ffe7a3; } .hud-run.t2 b { background: var(--gold); } .hud-run.t3 b { background: #d95f0e; color: #fff; }
 .hud-trains { min-width: 104px; }
 .bar { height: 5px; border-radius: 3px; background: #1d314626; overflow: hidden; margin-top: 2px; } .bar i { display: block; height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
 
 .game { --tx: 8%; --ty: 54%; }
+/* Respiro del semáforo: los bordes se enfrían mientras no salen trenes. */
+.game::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 130px 24px #17365c; z-index: 3; transition: opacity .35s; }
+.game.breath::before { opacity: .85; }
+.pop { font: 800 .62px var(--font); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: .16px; stroke-linejoin: round; fill: var(--ink); transform-box: fill-box; transform-origin: center; }
+.pop.t1 { fill: #a65b00; } .pop.t2 { font-size: .74px; fill: #c25400; } .pop.t3 { font-size: .86px; fill: #c93a00; } .pop.close { font-size: .56px; fill: #0f6f3a; }
+.puff.gold { fill: #ffd84d; stroke: #e0a400; } .wave { fill: none; stroke-width: .1; transform-box: fill-box; transform-origin: center; }
 .game::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 14px var(--red), inset 0 0 90px var(--red); z-index: 6; }
 .game.hurt::after { animation: hurt .8s ease-out; }
 @keyframes hurt { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
@@ -41,12 +51,13 @@
 @media (max-height: 460px) and (orientation: landscape) {
   .stage { grid-area: 1 / 2; } .tip { top: 10px; left: 58%; font-size: 17px; padding: 8px 16px; }
   .game { grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); }
+  .hud-run { display: none !important; }
   .hud { flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; margin: 0 0 2px 10px; padding: 10px 12px; width: 124px; border-radius: 26px; }
   .hud-title { flex: none; } .hud b { font-size: 19px; }
 }
 @media (orientation: portrait) { .tip { top: auto; bottom: 16px; } .game { --tx: 50%; --ty: 18%; } }
 @media (max-width: 480px) {
-  .heart { width: 24px; height: 24px; } .hearts { gap: 2px; } .hud-best { display: none !important; }
+  .heart { width: 24px; height: 24px; } .hearts { gap: 2px; } .hud-best, .hud-run { display: none !important; }
   .hud { gap: 12px; padding-right: 20px; justify-content: space-between; } .hud-title { flex: 0 1 auto; } .hud-title b { font-size: 17px; } .hud b { font-size: 17px; }
   .hud-trains { min-width: 72px; }
 }

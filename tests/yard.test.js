@@ -55,7 +55,7 @@ test('desde que se sabe el color queda tiempo para decidir, sin usar el semáfor
 }));
 
 const held = () => { const g = createGame({ level: 10, seed: 4, lives: 99 }); until(g, () => g.trains.some((t) => behindSignal(g, t))); return g; };
-test('semáforo: detiene a los de atrás, deja seguir a los que pasaron y vuelve solo a verde', () => {
+test('semáforo: detiene a los de atrás, deja a media velocidad a los que pasaron y vuelve solo a verde', () => {
   const g = createGame({ level: 10, seed: 4, lives: 99 });
   until(g, () => g.trains.length >= 2 && g.trains.some((t) => behindSignal(g, t)) && g.trains.some((t) => !behindSignal(g, t)));
   const back = g.trains.find((t) => behindSignal(g, t)), front = g.trains.find((t) => !behindSignal(g, t));
@@ -63,7 +63,7 @@ test('semáforo: detiene a los de atrás, deja seguir a los que pasaron y vuelve
   for (let i = 0; i < 12; i++) step(g, 1 / 60);
   const [a, b] = [back.run, front.run];
   for (let i = 0; i < 30; i++) step(g, 1 / 60);
-  assert.equal(back.run, a); assert.ok(front.run > b + 0.5);
+  assert.equal(back.run, a); assert.ok(Math.abs(front.run - b - 0.5 * g.def.speed * SIGNAL.slow) < 0.03);
   until(g, (ev) => ev.some((e) => e.type === 'go'));
   for (let i = 0; i < 30; i++) step(g, 1 / 60);
   assert.ok(back.run > a + 0.5);
