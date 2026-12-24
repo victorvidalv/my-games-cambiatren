@@ -3,6 +3,7 @@ import { h, s } from './dom.js';
 import { loco } from './train-view.js';
 import { paintShop, signalPost, barrier } from './yard.js';
 import { station } from './buildings.js';
+import { SIGNAL } from '../engine/levels.js';
 
 const rail = (y) => [s('path.bed', { d: `M-1 ${y}H9` }), s('path.sleepers', { d: Array.from({ length: 40 }, (_, i) => `M${i * 0.25 - 1} ${y - 0.23}v.46`).join('') }), s('path.rails', { d: `M-1 ${y - 0.13}H9M-1 ${y + 0.13}H9` })];
 const big = (color, cls) => s(`g.${cls}`, {}, s('g', { transform: 'scale(1.3)' }, loco(color)));
@@ -22,7 +23,7 @@ const LESSONS = {
     const post = signalPost(), stop = barrier();
     return { title: 'Semáforo', art: picture('Un toque detiene al tren y luego sigue', rail(1.85), place(4.5, 1.85, stop), big('verde', 'demo-wait'),
       place(4.5, 0.72, s('g.demo-signal', {}, post.el, s('circle.demo-red', { cy: -0.19, r: 0.135 }), s('circle.demo-off', { cy: 0.19, r: 0.135 }))), place(4.5, 0.72, s('circle.demo-tap', { r: 0.6 }))),
-      text: ['Tócalo y los trenes que vienen detrás esperan 2 segundos. Los que ya pasaron siguen.', 'Luego se carga de nuevo. Sirve más si lo usas antes de que se te junten.'] };
+      text: [`Tócalo y por ${SIGNAL.hold} segundos no sale ningún tren del túnel. Los que ya salieron siguen.`, `Partes con un uso y recuperas otro cada ${SIGNAL.refill} trenes. ¡Guárdalo para el momento justo!`] };
   },
 };
 

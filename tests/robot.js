@@ -2,7 +2,7 @@
  * Jugador automático. `rest` es lo que tarda entre un toque y otro; `look`, cuántos segundos antes
  * del desvío empieza a atender un tren. Con rest 0 juega perfecto.
  */
-import { createGame, step, toggle, tapSignal, behindSignal, LIVES } from '../js/engine/game.js';
+import { createGame, step, toggle, tapSignal, LIVES } from '../js/engine/game.js';
 import { createRng } from '../js/engine/rng.js';
 import { MAPS } from '../js/engine/levels.js';
 
@@ -17,8 +17,9 @@ export function nextTap(game, look = Infinity) {
   }
   let best = null;
   for (const [id, { t, left }] of first) {
-    if (t.paint) continue; // todavía no sale del taller: espera a ver el color nuevo
-    const home = game.stationColors.indexOf(t.color);
+    const { shop } = game.def, near = t.paint && t.route.at(-1) === shop.edge; // cerca del taller manda el letrero
+    if (near && t.d < shop.at - shop.ahead) continue;
+    const home = game.stationColors.indexOf(near ? t.paint : t.color);
     const want = game.net.switches[id].exits.findIndex((e) => e.reach.includes(home));
     if (want < 0 || want === game.switches[id] || left / game.def.speed > look) continue;
     if (!best || left < best.left) best = { id, left };
@@ -54,10 +55,10 @@ export const PEOPLE = {
   experta: { pace: 0.6, slip: 0.002 },
 };
 
-/** Buen momento para el semáforo: nada urgente, un tren todavía detrás y varios en camino. Tocarlo ya apurado no ayuda. */
+/** Buen momento para el semáforo: nada urgente, trenes por salir y varios en camino. Tocarlo ya apurado no ayuda. */
 function crowded(game) {
-  if (!game.signal || game.signal.charge < 1 || nextTap(game, 0.9) !== null) return false;
-  return game.trains.length >= 3 && game.trains.some((t) => behindSignal(game, t));
+  if (!game.signal || game.signal.count < game.def.signal.refill || nextTap(game, 0.9) !== null) return false;
+  return game.trains.length >= 3 && game.queue.length > 0;
 }
 
 /** Una persona juega un nivel. Con `signal` usa el semáforo antes de que se le junten los trenes. Devuelve el resultado. */

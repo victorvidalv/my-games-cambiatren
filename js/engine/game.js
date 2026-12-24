@@ -19,12 +19,25 @@ function trainColors(colors, count, rng) {
   return out.slice(0, count);
 }
 
+/** En qué tramo está el taller, a qué distancia de su comienzo y qué estaciones quedan más allá. */
+function placeShop(net, shop) {
+  const [x, y] = shop.spot;
+  let best = { far: Infinity };
+  for (const edge of net.edges) for (let d = 0; d <= edge.length; d += 0.05) {
+    const p = pointAt(edge, d), far = Math.hypot(p.x - x, p.y - y);
+    if (far < best.far) best = { far, edge: edge.id, at: d, to: edge.to };
+  }
+  const { edge, at, to } = best;
+  return { ...shop, edge, at, reach: to.type === 'switch' ? net.switches[to.id].exits.flatMap((e) => e.reach) : [to.id] };
+}
+
 /**
  * Taller: sortea qué trenes llegan de otro color. `paint` es el color con que salen, el que manda para su destino.
- * El negro nunca pasa por la pintura. Uno de los tres primeros siempre se pinta, para que la novedad se vea luego.
+ * El negro nunca pasa por la pintura. Uno de los primeros siempre se pinta, para que la novedad se vea luego.
+ * Los dos colores tienen su estación pasado el taller: hasta llegar a él, el tren va hacia donde dice el color que se ve.
  */
-function visitShop(queue, colors, { share }, rng) {
-  const plain = colors.filter((c) => c !== PASSING), can = queue.filter((t) => t.color !== PASSING), early = can.find((t) => t.id > 0);
+function visitShop(queue, colors, { share, reach }, rng) {
+  const plain = reach.map((id) => colors[id]).filter((c) => c !== PASSING), can = queue.filter((t) => plain.includes(t.color)), early = can.find((t) => t.id > 0);
   for (const t of can) {
     if (t !== early && rng() >= share) continue;
     const others = plain.filter((c) => c !== t.color);
@@ -40,7 +53,10 @@ export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, tr
   const def = levelDef(level, mode);
   const rng = createRng(seed);
   const net = parseMap(def.map);
-  const colors = shuffle(levelColors(net.stations.length), rng);
+  if (def.shop) def.shop = placeShop(net, def.shop);
+  let colors = shuffle(levelColors(net.stations.length), rng);
+  // Pasado el taller tiene que haber al menos dos estaciones de color, sin contar el túnel del negro.
+  while (def.shop && def.shop.reach.filter((id) => colors[id] !== PASSING).length < 2) colors = shuffle(colors, rng);
   const draw = () => {
     let at = FIRST_TRAIN;
     const queue = trainColors(colors, def.trains, rng).map((color, i) => {
@@ -56,7 +72,7 @@ export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, tr
   let deal = draw();
   for (let i = 1; i < tries && deal.breath < def.calm; i++) { const other = draw(); if (other.breath > deal.breath) deal = other; }
   // `line` es el reloj de la fila que sale del túnel: con el semáforo en rojo se detiene.
-  const signal = def.signal && { hold: 0, charge: 1, flow: 1 };
+  const signal = def.signal && { hold: 0, count: def.signal.refill, flow: 1 };
   return { level, ...deal, signal, line: 0, trains: [], time: 0, hits: 0, misses: 0, lives, miss: null, done: false };
 }
 
@@ -82,16 +98,24 @@ export function tapSignal(game) {
     signal.hold = 0;
     return 'go';
   }
-  if (signal.charge < 1) return false;
-  signal.hold = def.signal.hold; signal.charge = 0;
+  if (signal.count < def.signal.refill) return false;
+  signal.hold = def.signal.hold; signal.count = 0;
   return 'stop';
 }
 
 /** Lo que muestra el letrero del taller: el color con que va a salir el tren que llega o cruza, se pinte o no; null si no hay ninguno. */
 export function shopSign(game) {
   if (!game.def.shop) return null;
-  const here = game.trains.find((t) => t.route.length === 1 && t.d < game.def.shop.seen);
+  const { edge, at, ahead, seen } = game.def.shop, here = game.trains.find((t) => t.route.at(-1) === edge && t.d >= at - ahead && t.d < at + seen);
   return here ? finalColor(here) : null;
+}
+
+/** Al llegar al medio del taller, el tren cambia de color. `mark` guarda cuánto llevaba recorrido en ese momento. */
+function paint({ def: { shop } }, train, events) {
+  if (!train.paint || train.route.at(-1) !== shop.edge || train.d < shop.at) return;
+  train.was = train.color; train.color = train.paint; train.paint = null;
+  train.mark = train.run - (train.d - shop.at);
+  events.push({ type: 'paint', train });
 }
 
 function arrive(game, train, station) {
@@ -108,7 +132,7 @@ function arrive(game, train, station) {
 export function step(game, dt) {
   const events = [], { signal, def } = game;
   if (game.done) return events;
-  if (signal && signal.charge < 1 && dt > 0.05) { // con el semáforo en uso, los saltos grandes se dan de a poco
+  if (signal && (signal.hold > 0 || signal.flow < 1) && dt > 0.05) { // con el semáforo en uso, los saltos grandes se dan de a poco
     for (let left = dt; left > 1e-9; left -= 0.05) events.push(...step(game, Math.min(0.05, left)));
     return events;
   }
@@ -117,14 +141,12 @@ export function step(game, dt) {
     // Frena y parte en pocos cuadros, no de golpe.
     signal.flow = signal.hold > 0 ? Math.max(0, signal.flow - dt / 0.09) : Math.min(1, signal.flow + dt / 0.2);
     if (signal.hold > 0) { signal.hold = Math.max(0, signal.hold - dt); if (!signal.hold) events.push({ type: 'go' }); }
-    else if (signal.charge < 1) { signal.charge = Math.min(1, signal.charge + dt / def.signal.refill); if (signal.charge === 1) events.push({ type: 'ready' }); }
   }
   const flow = signal ? signal.flow : 1;
   game.line += dt * flow;
   for (const t of game.trains) {
     const move = def.speed * dt * (signal && behindSignal(game, t) ? flow : 1);
     t.d += move; t.run += move;
-    if (t.paint && (t.route.length > 1 || t.d >= def.shop.at)) { t.was = t.color; t.color = t.paint; t.paint = null; events.push({ type: 'paint', train: t }); }
   }
   while (game.queue.length && game.queue[0].at <= game.line) {
     const { id, color, at, paint = null } = game.queue.shift(), d = (game.line - at) * def.speed;
@@ -135,9 +157,15 @@ export function step(game, dt) {
   game.trains = game.trains.filter((train) => {
     if (!game.lives) return true;
     for (;;) {
+      paint(game, train, events);
       const edge = game.net.edges[train.route.at(-1)];
       if (train.d < edge.length) return true;
-      if (edge.to.type === 'station') { events.push(arrive(game, train, edge.to.id)); return false; }
+      if (edge.to.type === 'station') {
+        events.push(arrive(game, train, edge.to.id));
+        // Cada tren que llega acerca el próximo uso del semáforo.
+        if (signal && signal.count < def.signal.refill && ++signal.count === def.signal.refill) events.push({ type: 'ready' });
+        return false;
+      }
       train.d -= edge.length;
       const exit = game.net.switches[edge.to.id].exits[game.switches[edge.to.id]];
       train.route.push(exit.edge);

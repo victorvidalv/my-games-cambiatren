@@ -8,7 +8,8 @@
 .signal-ring { fill: none; stroke: var(--ink); stroke-width: 10; stroke-dasharray: 100 100; }
 .light { fill: #42566a; transition: fill .1s; }
 .signal.ready .green { fill: #4fe07f; } .signal.stop .red { fill: #ff4b45; } .signal.stop .signal-ring { stroke: var(--red); }
-.signal.wait .signal-face { opacity: .82; } .signal.wait .signal-ring { stroke: #7d90a0; }
+.signal.wait .lamps { opacity: 0; } .signal.wait .signal-ring { stroke: #7d90a0; transition: stroke-dashoffset .25s; }
+.signal-left { font: 800 62px var(--font); text-anchor: middle; fill: #5b6f80; opacity: 0; } .signal.wait .signal-left { opacity: 1; }
 @keyframes signal-hint { 50% { stroke-width: 24; stroke: #e08600; } }
 .signal.hint.ready .signal-ring { animation: signal-hint 1.1s ease-in-out infinite; }
 .lesson .note { text-wrap: balance; }

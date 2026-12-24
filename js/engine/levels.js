@@ -54,7 +54,7 @@ export const MAPS = [
     '....├──────╮....',
     '....│......│....',
     '....o......o....'] },
-  { name: 'Laguna', map: [
+  { name: 'Laguna', shop: [2, 4], map: [
     '......o.....o...',
     '......│.....│...',
     '......│.....│...',
@@ -64,7 +64,7 @@ export const MAPS = [
     '.........│......',
     '.........╰────o.',
     '................'] },
-  { name: 'Desierto', map: [
+  { name: 'Desierto', shop: [3, 4], map: [
     '................',
     '..o───┬─────o...',
     '......│.........',
@@ -74,7 +74,7 @@ export const MAPS = [
     '......│.........',
     '..o───┴─────o...',
     '................'] },
-  { name: 'Otoño', map: [
+  { name: 'Otoño', shop: [6, 5.7], map: [
     '................',
     '......╭───┬────o',
     '......│...│.....',
@@ -84,27 +84,37 @@ export const MAPS = [
     '......│..│...│..',
     '......╰──┴───┴─o',
     '................'] },
-  { name: 'Cañón', map: [
-    '......o.....o...',
-    '......│.....│...',
-    '......│.....│...',
-    '......│.....│...',
-    'T─────┴──┬──┴──o',
-    '.........│......',
-    '.........├────o.',
-    '.........│......',
-    '.........o......'] },
-  { name: 'Nevado', map: [
-    '......o....o....',
-    '......│....│....',
-    '......├────┴───o',
-    '......│.........',
-    'T─────┤.........',
-    '......│.........',
-    '......├─────o...',
-    '......│.........',
-    '......o.........'] },
-  { name: 'Glaciar', map: [
+  { name: 'Cañón', shop: [7, 2], map: [
+    '.....o......o...',
+    '.....│......│...',
+    '.....├──────┴──o',
+    '.....│..........',
+    'T────┤..........',
+    '.....│..........',
+    '.....├──────o...',
+    '.....│..........',
+    '.....o..........'] },
+  { name: 'Nevado', shop: [6.9, 4], map: [
+    '.....o.......o..',
+    '.....│.......│..',
+    '.....│.......│..',
+    '.....│.......│..',
+    'T────┴─────┬─┴─o',
+    '...........│....',
+    '...........├───o',
+    '...........│....',
+    '...........o....'] },
+  { name: 'Glaciar', shop: [7, 6], map: [
+    '.....o..........',
+    '.....│..........',
+    '.....├────o.....',
+    '.....│..........',
+    'T────┤..........',
+    '.....│..........',
+    '.....├──────┬──o',
+    '.....│......│...',
+    '.....o......o...'] },
+  { name: 'Volcán', shop: [2.6, 4], map: [
     '................',
     '.........o......',
     '.........│......',
@@ -114,27 +124,27 @@ export const MAPS = [
     '..o───┤.....│...',
     '......│.....│...',
     '......o.....o...'] },
-  { name: 'Volcán', map: [
-    '......o.........',
-    '......│.........',
-    '......├────o....',
-    '......│.........',
-    'T─────┤.........',
-    '......│.........',
-    '......├───┬────o',
-    '......│...│.....',
-    '......o...o.....'] },
-  { name: 'Noche', map: [
-    '......o.........',
-    '......│......o..',
-    '......├──o...│..',
-    '......│......│..',
-    'T─────┴───┬──┴─o',
-    '..........│.....',
-    '..........│.....',
-    '..........o.....',
+  { name: 'Noche', shop: [6.9, 4], map: [
+    '...........o....',
+    '...........│....',
+    '.......o───┤....',
+    '...........│....',
+    'T────┬─────┤....',
+    '.....│.....│....',
+    '.....│.....├───o',
+    '.....o.....│....',
+    '...........o....'] },
+  { name: 'Aurora', shop: [6.9, 4], map: [
+    '.....o..........',
+    '.....│.......o..',
+    '.....├──o....│..',
+    '.....│.......│..',
+    'T────┴─────┬─┴─o',
+    '...........│....',
+    '...........│....',
+    '...........o....',
     '................'] },
-  { name: 'Aurora', map: [
+  { name: 'Cielo', shop: [2.6, 4], map: [
     '................',
     '........o....o..',
     '........│....│..',
@@ -144,27 +154,19 @@ export const MAPS = [
     '......│....│....',
     '......o....o....',
     '................'] },
-  { name: 'Cielo', map: [
-    '..........o.....',
-    '..........│.....',
-    '......o───┤.....',
-    '..........│.....',
-    'T─────┬───┤.....',
-    '......│...│.....',
-    '......│...├────o',
-    '......o...│.....',
-    '..........o.....'] },
 ];
 
 /**
- * Las dos novedades de la torre. Van siempre en el mismo lugar, sobre la vía de salida y antes del primer desvío, medidas
- * en casillas desde el túnel. `from`: nivel en que aparecen (0 es el primero).
- * Taller: pinta algunos trenes de otro color. `share`: parte de los trenes que pinta, en su primer nivel y en el último.
- * `read`: el tren llega a la puerta; para entonces el letrero ya mostró el color nuevo. `seen`: el tren ya se ve casi entero y el letrero se apaga.
- * Semáforo: detiene la fila `hold` segundos y tarda `refill` en volver a estar listo.
+ * Las dos novedades de la torre. `from`: nivel en que aparecen (0 es el primero).
+ * Taller: pinta algunos trenes de otro color. Cada mapa dice en qué casilla va (`shop`), a veces en la salida y a veces más
+ * adelante. Los dos colores de un tren pintado quedan siempre pasado el taller: basta con seguir el color que se ve.
+ * `share`: parte de los trenes que pinta, en su primer nivel y en el último, de los que pasan por él.
+ * En casillas desde el centro del taller: `ahead`, cuánto antes se enciende el letrero; `seen`, cuánto después se apaga, cuando el tren ya se ve casi entero.
+ * Semáforo: va a la salida del túnel, a `at` casillas. Por `hold` segundos no sale ningún tren. Cada nivel parte con un uso listo
+ * y se recupera cuando llegan `refill` trenes.
  */
-export const SHOP = { from: 5, at: 2, read: 1.35, seen: 3.3, share: [0.3, 0.45] };
-export const SIGNAL = { from: 10, at: 4, hold: 2, refill: 6 };
+export const SHOP = { from: 5, ahead: 2.1, seen: 1.1, share: [0.35, 0.5] };
+export const SIGNAL = { from: 10, at: 1.2, hold: 4, refill: 10 };
 
 /**
  * Modos de juego: cambian la cantidad de trenes, la velocidad y el tiempo para decidir.
@@ -176,11 +178,11 @@ export const SIGNAL = { from: 10, at: 4, hold: 2, refill: 6 };
  */
 export const MODES = {
   normal: { label: 'Normal', pace: 'a buen ritmo', trains: [10, 28], speed: [1.5, 2.1], calm: [1.3, 1.02], space: [2.5, 2.4],
-    gap: [2.5, 2.5, 2.49, 2.48, 2.48, 2.47, 2.46, 2.46, 2.45, 2.44, 2.43, 2.43, 2.42, 2.41, 2.4] },
+    gap: [2.5, 2.5, 2.49, 2.48, 2.48, 2.47, 2.46, 2.46, 2.45, 2.44, 2.43, 2.43, 2.42, 2.51, 2.4] },
   dificil: { label: 'Difícil', pace: 'rápidos', trains: [14, 40], speed: [1.8, 2.75], calm: [1.05, 0.76], space: [2.2, 1.8],
-    gap: [2.21, 2.18, 2.15, 2.12, 2.09, 2.06, 2.03, 2, 1.98, 1.95, 1.92, 1.89, 1.86, 1.83, 1.8] },
+    gap: [2.21, 2.18, 2.15, 2.12, 2.09, 2.06, 2.03, 2, 1.98, 1.95, 2.02, 1.89, 1.86, 2.08, 1.8] },
   experto: { label: 'Experto', pace: 'muy rápidos', trains: [18, 50], speed: [2.4, 3.6], calm: [0.7, 0.55], space: [1.3, 1.3],
-    gap: [1.3, 1.3, 1.61, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3] },
+    gap: [1.3, 1.3, 1.61, 1.3, 1.3, 1.3, 1.3, 1.3, 1.3, 1.35, 1.56, 1.3, 1.46, 1.56, 1.3] },
 };
 /** Al empezar el nivel los trenes salen más espaciados que al terminar. */
 const WARM_UP = 1.2;
@@ -189,7 +191,7 @@ export function levelDef(level, mode = 'normal') {
   const m = MODES[mode];
   const at = ([from, to]) => from + ((to - from) * level) / (MAPS.length - 1);
   const last = MAPS.length - 1, share = SHOP.share[0] + ((SHOP.share[1] - SHOP.share[0]) * (level - SHOP.from)) / (last - SHOP.from);
-  return { ...MAPS[level], mode, shop: level >= SHOP.from && { ...SHOP, share }, signal: level >= SIGNAL.from && SIGNAL, trains: Math.round(at(m.trains)), speed: at(m.speed), calm: at(m.calm), space: at(m.space), gap: [m.gap[level] * WARM_UP, m.gap[level]] };
+  return { ...MAPS[level], mode, shop: level >= SHOP.from && { ...SHOP, share, spot: MAPS[level].shop }, signal: level >= SIGNAL.from && SIGNAL, trains: Math.round(at(m.trains)), speed: at(m.speed), calm: at(m.calm), space: at(m.space), gap: [m.gap[level] * WARM_UP, m.gap[level]] };
 }
 /** Cinco colores y no más, para reconocerlos al tiro. El negro está en todos los niveles: no va a una estación, cruza otro túnel. */
 export const COLORS = ['rojo', 'azul', 'amarillo', 'verde', 'negro'];

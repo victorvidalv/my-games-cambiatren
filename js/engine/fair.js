@@ -1,7 +1,7 @@
 /**
  * Justicia de una partida. Con las vías y la fila de trenes ya sorteadas se sabe qué toques hacen falta y entre qué
  * momentos se puede dar cada uno: desde que pasó el tren anterior (y el que viene ya se ve) hasta que llega al desvío.
- * Si el taller lo pinta, el rato se cuenta desde que llega a la puerta, aunque el letrero muestre antes el color nuevo.
+ * Si el taller lo pinta, para los desvíos que siguen el rato se cuenta desde que el letrero muestra el color nuevo.
  * El semáforo no se cuenta: es una ayuda, y toda partida tiene que poder ganarse sin usarlo.
  */
 const SEE = 0.35; // segundos para reconocer el color de un tren que recién asoma
@@ -11,18 +11,19 @@ export function decisions({ net, stationColors, switches, queue, def }) {
   const state = [...switches], passed = state.map(() => 0), out = [];
   const path = (color) => {
     const home = stationColors.indexOf(color), steps = [];
-    let edge = net.edges[net.root], d = 0;
+    let edge = net.edges[net.root], d = 0, shop = null; // `shop`: hasta dónde hay que llegar para saber el color nuevo
     while (edge.to.type === 'switch') {
+      if (edge.id === def.shop?.edge) shop = d + Math.max(0, def.shop.at - def.shop.ahead);
       d += edge.length;
       const id = edge.to.id, want = net.switches[id].exits.findIndex((e) => e.reach.includes(home));
-      steps.push({ id, want, d });
+      steps.push({ id, want, d, shop });
       edge = net.edges[net.switches[id].exits[want].edge];
     }
     return steps;
   };
   const paths = Object.fromEntries(stationColors.map((c) => [c, path(c)]));
-  for (const { color, paint, at } of queue) for (const { id, want, d } of paths[paint ?? color]) {
-    const by = at + d / def.speed, seen = at + (paint ? def.shop.read / def.speed : 0) + SEE;
+  for (const { color, paint, at } of queue) for (const { id, want, d, shop } of paths[paint ?? color]) {
+    const by = at + d / def.speed, seen = at + (paint && shop ? shop / def.speed : 0) + SEE;
     if (state[id] !== want) { out.push({ from: Math.max(seen, passed[id]), by }); state[id] = want; }
     passed[id] = by;
   }

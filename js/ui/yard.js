@@ -5,7 +5,7 @@ const p = (d, fill, more) => s('path', { d, fill, ...more });
 const INK = '#1d3146';
 
 /** Medio largo del taller, en casillas sobre la vía: lo que tapa mientras el tren cambia de color. */
-export const SHED = 0.68;
+export const SHED = 0.5;
 
 /**
  * Taller: un galpón a caballo de la vía. El letrero redondo es lo más grande: siempre muestra el color con que
@@ -13,12 +13,12 @@ export const SHED = 0.68;
  */
 export function paintShop() {
   const drop = s('path.shop-drop', { d: 'M0-.29C.13-.11.2-.01.2.08A.2.2 0 0 1-.2.08C-.2-.01-.13-.11 0-.29z' });
-  const sign = s('g.shop-sign', { transform: 'translate(0 0)' }, s('circle.shop-disc', { r: 0.42 }), drop);
-  const body = s('g.shop-body', {},
+  const sign = s('g.shop-sign', { transform: 'translate(0 0)' }, s('circle.shop-disc', { r: 0.47 }), drop);
+  const body = s('g.shop-body', {}, s('g', { transform: 'scale(.74)' },
     p('M-.76.76V-.5Q-.76-.6-.68-.64L-.06-.94Q0-.97.06-.94L.68-.64Q.76-.6.76-.5V.76z', '#fff'),
     p('M-.68.68V-.46L0-.8.68-.46V.68z', '#e9dfcf'), p('M-.68-.46 0-.8.68-.46V-.3L0-.62-.68-.3z', '#7b6a5d'),
     [-0.5, 0.5].map((x) => p(`M${x}-.32V.68`, 'none', { stroke: '#d6c8b3', 'stroke-width': 0.04 })),
-    p('M-.68.56H.68V.68H-.68z', '#b9a58d'), sign);
+    p('M-.68.56H.68V.68H-.68z', '#b9a58d'), sign));
   let now;
   return { el: s('g.shop', { role: 'img', 'aria-label': 'Taller de pintura' }, body), body, sign,
     /** Muestra el color con que va a salir el tren, o nada. */
@@ -33,21 +33,26 @@ export function paintShop() {
 }
 
 /**
- * Semáforo: disco blanco con borde oscuro, como los desvíos, porque también se toca. El anillo muestra la carga
- * y, en rojo, cuánto falta para el verde. La barrera cruza la vía mientras los trenes esperan.
+ * Semáforo: disco blanco con borde oscuro, como los desvíos, porque también se toca. En rojo, el anillo muestra cuánto falta
+ * para el verde; gastado, el número dice cuántos trenes faltan para recuperarlo. La barrera cruza la vía mientras no salen trenes.
  */
 export function signalPost() {
   const ring = s('circle.signal-ring', { r: 60, pathLength: 100, transform: 'rotate(-90) scale(.01)' }) /* en centésimas: con radios chicos el navegador mide mal el largo */;
+  const left = s('text.signal-left', { x: 0, y: 21, transform: 'scale(.01)' }, '');
   const face = s('g.signal-face', {}, s('circle.signal-disc', { r: 0.6 }), ring,
-    s('rect', { x: -0.2, y: -0.4, width: 0.4, height: 0.8, rx: 0.19, fill: INK }),
-    s('circle.light.red', { cy: -0.19, r: 0.135 }), s('circle.light.green', { cy: 0.19, r: 0.135 }));
+    s('g.lamps', {}, s('rect', { x: -0.2, y: -0.4, width: 0.4, height: 0.8, rx: 0.19, fill: INK }),
+      s('circle.light.red', { cy: -0.19, r: 0.135 }), s('circle.light.green', { cy: 0.19, r: 0.135 })), left);
   const el = s('g.signal.ready', { role: 'button', tabindex: 0, 'aria-label': 'Semáforo, listo' }, face);
-  const NAMES = { ready: 'listo', stop: 'en rojo', wait: 'cargando' };
+  const NAMES = { ready: 'listo', stop: 'en rojo', wait: 'gastado' };
   let now = 'ready';
   const pop = (frames, duration) => { if (!calm()) face.animate(frames, { duration, easing: 'ease-out' }); };
   return { el, body: face,
-    /** `state`: ready, stop o wait. `k`: cuánto anillo se ve, de 0 a 1. */
-    show(state, k) {
+    /** `state`: ready, stop o wait. `k`: cuánto anillo se ve, de 0 a 1. `missing`: trenes que faltan para recuperarlo. */
+    show(state, k, missing = 0) {
+      if (state === 'wait' && left.textContent !== String(missing)) {
+        left.textContent = missing;
+        pop([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], 180);
+      }
       ring.style.strokeDashoffset = (100 - 100 * k).toFixed(1);
       if (state === now) return;
       el.classList.replace(now, state);
