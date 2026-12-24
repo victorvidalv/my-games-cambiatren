@@ -1,4 +1,4 @@
-# Cambiavía
+# cambiaTREN!
 
 Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Son 15 niveles que se suben como una torre, siempre desde el primero: hay 3 vidas para toda la subida y al perderlas se vuelve a empezar. Quedan guardados los récords de cada nivel. Hay tres modos: Normal, Difícil y Experto. Cambian la cantidad de trenes, la velocidad y el tiempo para decidir.
 

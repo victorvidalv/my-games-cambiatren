@@ -24,7 +24,7 @@ export function menuView(mode, records, { onPlay, onMode }) {
   return h('section.menu', { style: `background:${sky(LANDSCAPES[HOME])}` },
     scene(LANDSCAPES[HOME], 4, 'rojo', 420),
     h('div.side', {},
-      h('div.menu-title', {}, h('h1.title-paper', {}, 'Cambiavía'), h('p', {}, 'Lleva cada tren a la estación de su color. Tienes 3 vidas para subir los 15 niveles.')),
+      h('div.menu-title', {}, h('h1.title-paper', {}, 'cambiaTREN!'), h('p', {}, 'Lleva cada tren a la estación de su color. Tienes 3 vidas para subir los 15 niveles.')),
       h('div.mode-box', {},
         h('div.modes', { role: 'radiogroup', 'aria-label': 'Dificultad' }, Object.entries(MODES).map(([id, m]) =>
           h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, m.label)))),

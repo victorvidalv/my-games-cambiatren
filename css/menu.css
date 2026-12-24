@@ -11,7 +11,7 @@
 }
 .side { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: clamp(10px, 2.8vh, 26px) 16px; padding-bottom: calc(var(--land) * .62); min-width: 0; }
 .menu-title, .mode-box { grid-column: 1 / -1; }
-.menu h1 { font-size: clamp(36px, 7vw, 92px); letter-spacing: -.03em; line-height: 1; }
+.menu h1 { font-size: clamp(36px, 6.1vw, 92px); letter-spacing: -.03em; line-height: 1; }
 .menu-title p { font-size: clamp(16px, 1.9vw, 22px); font-weight: 600; color: #3d5265; margin-top: 10px; text-wrap: balance; }
 .menu .sound-buttons { align-items: center; } .menu .round-btn { background: #fff; }
 .modes { display: flex; padding: 5px; border-radius: 21px; background: #fff; box-shadow: 0 5px 0 #c3cfd8; }
@@ -34,6 +34,7 @@
 .floor-done { display: grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: #1f7f3f; color: #fff; } .floor-done .icon { width: .95em; height: .95em; stroke-width: 3.6; }
 .floor.best { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); border-radius: 4px; border-bottom-color: transparent; background-clip: border-box; position: relative; z-index: 1; }
 
+@media (max-width: 480px), (max-height: 460px) { .floor.best { box-shadow: 0 0 0 2px var(--ink); } }
 @media (max-height: 460px) and (orientation: landscape) {
   .menu { --land: 150px; } .side { gap: 9px 12px; padding-bottom: 92px; } .menu-title p { display: none; } .menu h1 { font-size: 46px; }
   .modes span { min-height: 44px; font-size: 18px; } .mode-note { font-size: 16px; margin-top: 4px; } .btn.play { min-height: 56px; font-size: 23px; }
