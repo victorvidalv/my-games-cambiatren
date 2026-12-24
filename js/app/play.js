@@ -7,11 +7,13 @@ import { h } from '../ui/dom.js';
 import { LANDSCAPES } from '../ui/landscapes.js';
 import { air } from '../ui/scenery.js';
 import { fx, music } from '../audio/index.js';
+import { createAmbience } from '../audio/train.js';
 
 const isTall = () => innerHeight > innerWidth;
 
 export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRestart, onMenu }) {
   const game = createGame({ level, mode, lives, seed: (Math.random() * 2 ** 32) >>> 0 });
+  const ambience = createAmbience(fx);
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach;
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
@@ -53,6 +55,7 @@ export function playLevel(root, { level, mode, lives, best, teach, onEnd, onRest
         else if (e.type === 'spawn') fx('depart');
         else if (e.type === 'end') setTimeout(() => { if (!stopped) { stop(); onEnd(e.result); } }, 1500);
       }
+      if (!game.done) ambience(game.time);
       board.draw(dt);
     }
     requestAnimationFrame(frame);

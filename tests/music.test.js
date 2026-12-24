@@ -24,3 +24,12 @@ test('no hay dos melodías iguales y cada una se repite igual', () => {
   assert.equal(new Set(THEMES.map((_, i) => lead(i))).size, THEMES.length);
   assert.equal(lead(4), lead(4));
 });
+
+test('el ambiente de locomotora suena a veces, suave y sin repetir seguido', async () => {
+  const { createAmbience, TRAIN } = await import('../js/audio/train.js');
+  const heard = [], ambience = createAmbience((name, { gain }) => heard.push({ name, gain, at: now }));
+  let now = 0;
+  for (; now < 600; now += 0.1) ambience(now);
+  assert.ok(heard.length >= 24 && heard.length <= 56, `${heard.length} en diez minutos`);
+  heard.forEach((s, i) => { assert.ok(s.name in TRAIN && s.gain <= 0.36); if (i) assert.ok(s.name !== heard[i - 1].name && s.at - heard[i - 1].at > 10); });
+});

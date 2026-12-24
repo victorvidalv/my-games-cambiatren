@@ -1,0 +1,56 @@
+/** Sonidos de locomotora a vapor, generados al momento: silbato, resoplidos, vapor y campana. */
+import { hiss, slide, tone } from './synth.js';
+
+const CHIME = [311, 370, 415, 494, 622]; // las cinco notas de un silbato a vapor clásico
+/** Un toque de silbato: sube al abrir la válvula, tiembla un poco y cae al cerrarla. */
+function blow(c, out, t, seconds, gain, pitch = 1) {
+  const g = c.createGain(), f = c.createBiquadFilter(), shake = c.createOscillator(), depth = c.createGain(), end = t + seconds;
+  f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2400, t + 0.18); f.frequency.linearRampToValueAtTime(800, end + 0.25);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.1); g.gain.setValueAtTime(gain, end); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.4);
+  shake.frequency.value = 5.5; depth.gain.value = 7; shake.connect(depth); shake.start(t); shake.stop(end + 0.5);
+  f.connect(g).connect(out);
+  CHIME.forEach((hz, i) => {
+    const o = c.createOscillator(), level = c.createGain(), base = hz * pitch;
+    o.type = i % 2 ? 'triangle' : 'sawtooth'; level.gain.value = i % 2 ? 0.26 : 0.11;
+    o.frequency.setValueAtTime(base * 0.93, t); o.frequency.linearRampToValueAtTime(base, t + 0.16); o.frequency.setValueAtTime(base, end); o.frequency.linearRampToValueAtTime(base * 0.9, end + 0.38);
+    depth.connect(o.detune); o.connect(level).connect(f); o.start(t); o.stop(end + 0.5);
+  });
+  hiss(c, out, t, seconds + 0.35, gain * 0.35, 'bandpass', 2300);
+}
+/** Un resoplido: golpe grave y soplido de vapor. */
+function chuff(c, out, t, gain, strong) {
+  hiss(c, out, t, 0.17, gain * (strong ? 1 : 0.65), 'bandpass', strong ? 520 : 760, 300);
+  hiss(c, out, t, 0.1, gain * 0.3, 'highpass', 3200);
+  slide(c, out, t, 0.12, gain * (strong ? 0.5 : 0.3), 95, 55);
+}
+/** Fila de resoplidos, con acento cada cuatro; `from` y `to` son los segundos entre uno y otro. */
+function chuffs(c, out, t, count, from, to, gain, fade = 0) {
+  for (let i = 0; i < count; i++) {
+    const k = i / (count - 1);
+    chuff(c, out, t, gain * (1 - fade * k), i % 4 === 0);
+    t += from + (to - from) * k;
+  }
+}
+export const TRAIN = {
+  whistle: (c, o, t, { gain = 0.2, pitch = 1 }) => { blow(c, o, t, 0.22, gain, pitch); blow(c, o, t + 0.5, 0.85, gain, pitch); },
+  toot: (c, o, t, { gain = 0.18, pitch = 1 }) => blow(c, o, t, 0.3, gain, pitch),
+  chuffing: (c, o, t, { gain = 0.3 }) => chuffs(c, o, t, 12, 0.24, 0.2, gain, 0.8),
+  steam: (c, o, t, { gain = 0.2 }) => { hiss(c, o, t, 1.5, gain, 'highpass', 2600, 1200); hiss(c, o, t + 0.05, 1.1, gain * 0.7, 'bandpass', 900, 500); },
+  bell: (c, o, t, { gain = 0.16 }) => { for (let i = 0; i < 4; i++) tone(c, o, 'bell', t + i * 0.42, 0.5, i % 2 ? 79 : 81, gain); },
+  /** Llega a la estación: resopla cada vez más lento y suelta vapor. */
+  arriving: (c, o, t) => { chuffs(c, o, t, 7, 0.13, 0.3, 0.32); TRAIN.steam(c, o, t + 1.45, { gain: 0.16 }); },
+  /** Parte: silbato corto y resoplidos que se apuran. */
+  leaving: (c, o, t) => { blow(c, o, t, 0.24, 0.2); chuffs(c, o, t + 0.18, 9, 0.24, 0.1, 0.36, 0.5); },
+};
+
+const AMBIENT = [['whistle', 0.16], ['toot', 0.16], ['chuffing', 0.36], ['chuffing', 0.36], ['steam', 0.11], ['bell', 0.08]];
+/** Ambiente al azar mientras se juega: cada tanto un sonido suave, nunca el mismo dos veces seguidas. `play(nombre, opciones)` lo toca. */
+export function createAmbience(play, random = Math.random) {
+  let next = 7 + random() * 7, last = '';
+  return (time) => {
+    if (time < next) return;
+    const options = AMBIENT.filter(([name]) => name !== last), [name, gain] = options[Math.floor(random() * options.length)];
+    last = name; next = time + 11 + random() * 13;
+    play(name, { gain, pitch: 0.9 + random() * 0.16 });
+  };
+}

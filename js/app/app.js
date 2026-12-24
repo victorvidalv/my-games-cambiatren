@@ -27,7 +27,8 @@ export function startApp(root) {
         const record = saveResult(mode, level, result);
         music(level, true);
         fx(result.passed ? 'win' : 'lose', { level });
-        show(result.passed ? readyView({ level, mode, lives: result.lives, onNext: () => play(level + 1, result.lives), onMenu: () => menu() })
+        if (result.passed) fx('arriving');
+        show(result.passed ? readyView({ level, mode, lives: result.lives, onLeave: () => fx('leaving'), onNext: () => play(level + 1, result.lives), onMenu: () => menu() })
           : overView({ level, result, record, onRestart: () => play(0), onMenu: () => menu() }));
       },
     });

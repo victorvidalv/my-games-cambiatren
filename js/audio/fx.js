@@ -1,8 +1,10 @@
 /** Efectos. Las notas salen de la escala del nivel, para que calcen con su música. */
 import { tone, hiss, slide } from './synth.js';
 import { THEMES, pitch } from './themes.js';
+import { TRAIN } from './train.js';
 const SCALE_STEPS = [0, 2, 4, 7, 9, 11, 14]; // notas de acorde: el acierto sube con la racha
 export const FX = {
+  ...TRAIN,
   tap: (c, o, t) => slide(c, o, t, 0.07, 0.2, 620, 480),
   switch: (c, o, t, { side = 0 }) => {
     slide(c, o, t, 0.07, 0.4, side ? 520 : 420, side ? 700 : 300, 'triangle');

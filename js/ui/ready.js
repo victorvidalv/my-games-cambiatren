@@ -15,7 +15,7 @@ function screen(kind, at, color, { above, title, below, lives, main, onMain, onM
       h('div.ready-actions', {}, h('button.btn.solid.play', { on: { click: onMain } }, main), onMenu && h('button.btn.soft.big', { on: { click: onMenu } }, 'Salir'))));
 }
 
-export function readyView({ level, mode, lives, onNext, onMenu }) {
+export function readyView({ level, mode, lives, onLeave, onNext, onMenu }) {
   const color = COLORS[(level + 1) % COLORS.length];
   if (level === MAPS.length - 1) return screen('top', level, color, { above: 'Nivel 15 superado', title: '¡Llegaste a la cima!', below: lives === LIVES ? 'Subiste los 15 niveles sin perder una vida' : 'Subiste los 15 niveles', lives, main: 'Ver la torre', onMain: onMenu });
   let leaving = false;
@@ -25,6 +25,7 @@ export function readyView({ level, mode, lives, onNext, onMenu }) {
       if (leaving) return;
       leaving = true;
       view.classList.add('leaving');
+      onLeave();
       setTimeout(onNext, calm() ? 0 : 560);
     },
   });
