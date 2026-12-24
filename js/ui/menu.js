@@ -5,7 +5,7 @@ import { MAPS, MODES, levelDef } from '../engine/levels.js';
 import { LANDSCAPES } from './landscapes.js';
 import { soundButtons } from './sound-buttons.js';
 import { scene, sky } from './scene.js';
-import { climbHearts } from './hearts.js';
+import { climbHearts, levelHearts } from './hearts.js';
 import { VERSION } from '../version.js';
 
 const HOME = 1; // el inicio se ve como la Pradera
@@ -16,7 +16,7 @@ const roof = () => s('svg.roof', { viewBox: '0 0 400 56', 'aria-hidden': 'true' 
 /** Lo mejor de cada modo: los corazones con que se terminó o, si no, hasta qué nivel se llegó. */
 const status = ({ lost, reached }) => (lost !== null ? climbHearts(lost) : h('small', {}, !reached ? 'Sin jugar' : `Nivel ${reached}`));
 
-/** La torre se lee de abajo hacia arriba: el nivel 1 está abajo (el orden lo da css/menu.css). */
+/** Los niveles superados antes de contar corazones llevan un visto hasta que se vuelven a jugar. La torre se lee de abajo hacia arriba: el nivel 1 está abajo (el orden lo da css/menu.css). */
 export function menuView(mode, records, climbs, { onPlay, onMode }) {
   const { pace, trains: [from, to] } = MODES[mode];
   const best = Math.max(-1, ...Object.keys(records).map(Number));
@@ -24,7 +24,7 @@ export function menuView(mode, records, climbs, { onPlay, onMode }) {
     const land = LANDSCAPES[i], got = records[i], { trains } = levelDef(i, mode);
     return h('li', { style: `--floor:${i};${got ? `--wall:${land.ground}` : ''}`, class: `floor${got ? ' seen' : ''}${i === best ? ' best' : ''}${got && land.dark ? ' dark' : ''}` },
       h('b.num', {}, i + 1), h('span.floor-name', {}, level.name),
-      got && (got.passed ? h('span.floor-done', { role: 'img', 'aria-label': 'Superado' }, icons.check()) : h('span.floor-trains', {}, `${Math.min(got.trains, trains)} de ${trains} trenes`)));
+      got && (got.passed ? got.lost !== undefined ? levelHearts(got.lost) : h('span.floor-done', { role: 'img', 'aria-label': 'Superado' }, icons.check()) : h('span.floor-trains', {}, `${Math.min(got.trains, trains)} de ${trains} trenes`)));
   };
   return h('section.menu', { style: `background:${sky(LANDSCAPES[HOME])}` },
     scene(LANDSCAPES[HOME], 4, 'rojo', 420),

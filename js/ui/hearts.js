@@ -23,6 +23,9 @@ export function hearts(lives) {
 }
 const plural = (lost) => (lost === 1 ? '1 corazón' : `${lost} corazones`);
 export const lostText = (lost) => (lost ? `Perdiste ${plural(lost)}` : 'Sin perder un corazón');
+/** Marca de un nivel superado en la torre: corazón dorado si salió limpio; si no, un corazón roto por cada uno perdido. */
+export const levelHearts = (lost) => h('span', { class: `floor-hearts${lost ? '' : ' gold'}`, role: 'img', 'aria-label': `Superado: ${lostText(lost).toLowerCase()}` },
+  Array.from({ length: lost || 1 }, () => s('svg', { viewBox: '0 0 32 32' }, s('path', { d: 'M16 28C6 21 3 16 3 11A7 7 0 0 1 16 8 7 7 0 0 1 29 11C29 16 26 21 16 28z' }), lost > 0 && s('path.floor-crack', { d: 'M16 8 12 13 19 17 13 21 16 28' }))));
 /** Resumen chico de una subida terminada, para el inicio: los corazones que quedaron. Dorados si no se perdió ninguno. */
 export const climbHearts = (lost) => h('span', { class: `mini-hearts${lost ? '' : ' gold'}`, role: 'img', 'aria-label': `Mejor subida: ${lostText(lost).toLowerCase()}` },
   Array.from({ length: LIVES }, (_, i) => s('svg', { viewBox: '0 0 32 32', class: i < LIVES - lost ? '' : 'gone' }, s('path', { d: 'M16 28C6 21 3 16 3 11A7 7 0 0 1 16 8 7 7 0 0 1 29 11C29 16 26 21 16 28z' }))));

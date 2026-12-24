@@ -1,4 +1,4 @@
-/** Récords guardados: por modo y nivel, cuántos trenes se llevaron bien y si se pasó. */
+/** Récords guardados: por modo y nivel, cuántos trenes se llevaron bien, si se pasó y con cuántos corazones perdidos (la mejor vez). */
 const KEY = 'cambiavia.subida';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 /** Los modos cambiaron de nombre: los récords viejos se pasan una sola vez. */
@@ -23,9 +23,10 @@ export function saveClimb(mode, lost) {
 export const seenLesson = (name) => !!read().visto?.[name];
 export const markLesson = (name) => { const all = read(); write({ ...all, visto: { ...all.visto, [name]: true } }); };
 /** Guarda el resultado de un nivel. Devuelve si mejoró un récord anterior. */
-export function saveResult(mode, level, { hits, passed }) {
+export function saveResult(mode, level, { hits, passed, misses }) {
   const all = read(), levels = (all[mode] ??= {}), old = levels[level];
-  levels[level] = { trains: Math.max(old?.trains ?? 0, hits), passed: !!old?.passed || passed };
+  levels[level] = { ...old, trains: Math.max(old?.trains ?? 0, hits), passed: !!old?.passed || passed };
+  if (passed) levels[level].lost = Math.min(old?.lost ?? Infinity, misses);
   write(all);
   return hits > (old?.trains ?? 0) || (passed && !old?.passed);
 }

@@ -35,6 +35,8 @@
 .floor b { flex: none; width: 1.5em; font-size: 1.25em; font-weight: 800; } .floor-name { flex: 1; font-weight: 700; }
 .floor-trains { font-weight: 700; font-variant-numeric: tabular-nums; }
 .floor-done { display: grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: #1f7f3f; color: #fff; } .floor-done .icon { width: .95em; height: .95em; stroke-width: 3.6; }
+.floor-hearts { display: flex; gap: .12em; } .floor-hearts svg { width: 1.35em; height: 1.35em; overflow: visible; fill: #fff; stroke: #1d3146; stroke-width: 2.4; stroke-linejoin: round; } .floor-hearts .floor-crack { fill: none; stroke: var(--red); stroke-width: 3.2; }
+.floor-hearts.gold svg { fill: #ffc91f; stroke: #8a5a00; }
 .floor.best { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); border-radius: 4px; border-bottom-color: transparent; background-clip: border-box; position: relative; z-index: 1; }
 
 @media (max-width: 480px), (max-height: 460px) { .floor.best { box-shadow: 0 0 0 2px var(--ink); } }
