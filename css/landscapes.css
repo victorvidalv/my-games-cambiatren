@@ -1,0 +1,19 @@
+.air { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* Nubes y aurora son grandes: van detrás, para no lavar los colores de las estaciones. */
+.air.cloud, .air.aurora { z-index: -1; }
+.air i { position: absolute; width: 9px; height: 9px; scale: var(--k); opacity: 0; animation: fall var(--t) linear var(--w) infinite; }
+@keyframes fall { 0% { transform: translate(0, -30vh); opacity: 0; } 15%, 80% { opacity: .85; } 100% { transform: translate(9vw, 55vh) rotate(300deg); opacity: 0; } }
+.snow i { background: #fff; border-radius: 50%; }
+.petal i { background: #fff; border-radius: 80% 10%; }
+.leaf i { width: 13px; height: 13px; background: #bd8049; border-radius: 80% 8%; }
+.dust i { width: 46px; height: 3px; border-radius: 2px; background: #fff8; animation-name: blow; }
+@keyframes blow { 0% { transform: translateX(-20vw); opacity: 0; } 40%, 60% { opacity: .7; } 100% { transform: translateX(30vw); opacity: 0; } }
+.ember i { width: 6px; height: 6px; border-radius: 50%; background: #ffb070; animation-name: ember; }
+@keyframes ember { 0% { transform: none; opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(3vw, -40vh); opacity: 0; } }
+.firefly i, .starry i { width: 6px; height: 6px; border-radius: 50%; background: #fffbd0; animation-name: glow; animation-timing-function: ease-in-out; }
+.starry i { width: 4px; height: 4px; background: #fff; }
+@keyframes glow { 0%, 100% { opacity: 0; transform: none; } 50% { opacity: .9; transform: translate(14px, -10px); } }
+.aurora i { left: -10% !important; width: 120%; height: 24vh; border-radius: 50%; scale: 1; background: linear-gradient(90deg, #0000, #5fe0b04d, #8f9cff33, #0000); animation: wave calc(var(--t) * 1.5) ease-in-out var(--w) infinite alternate; }
+@keyframes wave { from { transform: translateX(-9%) rotate(-5deg); opacity: .4; } to { transform: translateX(9%) rotate(4deg); opacity: 1; } }
+.cloud i { width: 190px; height: 58px; border-radius: 40px; background: #fff; animation: drift calc(var(--t) * 5) linear var(--w) infinite; }
+@keyframes drift { from { transform: translateX(-40vw); opacity: 0; } 20%, 80% { opacity: .4; } to { transform: translateX(50vw); opacity: 0; } }

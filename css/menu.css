@@ -1,0 +1,38 @@
+.menu {
+  --gap: clamp(6px, 1.3vmin, 12px); --per-row: 5;
+  height: 100%; max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 2.8vh, 28px);
+  padding: max(12px, env(safe-area-inset-top)) max(clamp(14px, 3vw, 44px), env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(clamp(14px, 3vw, 44px), env(safe-area-inset-left));
+}
+.menu-head { display: flex; align-items: center; gap: clamp(12px, 2vw, 24px); }
+.menu-title { flex: 1; }
+.menu h1 { font-size: clamp(30px, 7.5vmin, 66px); letter-spacing: -.02em; }
+.menu p { font-size: clamp(15px, 2.3vmin, 20px); color: var(--muted); margin-top: 4px; text-wrap: balance; }
+
+.modes { display: flex; padding: 4px; border-radius: 18px; background: #1d31461a; flex: none; }
+.modes label { position: relative; flex: 1; } .modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.modes span { display: grid; place-items: center; min-height: 48px; padding: 0 clamp(12px, 1.6vw, 22px); border-radius: 14px; font-size: 18px; font-weight: 700; transition: background .15s; }
+.modes :checked + span { background: var(--white); } .modes :focus-visible + span { outline: 3px solid var(--ink); }
+
+/* Filas que se apilan de abajo hacia arriba, como pisos. */
+.tower { display: flex; flex-wrap: wrap-reverse; gap: var(--gap); }
+.level {
+  position: relative; width: calc((100% - var(--gap) * (var(--per-row) - 1)) / var(--per-row));
+  display: grid; grid-template: "map map" auto "trains state" auto / 1fr auto; gap: 4px 8px; align-items: center;
+  padding: clamp(6px, 1.3vmin, 13px) clamp(8px, 1.5vmin, 15px); border-radius: 18px; background: var(--white); text-align: left; transition: transform .18s var(--spring);
+}
+.level:active { transform: scale(.96); }
+.level.next { box-shadow: 0 0 0 4px var(--ink); }
+.level:disabled { background: var(--snow-2); cursor: default; } .level:disabled .mini { opacity: .28; filter: grayscale(1); } .level:disabled :is(.level-num, .level-trains) { color: var(--muted); }
+.level-num { position: absolute; left: clamp(9px, 1.5vmin, 15px); top: clamp(4px, 1vmin, 10px); font-size: clamp(19px, 3.2vmin, 30px); font-weight: 800; line-height: 1.1; }
+.mini { grid-area: map; width: calc(100% - 2.2em); margin-left: 2.2em; height: 15.5vh; } .mini path { fill: none; stroke: #71889a; stroke-width: .42; stroke-linecap: round; }
+.level-trains { grid-area: trains; font-size: clamp(14px, 2.2vmin, 19px); font-weight: 700; }
+.level.dark { color: #fff; } .level .star:not(.on) { fill: #1d31462e; } .level.dark .star:not(.on) { fill: #ffffff40; }
+.level-state { grid-area: state; display: flex; gap: 2px; font-size: clamp(14px, 2.2vmin, 19px); } .level-state .icon { width: 19px; height: 19px; color: var(--muted); }
+@media (max-height: 460px) { .level { border-radius: 14px; gap: 1px 6px; } .mini { height: 13vh; } .menu p { display: none; } .modes span { min-height: 44px; } .menu .big { min-height: 52px; } }
+@media (orientation: portrait) {
+  .menu { --per-row: 3; }
+  .menu-head { flex-wrap: wrap; } .menu-title { flex: 1 0 60%; } .modes { flex: 1; }
+  .mini { height: 9vh; }
+}
+@media (max-width: 480px) { .menu { gap: 10px; } .menu-title { flex: 1 0 50%; } .modes { flex: 1 0 100%; } .menu .big { flex: 1; } .menu p { display: none; } .level { padding: 6px 8px; grid-template: "map" auto "trains" auto "state" auto / 1fr; gap: 0; } .mini { width: calc(100% - 1.2em); margin-left: 1.2em; height: 6.5vh; } .level.dark { color: #fff; } .level .star:not(.on) { fill: #1d31462e; } .level.dark .star:not(.on) { fill: #ffffff40; }
+.level-state { gap: 0; font-size: 13px; } .level-trains { font-size: 14px; letter-spacing: -.02em; } .level-state .icon { width: 16px; } }
