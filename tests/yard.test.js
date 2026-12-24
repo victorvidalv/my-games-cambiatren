@@ -1,7 +1,7 @@
 /** Taller de pintura y semáforo: que sean justos, claros y nunca empeoren la partida. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, step, toggle, tapSignal, shopSign, behindSignal, finalColor, trainPoint } from '../js/engine/game.js';
+import { createGame, step, toggle, tapSignal, shopSign, behindSignal, finalColor, trainPoint, LOST } from '../js/engine/game.js';
 import { decisions } from '../js/engine/fair.js';
 import { MAPS, MODES, SHOP, SIGNAL, PASSING, levelDef } from '../js/engine/levels.js';
 import { pointAt } from '../js/engine/track.js';
@@ -23,7 +23,7 @@ test('el taller queda sobre la vía, con espacio antes y después, y no siempre 
     const g = createGame({ level: k + SHOP.from, seed: 1 }), { edge, at, reach, spot } = g.def.shop, e = g.net.edges[edge], p = pointAt(e, at);
     assert.ok(Math.hypot(p.x - spot[0], p.y - spot[1]) < 0.05, `${m.name}: el taller está sobre la vía`);
     assert.ok(e.length - at >= 2.4 && at >= 1.1, `${m.name}: vía libre antes y después`);
-    assert.ok(reach.length >= 2, m.name);
+    assert.ok(g.stationColors.every((c, id) => c === PASSING || reach.includes(id)), `${m.name}: queda un color antes del taller`);
     for (const o of [...g.net.stations, ...g.net.switches]) assert.ok(Math.hypot(o.x - p.x, o.y - p.y) > 1.4, `${m.name}: pegado a otra cosa`);
     if (g.signal && edge === g.net.root) assert.ok(at - SIGNAL.at >= 1.3, `${m.name}: encima del semáforo`);
   });
@@ -45,7 +45,9 @@ test('letrero: mientras el tren llega o cruza, muestra el color con que sale, y 
   while (!g.done) {
     const ev = step(g, 1 / 60), { edge, at } = g.def.shop, here = g.trains.filter((t) => t.route.at(-1) === edge && t.d >= at - SHOP.ahead && t.d < at + SHOP.seen);
     assert.ok(here.length <= 1, `${mode} ${level + 1}: dos trenes para un letrero`);
-    assert.equal(shopSign(g), here[0] ? finalColor(here[0]) : null);
+    const lost = here[0] && !g.def.shop.reach.includes(g.stationColors.indexOf(finalColor(here[0])));
+    if (lost) assert.equal(finalColor(here[0]), PASSING);
+    assert.equal(shopSign(g), lost ? LOST : here[0] ? finalColor(here[0]) : null);
     for (const e of ev) if (e.type === 'paint') { assert.equal(e.train.paint, null); assert.notEqual(e.train.color, e.train.was); }
   }
 }));
@@ -108,4 +110,22 @@ test('el color cambia justo en el taller, también en un ramal y con saltos gran
     }
     assert.ok(n > 0, `${mode} ${level + 1}`);
   }
+}));
+/** Desvíos que faltan desde donde va el tren hasta la estación de su color; -1 si ya no hay cómo llegar. */
+const canArrive = (g, t) => { const end = g.net.edges[t.route.at(-1)].to, home = g.stationColors.indexOf(t.color); return end.type === 'station' ? end.id === home : g.net.switches[end.id].exits.some((e) => e.reach.includes(home)); };
+test('aunque uno se equivoque en todo, ningún tren de color sale del taller sin destino', () => each(SHOP.from, (mode, level) => {
+  let out = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const g = createGame({ level, mode, seed, lives: 999 }), seen = new Set(), { edge, at } = g.def.shop;
+    for (let i = 0; !g.done; i++) {
+      if (i % 40 === 0) toggle(g, (i / 40 + seed) % g.switches.length); // toques al azar: pasa de todo
+      step(g, 1 / 30);
+      for (const t of g.trains) if (t.route.at(-1) === edge && t.d >= at && !seen.has(t.id)) {
+        seen.add(t.id); out++;
+        if (t.color !== PASSING) assert.ok(canArrive(g, t), `${mode} ${level + 1}: ${t.color} sin destino`);
+        else if (!canArrive(g, t)) assert.equal(shopSign(g), LOST);
+      }
+    }
+  }
+  assert.ok(out > 20);
 }));

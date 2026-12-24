@@ -36,10 +36,10 @@ function placeShop(net, shop) {
 /**
  * Taller: sortea qué trenes llegan de otro color. `paint` es el color con que salen, el que manda para su destino.
  * El negro nunca pasa por la pintura. Uno de los primeros siempre se pinta, para que la novedad se vea luego.
- * Los dos colores tienen su estación pasado el taller: hasta llegar a él, el tren va hacia donde dice el color que se ve.
+ * Todos los colores tienen su estación pasado el taller: hasta llegar a él, el tren va hacia donde dice el color que se ve.
  */
-function visitShop(queue, colors, { share, reach }, rng) {
-  const plain = reach.map((id) => colors[id]).filter((c) => c !== PASSING), can = queue.filter((t) => plain.includes(t.color)), early = can.find((t) => t.id > 0);
+function visitShop(queue, colors, { share }, rng) {
+  const plain = colors.filter((c) => c !== PASSING), can = queue.filter((t) => plain.includes(t.color)), early = can.find((t) => t.id > 0);
   for (const t of can) {
     if (t !== early && rng() >= share) continue;
     const others = plain.filter((c) => c !== t.color);
@@ -57,8 +57,8 @@ export function createGame({ level, mode = 'normal', seed = 1, lives = LIVES, st
   const net = parseMap(def.map);
   if (def.shop) def.shop = placeShop(net, def.shop);
   let colors = shuffle(levelColors(net.stations.length), rng);
-  // Pasado el taller tiene que haber al menos dos estaciones de color, sin contar el túnel del negro.
-  while (def.shop && def.shop.reach.filter((id) => colors[id] !== PASSING).length < 2) colors = shuffle(colors, rng);
+  // Pasado el taller tienen que estar todas las estaciones de color: lo único que puede quedar antes es el túnel del negro.
+  while (def.shop && !colors.every((c, id) => c === PASSING || def.shop.reach.includes(id))) colors = shuffle(colors, rng);
   const draw = () => {
     let at = FIRST_TRAIN;
     const queue = trainColors(colors, def.trains, rng).map((color, i) => {
@@ -109,11 +109,13 @@ export function tapSignal(game) {
   return 'stop';
 }
 
-/** Lo que muestra el letrero del taller: el color con que va a salir el tren que llega o cruza, se pinte o no; null si no hay ninguno. */
+/** Lo que muestra el letrero del taller: el color con que va a salir el tren que llega o cruza, se pinte o no; null si no hay ninguno. LOST: es el negro y su túnel quedó atrás. */
+export const LOST = 'perdido';
 export function shopSign(game) {
   if (!game.def.shop) return null;
-  const { edge, at, ahead, seen } = game.def.shop, here = game.trains.find((t) => t.route.at(-1) === edge && t.d >= at - ahead && t.d < at + seen);
-  return here ? finalColor(here) : null;
+  const { edge, at, ahead, seen, reach } = game.def.shop, here = game.trains.find((t) => t.route.at(-1) === edge && t.d >= at - ahead && t.d < at + seen);
+  if (!here) return null;
+  return reach.includes(game.stationColors.indexOf(finalColor(here))) ? finalColor(here) : LOST;
 }
 
 /** Al llegar al medio del taller, el tren cambia de color. `mark` guarda cuánto llevaba recorrido en ese momento. */

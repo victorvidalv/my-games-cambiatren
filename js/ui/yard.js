@@ -1,6 +1,7 @@
 /** Las dos novedades de la torre: el taller de pintura y el semáforo. Mismo papel recortado que estaciones y túneles. */
 import { s, calm } from './dom.js';
 import { PAINT } from './paint.js';
+import { LOST } from '../engine/game.js';
 const p = (d, fill, more) => s('path', { d, fill, ...more });
 const INK = '#1d3146';
 
@@ -13,7 +14,7 @@ export const SHED = 0.5;
  */
 export function paintShop() {
   const drop = s('path.shop-drop', { d: 'M0-.29C.13-.11.2-.01.2.08A.2.2 0 0 1-.2.08C-.2-.01-.13-.11 0-.29z' });
-  const sign = s('g.shop-sign', { transform: 'translate(0 0)' }, s('circle.shop-disc', { r: 0.47 }), drop);
+  const sign = s('g.shop-sign', { transform: 'translate(0 0)' }, s('circle.shop-disc', { r: 0.47 }), drop, s('path.shop-lost', { d: 'M-.2-.2.2.2M.2-.2-.2.2' }));
   const body = s('g.shop-body', {}, s('g', { transform: 'scale(.74)' },
     p('M-.76.76V-.5Q-.76-.6-.68-.64L-.06-.94Q0-.97.06-.94L.68-.64Q.76-.6.76-.5V.76z', '#fff'),
     p('M-.68.68V-.46L0-.8.68-.46V.68z', '#e9dfcf'), p('M-.68-.46 0-.8.68-.46V-.3L0-.62-.68-.3z', '#7b6a5d'),
@@ -26,8 +27,8 @@ export function paintShop() {
       if (color === now) return;
       const first = now === undefined;
       now = color;
-      sign.classList.toggle('on', !!color);
-      sign.style.setProperty('--paint', color ? PAINT[color].fill : '');
+      sign.classList.toggle('on', !!color && color !== LOST); sign.classList.toggle('lost', color === LOST);
+      sign.style.setProperty('--paint', PAINT[color]?.fill ?? '');
       if (color && !first && !calm()) sign.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.18)', offset: 0.5 }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
     } };
 }
