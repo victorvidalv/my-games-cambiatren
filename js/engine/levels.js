@@ -188,15 +188,15 @@ export const SWAP = { from: 9, show: 0.5 };
  * Baja en cada nivel, así la torre siempre sube. `npm run calibrar` elige el `max` y el `plan` que la cumplen, porque cada mapa pide distinto.
  */
 export const MODES = {
-  normal: { label: 'Normal', pace: 'a buen ritmo', trains: [10, 28], speed: [1.5, 2.3], calm: [1.3, 0.96], min: [2.2, 1.7], margin: [2.75, 1.2],
-    max: [5.5, 5.41, 5.32, 4.81, 4.73, 5.05, 4.17, 4.88, 4.79, 4.7, 3.87, 4.52, 4.07, 3.3, 3.23],
-    plan: [5, 1, 20, 2, 5, 10, 8, 22, 1, 1, 12, 11, 36, 3, 2] },
+  normal: { label: 'Normal', pace: 'a buen ritmo', trains: [10, 28], speed: [1.5, 2.3], calm: [1.3, 0.96], min: [2.2, 1.7], margin: [2.75, 1.12],
+    max: [4.62, 4.11, 3.62, 5.23, 4.73, 4.25, 4.96, 4.88, 4.4, 3.57, 2.76, 2.71, 2.66, 2.95, 2.55],
+    plan: [14, 3, 11, 8, 3, 12, 5, 8, 7, 27, 28, 1, 23, 24, 24] },
   dificil: { label: 'Difícil', pace: 'rápidos', trains: [15, 40], speed: [2, 3], calm: [1.05, 0.71], min: [1.8, 1.35], margin: [2.12, 0.9],
-    max: [4.14, 3.36, 3.65, 3.92, 4.18, 3.44, 4.02, 3.94, 3.24, 3.17, 3.11, 3.62, 2.97, 3.46, 2.84],
-    plan: [13, 20, 12, 14, 3, 6, 11, 5, 17, 13, 18, 12, 70, 76, 26] },
+    max: [3.78, 4.42, 3.3, 3.58, 3.84, 4.1, 3.05, 3.62, 3.86, 2.87, 3.7, 2.46, 2.4, 2.35, 2.3],
+    plan: [15, 1, 14, 8, 11, 14, 5, 5, 5, 10, 15, 15, 10, 12, 1] },
   experto: { label: 'Experto', pace: 'muy rápidos', trains: [20, 50], speed: [2.6, 3.8], calm: [0.7, 0.52], min: [1.3, 1.05], margin: [1.42, 0.66],
-    max: [2.99, 1.92, 3.16, 2.62, 3.07, 3.03, 2.27, 2.94, 2.89, 2.39, 2.36, 2.32, 2.28, 2.46, 1.79],
-    plan: [13, 10, 25, 6, 5, 10, 11, 35, 11, 13, 17, 3, 137, 98, 36] },
+    max: [2.73, 2.95, 2.66, 3.12, 2.58, 3.03, 2.98, 2.7, 2.89, 1.94, 1.68, 1.88, 2.06, 2.03, 2],
+    plan: [13, 11, 9, 7, 5, 14, 6, 15, 9, 13, 81, 19, 3, 2, 1] },
 };
 /**
  * Intensidad a lo largo del nivel, de 0 (calma) a 1 (lo más exigente). Va en olas de unos once trenes: sube de a poco, llega

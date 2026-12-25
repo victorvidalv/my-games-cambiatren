@@ -3,7 +3,7 @@
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '52ae5e475cd2';
+const VERSION = 'd89ae87d1369';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -31,6 +31,7 @@ const FILES = [
   'js/engine/game.js',
   'js/engine/levels.js',
   'js/engine/rng.js',
+  'js/engine/rules.js',
   'js/engine/streak.js',
   'js/engine/track.js',
   'js/engine/versions.js',

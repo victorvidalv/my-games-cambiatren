@@ -4,13 +4,15 @@
  * Si el taller lo pinta, para los desvíos que siguen el rato se cuenta desde que el letrero muestra el color nuevo.
  * En el desvío de las estaciones conectadas, lo que hace falta depende de cuántos trenes entraron antes, y el rato se cuenta
  * desde que se ve el último cambio.
+ * Mientras un tren va sobre el desvío, un toque lo mueve a él (rules.js): su rato dura eso más y el del siguiente empieza después.
  * El semáforo no se cuenta: es una ayuda, y toda partida tiene que poder ganarse sin usarlo.
  */
+import { turnRoom } from './rules.js';
 const SEE = 0.35; // segundos para reconocer el color de un tren que recién asoma
 
 /** Toques necesarios, cada uno con el rato en que sirve: { from, by }. */
 export function decisions({ net, stationColors, switches, queue, def }) {
-  const state = [...switches], passed = state.map(() => 0), out = [];
+  const over = switches.map((_, id) => turnRoom(net, id) / def.speed), state = [...switches], passed = over.map((o) => -o), out = [];
   const path = (color) => {
     const home = stationColors.indexOf(color), steps = [];
     let edge = net.edges[net.root], d = 0, shop = null; // `shop`: hasta dónde hay que llegar para saber el color nuevo
@@ -28,7 +30,7 @@ export function decisions({ net, stationColors, switches, queue, def }) {
   const paths = Object.fromEntries(stationColors.map((c) => [c, path(c)]));
   for (const { color, paint, at } of queue) for (const { id, want: first, d, shop } of paths[paint ?? color]) {
     const by = at + d / def.speed, seen = at + (paint && shop ? shop / def.speed : 0) + SEE, linked = swap && id === swap.switch, want = linked && turned ? 1 - first : first;
-    if (state[id] !== want) { out.push({ from: Math.max(seen, passed[id], linked ? changed : 0), by }); state[id] = want; }
+    if (state[id] !== want) { out.push({ from: Math.max(seen, passed[id] + over[id], linked ? changed : 0), by: by + over[id] }); state[id] = want; }
     passed[id] = by;
     if (linked) { turned = !turned; changed = by + net.edges[net.switches[id].exits[want].edge].length / def.speed + swap.show; }
   }

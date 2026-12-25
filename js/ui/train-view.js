@@ -11,6 +11,8 @@ const SHADE = { x: 0.05, y: 0.1 };
 const CHIMNEY = { x: 0.25, y: -0.44 };
 /** Ejes, en casillas desde la punta. La locomotora se apoya en los dos, así dobla siguiendo la vía. */
 const AXLES = [0.3, 0.95];
+/** Casillas que tarda en pasar de una vía a la otra cuando lo desvían a último momento. */
+const SLIDE = 0.7;
 /** Cuando recorrió esto dentro de la estación, ya no se ve. */
 export const LENGTH = 1.4;
 
@@ -69,11 +71,20 @@ export function trainView(game, geo, train, color = train.color) {
   const drawing = quick(color), dim = s('g.train-shadow', {}, s('g', { transform: 'scale(.01)' }, baked('shadow') ? sprite('shadow') : shadow())), el = s('g.train', {}, dim, passing && s('path.headlight', { d: 'M.42-.02 1.02-.2Q1.08.05 1.02.3L.42.1z' }), drawing), wheels = drawing.querySelectorAll('.wheel');
   let face = 1; // 1: mira a la derecha; -1: a la izquierda. Pasa de uno a otro en pocos cuadros.
   let toward = 1;
+  let last = null, slip = null; // si lo desvían estando sobre el círculo, se desliza a la otra vía en vez de saltar
   return { el, /** Mueve el tren y devuelve dónde quedó la chimenea y hacia dónde apunta. */
     draw() {
       const front = trainPoint(game, train, AXLES[0]);
       const a = geo.place(front), b = geo.place(trainPoint(game, train, AXLES[1]));
-      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, angle = Math.atan2(a.y - b.y, a.x - b.x), cos = Math.cos(angle), sin = Math.sin(angle);
+      let x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, angle = Math.atan2(a.y - b.y, a.x - b.x);
+      const way = train.route.at(-1), step = train.route.length;
+      if (last && last.step === step && last.way !== way) slip = { x: last.x - x, y: last.y - y, angle: Math.atan2(Math.sin(last.angle - angle), Math.cos(last.angle - angle)), run: train.run };
+      if (slip) {
+        const k = (train.run - slip.run) / SLIDE, rest = k < 1 ? (1 - k) ** 2 * (1 + 2 * k) : 0;
+        if (rest) { x += slip.x * rest; y += slip.y * rest; angle += slip.angle * rest; } else slip = null;
+      }
+      last = { x, y, angle, way, step };
+      const cos = Math.cos(angle), sin = Math.sin(angle);
       // Se da vuelta como en un espejo para no quedar nunca con las ruedas hacia arriba.
       if (Math.abs(cos) > 0.3) toward = Math.sign(cos);
       face += Math.max(-0.25, Math.min(0.25, toward - face));

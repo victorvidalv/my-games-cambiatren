@@ -3,6 +3,7 @@ import { createRng, shuffle } from './rng.js';
 import { parseMap, pointAt } from './track.js';
 import { levelDef, levelColors, PASSING, tension } from './levels.js';
 import { breath } from './fair.js';
+import { turnRoom } from './rules.js';
 
 /** Vidas para toda la subida: no se recuperan al pasar de nivel. */
 export const LIVES = 5;
@@ -86,15 +87,20 @@ export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, 
   return { level, version, ...deal, signal, line: 0, trains: [], flips: net.switches.map(() => ({ at: -9, before: 0 })), streak, best, time: 0, hits: 0, misses: 0, lives, miss: null, done: false };
 }
 
-/** Cambia un desvío. El tren que ya entró a él sigue por donde iba. */
+/** El tren que está sobre el desvío `id` y que todavía se puede desviar. */
+export const onSwitch = (game, id) => game.trains.find((t) => t.route.length > 1 && game.net.switches[id].exits.some((e) => e.edge === t.route.at(-1)) && t.d < turnRoom(game.net, id));
+
+/** Cambia un desvío, y con él al tren que va pasando por encima. Devuelve 'saved' si eso lo salvó a último momento. */
 export function toggle(game, id) {
   if (game.done || !(id in game.switches)) return false;
   // Se recuerda cómo estaba antes de los últimos toques: ir y volver no cuenta como salvada.
   const flip = game.flips[id];
   if (game.time - flip.at > CLOSE) flip.before = game.switches[id];
   flip.at = game.time;
-  game.switches[id] = 1 - game.switches[id];
-  return true;
+  const way = game.switches[id] = 1 - game.switches[id], exit = game.net.switches[id].exits[way], train = onSwitch(game, id);
+  if (!train || train.route.at(-1) === exit.edge) return true;
+  train.route[train.route.length - 1] = exit.edge;
+  return flip.before !== way && exit.reach.includes(game.stationColors.indexOf(finalColor(train))) ? 'saved' : true;
 }
 
 /** ¿Este tren todavía está antes del semáforo? Los que ya lo pasaron, o van cruzando, siguen. */

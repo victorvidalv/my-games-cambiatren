@@ -41,8 +41,10 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (game.signal?.hold > 0) board.breath(true); // giró el aparato con el semáforo en rojo
   }
   function onSwitch(id) {
-    if (paused || !toggle(game, id)) return;
+    const done = !paused && toggle(game, id);
+    if (!done) return;
     board.turnSwitch(id);
+    if (done === 'saved') close(id);
     fx('switch', { side: game.switches[id] });
     if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color. El negro va al otro túnel.'); setTimeout(() => say(''), 5000); }
   }

@@ -2,22 +2,31 @@
  * Jugador automático. `rest` es lo que tarda entre un toque y otro; `look`, cuántos segundos antes
  * del desvío empieza a atender un tren. Con rest 0 juega perfecto.
  */
-import { createGame, step, toggle, tapSignal, LIVES } from '../js/engine/game.js';
+import { createGame, step, toggle, tapSignal, onSwitch, finalColor, LIVES } from '../js/engine/game.js';
 import { createRng } from '../js/engine/rng.js';
 import { MAPS, versionsOf } from '../js/engine/levels.js';
 
 /** Próximo toque necesario: el tren más cercano a un desvío que está mal puesto para él. */
 export function nextTap(game, look = Infinity) {
-  const first = new Map();
+  const first = new Map(), over = new Map();
   for (const t of game.trains) {
     const edge = game.net.edges[t.route.at(-1)];
+    if (t.route.length > 1) { // si va sobre un desvío, ese es el primero que hay que mirar
+      const id = game.net.switches.findIndex((sw) => sw.exits.some((e) => e.edge === edge.id));
+      if (onSwitch(game, id) === t) {
+        const want = game.net.switches[id].exits.findIndex((e) => e.reach.includes(game.stationColors.indexOf(finalColor(t))));
+        if (want >= 0) over.set(id, want);
+      }
+    }
     if (edge.to.type !== 'switch') continue;
     const left = edge.length - t.d;
     if (!first.has(edge.to.id) || left < first.get(edge.to.id).left) first.set(edge.to.id, { t, left });
   }
+  for (const [id, want] of over) if (want !== game.switches[id]) return id; // se está yendo mal: nada es más urgente
   let best = null;
   const { swap } = game.def, waiting = swap && game.trains.some((t) => swap.pair.includes(game.net.edges[t.route.at(-1)].to.id) && game.net.edges[t.route.at(-1)].to.type === 'station');
   for (const [id, { t, left }] of first) {
+    if (over.has(id)) continue; // todavía hay uno encima: tocar ahora lo desviaría a él
     if (waiting && id === swap.switch) continue; // hay un tren por entrar: espera a ver el cambio
     const { shop } = game.def, near = t.paint && t.route.at(-1) === shop.edge; // cerca del taller manda el letrero
     if (near && t.d < shop.at - shop.ahead) continue;

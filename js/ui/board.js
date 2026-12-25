@@ -298,6 +298,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
         }
         const still = game.signal?.hold > 0 && behindSignal(game, train), hidden = shop && Math.abs(head.x - shop.at.x) < SHED && Math.abs(head.y - shop.at.y) < SHED;
         if (head.through && v.el.parentNode !== layer.through) layer.through.append(v.el);
+        else if (!head.through && v.el.parentNode === layer.through) layer.trains.prepend(v.el); // lo desviaron antes de llegar
         if (!head.inside && !hidden && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + (still ? 0.6 : dark || train.last ? PASSING_PUFF : PUFF_EVERY); puff(head, train.last ? 'gold' : dark ? 'dark' : ''); }
       }
     },

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, step, toggle, finalColor, trainPoint, LIVES } from '../js/engine/game.js';
-import { MAPS, MODES, levelDef, PASSING } from '../js/engine/levels.js';
+import { turnRoom } from '../js/engine/rules.js';
+import { MAPS, MODES, levelDef, versionsOf, PASSING } from '../js/engine/levels.js';
 import { play, climb, PEOPLE } from './robot.js';
 
 const run = (game, seconds) => { const ev = []; for (let t = 0; t < seconds; t += 1 / 60) ev.push(...step(game, 1 / 60)); return ev; };
@@ -13,16 +14,35 @@ test('cada nivel está programado: siempre igual en su modo, y distinto en cada 
     assert.ok(order(a) !== order(b) && order(b) !== order(c), `nivel ${level + 1}`);
   });
 });
-test('el desvío decide la vía, y no afecta al tren que ya entró', () => {
-  const game = createGame({ level: 0 });
-  let turn;
-  while (!(turn = step(game, 1 / 60).find((e) => e.type === 'turn'))) { /* avanza */ }
-  const chosen = game.net.switches[0].exits[game.switches[0]].edge;
-  assert.equal(turn.train.route.at(-1), chosen);
-  assert.ok(toggle(game, 0));
-  run(game, 0.5);
-  assert.equal(turn.train.route.at(-1), chosen);
-  assert.equal(toggle(game, 99), false);
+/** Lleva el primer tren hasta `d` casillas dentro del primer desvío, bien o mal encaminado. */
+const over = (d, well) => {
+  const g = createGame({ level: 0 });
+  step(g, 1.6);
+  const [train] = g.trains, { exits } = g.net.switches[0], good = exits.findIndex((e) => e.reach.includes(g.stationColors.indexOf(train.color)));
+  if ((g.switches[0] === good) !== well) toggle(g, 0);
+  while (train.route.length < 2 || train.d < d) step(g, 1 / 240);
+  g.time += 1; // para que el toque de preparación no cuente como último momento
+  return { g, train, good: exits[good].edge, bad: exits[1 - good].edge };
+};
+test('un tren que va pasando sobre el círculo se desvía al tocarlo, hasta que salió un 30 %', () => {
+  const room = turnRoom(createGame({ level: 0 }).net, 0);
+  for (const d of [0, 0.5, 1, room - 0.05]) {
+    const wrong = over(d, false); assert.equal(toggle(wrong.g, 0), 'saved'); assert.equal(wrong.train.route.at(-1), wrong.good);
+    const right = over(d, true); assert.equal(toggle(right.g, 0), true); assert.equal(right.train.route.at(-1), right.bad);
+    toggle(right.g, 0); assert.equal(right.train.route.at(-1), right.good, 'y se puede volver atrás');
+  }
+  const gone = over(room + 0.02, false); assert.equal(toggle(gone.g, 0), true); assert.equal(gone.train.route.at(-1), gone.bad, 'ya salió del círculo');
+  assert.equal(toggle(gone.g, 99), false);
+});
+test('en todos los mapas se puede desviar al menos hasta la mitad del tren, nunca hay dos sobre el mismo círculo, y el taller queda más allá', () => {
+  for (const mode of Object.keys(MODES)) MAPS.forEach((_, level) => versionsOf(level).forEach((_, version) => {
+    const g = createGame({ level, version, mode }), name = `${mode} ${level + 1}${'ABCDE'[version]}`;
+    g.net.switches.forEach((sw, id) => {
+      const room = turnRoom(g.net, id);
+      assert.ok(room > 1.125, `${name}: ${room}`); assert.ok(room < g.def.gap[0] * g.def.speed, name);
+      for (const { edge } of sw.exits) if (g.def.shop?.edge === edge) assert.ok(g.def.shop.at > room, `taller ${name}: ${g.def.shop.at}`);
+    });
+  }));
 });
 test('cada error cuesta una vida; al perder la última se termina y dice qué pasó', () => {
   const game = createGame({ level: 0 }), all = [];
