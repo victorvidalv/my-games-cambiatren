@@ -119,7 +119,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     clip, passClip, shopClips, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, layer.smoke);
   const still = (cls, ...kids) => s('svg', { viewBox, class: `board ${cls}` }, kids);
   const below = still('track-layer', linked ? linked.plate : [], track, mouth.back, pass.back, switches.map((x) => x.el)),
-    above = still('front-layer', shop ? shop.el : [], mouth.front, signal ? signal.el : [], stations.map((x) => x.el), linked ? linked.badge : []), sparks = still('spark-layer', layer.effects);
+    above = still('front-layer', shop ? shop.el : [], mouth.front, stations.map((x) => x.el), linked ? linked.badge : []), sparks = still('spark-layer', signal ? signal.el : [], layer.effects); // el semáforo va aquí: su anillo cambia en cada cuadro y arriba obligaría a repintar estaciones y túneles
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
   function onTouch(e) {
@@ -226,10 +226,9 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     signal(done) { if (done) { ripple(signal.at); signal.press(); } else signal.refuse(); },
     /** Un desvío cambiado a último momento. */
     close(id) { const c = geo.flip(net.switches[id]); if (!calm()) wave(c, '#1f9d57', 2.1); pop({ x: c.x, y: c.y - 0.55 }, '¡Justo!', 'close'); },
-    /** Respiro: el paisaje entero va más lento mientras el semáforo está en rojo, y al dar verde el túnel suelta vapor. */
-    breath(on) {
-      for (const a of stage.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && ![below, svg, above, sparks].some((l) => l.contains(a.effect.target))) a.updatePlaybackRate(on ? 0.3 : 1);
-      if (on || calm()) return;
+    /** Al dar verde, el túnel suelta vapor. El paisaje sigue siempre a su ritmo: si se frena, parece que el juego se trabó. */
+    steam() {
+      if (calm()) return;
       const m = geo.flip({ x: net.tunnel.x + 0.6, y: net.tunnel.y }), out = tall ? { x: 0, y: 1 } : { x: 1, y: 0 };
       for (let i = 0; i < 8; i++) {
         const side = (i / 7 - 0.5) * 1.3, far = 0.6 + Math.random() * 0.7, c = s('circle.puff', { cx: m.x, cy: m.y, r: 0.16 });

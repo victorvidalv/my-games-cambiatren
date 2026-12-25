@@ -3,7 +3,7 @@
 .shop { pointer-events: none; }
 .shop-disc { fill: url(#disco); stroke: #7b6a5d; stroke-width: .07; transition: fill .15s; } .shop-drop { fill: #d5cbbd; }
 .shop-sign.on .shop-disc { fill: var(--paint); stroke: #fff; stroke-width: .08; } .shop-sign.on .shop-drop { fill: #fff; }
-.signal { cursor: pointer; outline: none; }
+.signal { cursor: pointer; outline: none; pointer-events: auto; }
 .signal-disc { fill: url(#disco); stroke: #c3ced7; stroke-width: .1; }
 .signal-ring { fill: none; stroke: var(--ink); stroke-width: 10; stroke-dasharray: 100 100; }
 .light { fill: #42566a; transition: fill .1s; }

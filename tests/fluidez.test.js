@@ -13,6 +13,11 @@ test('las locomotoras del tablero se pintan como imágenes y no pieza por pieza'
   assert.match(view, /drawing = quick\(color\)/);
   assert.match(readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), /bakeTrains\(\)/);
 });
+test('el semáforo no frena el paisaje, y su anillo no comparte capa con las estaciones', () => {
+  const board = readFileSync(new URL('../js/ui/board.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(board, /updatePlaybackRate|playbackRate/);
+  assert.match(board, /still\('spark-layer', signal/); assert.doesNotMatch(board.match(/still\('front-layer'.*/)[0], /mouth\.front, signal/);
+});
 test('la espuma se recorta sola donde empieza el agua vecina', () => {
   const [b] = blobs(createRng(5), [[4, 4]], 10, 7), count = (free) => (b.shore(0.86, free).match(/[ML]/g) ?? []).length;
   assert.equal(count(() => true), 97);

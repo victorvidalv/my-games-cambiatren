@@ -14,8 +14,8 @@
 
 .game { --tx: 8%; --ty: 54%; }
 /* Respiro del semáforo: los bordes se enfrían mientras no salen trenes. */
-.game::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 130px 24px #17365c; z-index: 3; transition: opacity .35s; }
-.game.breath::before { opacity: .85; }
+.game::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 130px 24px #17365c; z-index: 3; transition: opacity .35s; will-change: opacity; }
+.game.breath::before { opacity: .6; }
 .pop { font: 800 .62px var(--font); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: .16px; stroke-linejoin: round; fill: var(--ink); transform-box: fill-box; transform-origin: center; }
 .pop.t1 { fill: #a65b00; } .pop.t2 { font-size: .74px; fill: #c25400; } .pop.t3 { font-size: .86px; fill: #c93a00; } .pop.close { font-size: .56px; fill: #0f6f3a; }
 .puff.gold { fill: url(#humo-oro); } .wave { fill: none; stroke-width: .1; transform-box: fill-box; transform-origin: center; }

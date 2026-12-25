@@ -38,7 +38,6 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (!touched) board.hint(0, true);
     board.hintSignal(!used);
     board.draw();
-    if (game.signal?.hold > 0) board.breath(true); // giró el aparato con el semáforo en rojo
   }
   function onSwitch(id) {
     const done = !paused && toggle(game, id);
@@ -57,10 +56,10 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (done && !used) { used = true; board.hintSignal(false); }
     if (done === 'stop') { fx('brake'); breath(true); } else if (done === 'go') breath(false); else fx('refuse');
   }
-  /** Semáforo en rojo: música apagada, paisaje lento y bordes fríos. En verde todo vuelve con un golpe de vapor. */
+  /** Semáforo en rojo: música apagada y bordes fríos. En verde todo vuelve con un golpe de vapor. */
   function breath(on) {
-    hush(on); board.breath(on); view.classList.toggle('breath', on);
-    if (!on) fx('green');
+    hush(on); view.classList.toggle('breath', on);
+    if (!on) { board.steam(); fx('green'); }
   }
   /** Tren bien llevado. La racha se anuncia en la barra de arriba, donde no tapa ninguna vía. */
   function cheer(e) {
