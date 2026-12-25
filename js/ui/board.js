@@ -13,6 +13,7 @@ import { paintShop, signalPost, barrier, link, SHED } from './yard.js';
 import { behindSignal, shopSign } from '../engine/game.js';
 
 const PUFF_EVERY = 0.3, PASSING_PUFF = 0.17; // segundos entre bocanadas de humo; el tren negro echa más
+const center = (c) => ({ cx: c.x + 0.05, cy: c.y + 0.09 });
 const put = (el, p, turn) => el.setAttribute('transform', `translate(${p.x.toFixed(3)} ${p.y.toFixed(3)})${turn ? ` rotate(${p.angle.toFixed(1)})` : ''}`);
 
 export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint }) {
@@ -22,13 +23,18 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
 
   const track = s('g', { 'aria-hidden': 'true' });
   const all = (fn) => net.edges.map(fn).join('');
+  // La vía completa, de abajo hacia arriba: sombra, balasto con piedritas, durmientes y rieles con su brillo.
+  const lines = all(geo.line), wood = all(geo.sleepers), steel = all(geo.rails);
   track.append(
-    s('path.bed', { d: all(geo.line) }), s('path.sleepers', { d: all(geo.sleepers) }), s('path.rails', { d: all(geo.rails) }));
+    s('path.bed-shadow', { d: lines }), s('path.bed-edge', { d: lines }), s('path.bed', { d: lines }), s('path.gravel', { d: all(geo.gravel) }), s('path.gravel.up', { d: all(geo.gravelUp) }),
+    s('path.sleepers-shadow', { d: wood }), s('path.sleepers', { d: wood }), s('path.sleepers-shine', { d: wood }),
+    s('path.rails-shadow', { d: steel }), s('path.rails', { d: steel }), s('path.rails-shine', { d: steel }),
+    net.switches.map((sw) => s('circle', { ...center(geo.flip(sw)), r: 0.82, fill: 'url(#sombra-disco)' })), signalDef ? s('circle', { ...center(geo.flip({ x: net.tunnel.x + signalDef.at, y: net.tunnel.y - 1.12 })), r: 0.86, fill: 'url(#sombra-disco)' }) : []);
 
   const switches = net.switches.map((sw) => {
     const turns = sw.exits.map((e) => e.turn);
     const needle = s('path.needle'), tip = s('path.needle-tip', { d: 'M.13 0-.09-.17V.17z' });
-    const body = s('g.switch-body', {}, s('circle.switch-disc', { r: 0.6 }),
+    const body = s('g.switch-body', {}, s('circle.switch-disc', { r: 0.6 }), s('circle.switch-rim', { r: 0.545 }), s('path.switch-glint', { d: 'M-.5-.33A.6.6 0 0 1-.08-.594' }),
       turns.map((t) => s('path.switch-ghost', { d: geo.needle(sw, t).d })), needle, tip);
     const el = s('g.switch', { role: 'button', tabindex: 0, 'aria-label': `Desvío ${sw.id + 1}`,
       on: { keydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSwitch(sw.id); } } } }, body);
@@ -105,13 +111,18 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   const pad = 0.98, left = tall ? pad : 1.42, top = tall ? 1.42 : pad;
   const viewBox = `${-left} ${-top} ${geo.cols - 1 + left + pad} ${geo.rows - 1 + top + pad}`;
   // Capas de abajo hacia arriba: suelo fijo, lo que se mueve, lo que flota y, siempre encima, las vías y los trenes.
+  // Los trenes y el humo van solos en la suya (.rails-layer). Lo quieto queda abajo (vías, desvíos) o arriba (estaciones, túneles, taller):
+  // así, con cada paso de un tren, el navegador no vuelve a pintar nada de eso.
   const { ground, life } = scenery(net, geo, land, game.level + 1 + game.version * 40);
   const back = (cls, kids) => s('svg', { viewBox, class: `board ${cls}`, 'aria-hidden': 'true' }, kids);
-  const svg = s('svg.board.rails-layer', { viewBox, 'aria-label': 'Tablero de vías' },
-    clip, passClip, shopClips, linked ? linked.plate : [], track, switches.map((x) => x.el), mouth.back, pass.back, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, shop ? shop.el : [], layer.smoke, mouth.front, signal ? signal.el : [], stations.map((x) => x.el), linked ? linked.badge : [], layer.effects);
+  const svg = s('svg.board.rails-layer', { viewBox, 'aria-hidden': 'true' },
+    clip, passClip, shopClips, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, layer.smoke);
+  const still = (cls, ...kids) => s('svg', { viewBox, class: `board ${cls}` }, kids);
+  const below = still('track-layer', linked ? linked.plate : [], track, mouth.back, pass.back, switches.map((x) => x.el)),
+    above = still('front-layer', shop ? shop.el : [], mouth.front, signal ? signal.el : [], stations.map((x) => x.el), linked ? linked.badge : []), sparks = still('spark-layer', layer.effects);
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
-  svg.addEventListener('pointerdown', (e) => {
+  function onTouch(e) {
     if (e.button) return;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
     let best = null;
@@ -124,7 +135,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
       if (d < 1.1 && (!best || d < best.d)) { e.preventDefault(); onSignal(); return; }
     }
     if (best) { e.preventDefault(); ripple(geo.flip(net.switches[best.id])); onSwitch(best.id); }
-  });
+  }
 
   /** Onda en el desvío tocado: se ve alrededor del dedo. */
   function ripple(c) {
@@ -146,7 +157,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   /** Humo: nace chico en la chimenea, sale hacia donde ella apunta y se deshace subiendo. */
   function puff(p, kind) {
     const wobble = 0.8 + Math.random() * 0.4, at = (k) => `translate(${(p.out.x * k * wobble).toFixed(3)}px, ${((p.out.y * 0.8 - 0.2) * k * wobble).toFixed(3)}px)`;
-    const c = s('circle.puff', { cx: p.x, cy: p.y, r: kind ? 0.13 : 0.1, class: `puff ${kind}` });
+    const c = s('circle.puff', { cx: p.x, cy: p.y, r: kind ? 0.16 : 0.135, class: `puff ${kind}` });
     layer.smoke.append(c);
     c.animate([
       { opacity: 0.8, transform: `${at(0)} scale(.6)` },
@@ -206,7 +217,8 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   if (!calm() && !game.time) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body), ...(shop ? [shop.body] : []), ...(linked ? [linked.badge.firstChild] : []), ...(signal ? [signal.body] : [])].forEach((el, i) =>
     el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 380, delay: 60 + i * 35, easing: 'ease-out', fill: 'backwards' }));
 
-  const stage = h('div.layers', {}, back('ground-layer', ground), back('life-layer', life), sky, svg);
+  const stage = h('div.layers', {}, h('div.ground-layer', {}, back('ground', ground)), back('life-layer', life), sky, below, svg, above, sparks);
+  stage.addEventListener('pointerdown', onTouch);
   return {
     el: stage,
     turnSwitch: (id) => switches[id].turn(),
@@ -216,7 +228,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     close(id) { const c = geo.flip(net.switches[id]); if (!calm()) wave(c, '#1f9d57', 2.1); pop({ x: c.x, y: c.y - 0.55 }, '¡Justo!', 'close'); },
     /** Respiro: el paisaje entero va más lento mientras el semáforo está en rojo, y al dar verde el túnel suelta vapor. */
     breath(on) {
-      for (const a of stage.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && !svg.contains(a.effect.target)) a.updatePlaybackRate(on ? 0.3 : 1);
+      for (const a of stage.getAnimations({ subtree: true })) if (a instanceof CSSAnimation && ![below, svg, above, sparks].some((l) => l.contains(a.effect.target))) a.updatePlaybackRate(on ? 0.3 : 1);
       if (on || calm()) return;
       const m = geo.flip({ x: net.tunnel.x + 0.6, y: net.tunnel.y }), out = tall ? { x: 0, y: 1 } : { x: 1, y: 0 };
       for (let i = 0; i < 8; i++) {

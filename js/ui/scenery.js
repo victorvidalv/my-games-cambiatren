@@ -38,8 +38,9 @@ export function scenery(net, geo, land, seed) {
   for (const o of homes) if (o.kind === 'farm') items.push({ x: o.x, y: o.y, k: 0.95, kind: 'farm' });
   items.sort((p, q) => p.y - q.y);
   const free = (x, y) => clear(Math.round(x), Math.round(y), 0) && dry(x, y);
+  const shades = createRng(seed + 5), tone = () => shades(); // aparte, para que las formas de los adornos no cambien el reparto
   const ground = s('g', {}, terrain(rng, land, spots, free, geo.cols, geo.rows), items.map((t) =>
-    s('g', { transform: `translate(${t.x.toFixed(2)} ${t.y.toFixed(2)}) scale(${t.k.toFixed(2)})` }, (t.kind === 'farm' ? farm : PROPS[t.kind])().filter(Boolean))));
+    s('g', { transform: `translate(${t.x.toFixed(2)} ${t.y.toFixed(2)}) scale(${t.k.toFixed(2)})` }, (t.kind === 'farm' ? farm : PROPS[t.kind])(tone, land.dark).filter(Boolean))));
   const life = alive(land, { rng, spots, items, cols: geo.cols, rows: geo.rows });
   life.append(...herd(homes, rng));
   return { ground, life };

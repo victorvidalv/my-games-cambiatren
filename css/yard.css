@@ -1,10 +1,10 @@
 /* Taller de pintura, semáforo y las tarjetas que los explican. */
 .shop-body, .shop-sign, .signal-face, .barrier-arm { transform-box: fill-box; transform-origin: center; }
 .shop { pointer-events: none; }
-.shop-disc { fill: #fff; stroke: #7b6a5d; stroke-width: .07; transition: fill .15s; } .shop-drop { fill: #d5cbbd; }
+.shop-disc { fill: url(#disco); stroke: #7b6a5d; stroke-width: .07; transition: fill .15s; } .shop-drop { fill: #d5cbbd; }
 .shop-sign.on .shop-disc { fill: var(--paint); stroke: #fff; stroke-width: .08; } .shop-sign.on .shop-drop { fill: #fff; }
 .signal { cursor: pointer; outline: none; }
-.signal-disc { fill: #fff; stroke: #c3ced7; stroke-width: .1; }
+.signal-disc { fill: url(#disco); stroke: #c3ced7; stroke-width: .1; }
 .signal-ring { fill: none; stroke: var(--ink); stroke-width: 10; stroke-dasharray: 100 100; }
 .light { fill: #42566a; transition: fill .1s; }
 .signal.ready .green { fill: #4fe07f; } .signal.stop .red { fill: #ff4b45; } .signal.stop .signal-ring { stroke: var(--red); }
@@ -37,12 +37,11 @@ dialog.lesson { width: min(600px, 94vw); }
 
 /* Estaciones conectadas. */
 .link, .link-ball { pointer-events: none; }
-.link-edge { fill: none; stroke: #fff; stroke-width: .22; } .link-floor { fill: #e6dbfa; stroke: #7a3fd0; stroke-width: .11; } .link-stem { stroke: #7a3fd0; stroke-width: .2; }
-.link-disc circle { fill: #7a3fd0; stroke: #fff; stroke-width: .08; } .link-line { stroke: #fff; stroke-width: .12; }
+.link-edge { fill: none; stroke: #fff; stroke-width: .22; } .link-shadow { fill: none; stroke: #0d2133; stroke-width: .24; opacity: .09; } .link-lines { fill: none; stroke: #c9b4f0; stroke-width: .028; stroke-dasharray: .1 .08; } .link-floor { fill: #e6dbfa; stroke: #7a3fd0; stroke-width: .11; } .link-stem { stroke: #7a3fd0; stroke-width: .2; }
+.link-disc circle:first-child { fill: #7a3fd0; stroke: #fff; stroke-width: .08; } .link-line { stroke: #fff; stroke-width: .12; }
 .link-disc, .link-arrows, .link-ball { transform-box: fill-box; transform-origin: center; } .link-ball { stroke: #fff; stroke-width: .06; }
 .link-disc.soon { animation: link-soon .5s ease-in-out infinite alternate; }
 @keyframes link-soon { to { transform: scale(1.18); } }
-.demo-rail { fill: none; stroke: #6d7f8e; stroke-width: .3; } .demo-needle { fill: none; stroke: var(--ink); stroke-width: .17; stroke-linecap: round; }
 .demo-first { animation: demo-half 7s step-end infinite; } .demo-second { opacity: 0; animation: demo-half 7s -3.5s step-end infinite; }
 @keyframes demo-half { 0% { opacity: 1; } 50% { opacity: 0; } }
 .demo-up { --y: 1.05px; animation: demo-road 7s linear infinite; } .demo-down { --y: 3.05px; animation: demo-road 7s 3.5s linear infinite backwards; }

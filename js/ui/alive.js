@@ -29,7 +29,9 @@ const PIECES = {
     c.spots.map((b) => s('path.foam', { d: b.shore(0.86, (x, y) => c.spots.every((o) => o === b || !o.inside(x, y, 0.82))), style: wait(c.rng) })),
     [0, 1, 2].map((i) => s('path', { d: waves(c.rng, c.spots, c.cols, c.rows, 55), class: `swell swell-${i}` }))],
   boat: (c) => inside(c, 2, 0.42).map((p) => at(p.x, p.y, s('g.boat', { style: wait(c.rng) },
-    s('path', { d: 'M-.3.16H.3L.2.3H-.2z', fill: '#8a6a52' }), s('path', { d: 'M-.02.1V-.42L-.3.1z', fill: '#fff' }), s('path', { d: 'M.04.1V-.32L.26.1z', fill: '#f3ead9' })))),
+    s('ellipse', { cx: 0.03, cy: 0.31, rx: 0.36, ry: 0.06, fill: 'url(#sombra)' }), s('path', { d: 'M.01.18V-.46', stroke: '#6b5140', 'stroke-width': 0.025, 'stroke-linecap': 'round' }),
+    s('path', { d: 'M-.01.1V-.43Q-.12-.1-.31.1z', fill: '#fff' }), s('path', { d: 'M-.01.1V-.18Q-.08.02-.16.1z', fill: '#e4ecf0' }), s('path', { d: 'M.04.1V-.34Q.2-.12.27.1z', fill: '#f3e6cf' }), s('path', { d: 'M.04-.1V-.2H.13L.18-.1z', fill: '#dd8f78' }),
+    s('path', { d: 'M-.32.15H.32Q.28.3.18.31H-.18Q-.28.3-.32.15z', fill: '#8a6a52' }), s('path', { d: 'M-.32.15H.32L.305.2H-.305z', fill: '#c9a583' }), s('path', { d: 'M-.28.255Q0 .29.28.255L.24.29Q.0.32-.24.29z', fill: '#6b4f3c' })))),
   ripple: (c) => inside(c, 6).map((p) => at(p.x, p.y, [0, 1].map((i) => s('ellipse.ring', { rx: 0.42, ry: 0.24, style: `--w:${(-c.rng() * 4 + i * 0.7).toFixed(2)}s` })))),
   butterfly: (c) => some(c.rng, c.items, 5).map((p) => at(p.x, p.y - 0.3, s('g.flutter', { style: wait(c.rng, 9) },
     s('path.wing', { d: 'M0 0C-.05-.16-.2-.16-.17-.03-.2.08-.06.12 0 0z', fill: '#fffdf4' }), s('path.wing', { d: 'M0 0C.05-.16.2-.16.17-.03.2.08.06.12 0 0z', fill: '#fff3cf' })))),
@@ -48,8 +50,9 @@ const PIECES = {
   halo: (c) => c.items.filter((t) => t.kind === 'lantern').slice(0, 10).map((t) => at(t.x, t.y - 0.16 * t.k, s('circle.halo', { r: 0.62, style: wait(c.rng, 4) }))),
   comet: (c) => [0, 1].map((i) => at(c.cols * (0.35 + i * 0.4), c.rows * (0.05 + i * 0.3), s('path.comet', { d: 'M0 0 1.700-.75 1.660-.83z', style: `--w:${-i * 6 - 3}s` }))),
   balloon: (c) => [[0.3, 0.86], [0.86, 0.32]].map(([x, y], i) => at(c.cols * x, c.rows * y, s('g.balloon', { style: `--w:${-i * 4}s` },
-    s('path', { d: 'M0 .3C-.55-.05-.5-.75 0-.75S.55-.05 0 .3z', fill: '#fffaf0' }), s('path', { d: 'M0 .3C-.2-.05-.2-.75 0-.75S.2-.05 0 .3z', fill: '#e9d9bd' }),
-    s('path', { d: 'M-.08.28-.07.42M.08.28.07.42', stroke: '#8a6a52', 'stroke-width': 0.02 }), s('path', { d: 'M-.1.42H.1L.07.56H-.07z', fill: '#8a6a52' })))),
+    s('path', { d: 'M0 .3C-.55-.05-.5-.75 0-.75S.55-.05 0 .3z', fill: '#fffaf0' }), s('path', { d: 'M0 .3C-.38-.05-.34-.75 0-.75-.17-.75-.19-.05 0 .3zM0 .3C.38-.05.34-.75 0-.75.17-.75.19-.05 0 .3z', fill: '#e8b59f' }),
+    s('path', { d: 'M0 .3C.4-.05.36-.68.12-.73 .55-.68.5-.02 0 .3z', fill: '#10273a', opacity: 0.12 }), s('path', { d: 'M-.3-.42Q-.24-.62-.1-.67', fill: 'none', stroke: '#fff', 'stroke-width': 0.035, 'stroke-linecap': 'round' }),
+    s('path', { d: 'M-.08.28-.07.42M.08.28.07.42', stroke: '#8a6a52', 'stroke-width': 0.02 }), s('path', { d: 'M-.1.42H.1L.07.56H-.07z', fill: '#8a6a52' }), s('path', { d: 'M-.1.42H.1L.09.46H-.09z', fill: '#b48f70' })))),
 };
 
 export const alive = (land, c) => s('g', {}, (land.life ?? []).map((kind) => s('g', {}, PIECES[kind](c).flat())));

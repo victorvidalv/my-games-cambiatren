@@ -22,6 +22,9 @@ export const geometry = (net, tall) => {
   return {
     cols: tall ? net.rows : net.cols, rows: tall ? net.cols : net.rows, flip, place,
     line: (edge) => line(edge, 0),
+    /** Piedritas del balasto: tres hileras de puntos a cada lado (el punteado lo pone css/game.css). */
+    gravel: (edge) => [0.285, 0.05, -0.2].map((k) => line(edge, k)).join(''),
+    gravelUp: (edge) => [0.2, -0.05, -0.285].map((k) => line(edge, k)).join(''),
     rails: (edge) => line(edge, 0.13) + line(edge, -0.13),
     sleepers: (edge) => sample(edge, 0.25, (p) => { const a = side(p, 0.23), b = side(p, -0.23); return `M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}`; }),
     /** Aguja del desvío para un giro entre -1 y 1; los valores intermedios sirven para animarla. */

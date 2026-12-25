@@ -1,5 +1,9 @@
 import { startApp } from './app/app.js';
+import { installLight } from './ui/light.js';
+import { bakeTrains } from './ui/train-view.js';
 import { keepUpdated } from './app/update.js';
+installLight();
+bakeTrains().catch(() => { /* sin imágenes se usan los dibujos */ });
 startApp(document.getElementById('app'));
 
 // Jugar sin internet (ver sw.js). Mientras se desarrolla no se usa, para ver siempre los archivos recién cambiados.

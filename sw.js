@@ -3,7 +3,7 @@
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '1e2bf63df46b';
+const VERSION = '52ae5e475cd2';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -47,6 +47,7 @@ const FILES = [
   'js/ui/icons.js',
   'js/ui/landscapes.js',
   'js/ui/lesson.js',
+  'js/ui/light.js',
   'js/ui/menu.js',
   'js/ui/paint.js',
   'js/ui/props.js',
@@ -54,6 +55,7 @@ const FILES = [
   'js/ui/scene.js',
   'js/ui/scenery.js',
   'js/ui/sound-buttons.js',
+  'js/ui/sprites.js',
   'js/ui/terrain.js',
   'js/ui/train-view.js',
   'js/ui/tunnels.js',

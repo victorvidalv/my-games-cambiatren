@@ -1,2 +1,2 @@
 /** Versión que se ve en el inicio. Va igual en package.json. */
-export const VERSION = '1.13';
+export const VERSION = '1.14';

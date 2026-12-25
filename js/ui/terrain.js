@@ -59,22 +59,38 @@ function marks(kind, rng, land, spots, free, cols, rows) {
   const light = land.dark ? '#ffffff1f' : '#ffffff9c', shade = land.dark ? '#ffffff1c' : '#1d314624';
   const scatter = (count, ok, draw) => { let d = ''; for (let i = 0; i < count; i++) { const x = -2 + rng() * (cols + 3), y = -2 + rng() * (rows + 3); if (ok(x, y)) d += draw(x, y); } return d; };
   const deep = (x, y) => spots.some((b) => b.inside(x, y, 0.62));
-  if (kind === 'tuft') return stroke(scatter(130, free, (x, y) => `M${n2(x)} ${n2(y)}l-.07-.14M${n2(x)} ${n2(y)}v-.18M${n2(x)} ${n2(y)}l.07-.14`), shade, 0.035);
-  if (kind === 'dune') return stroke(scatter(60, () => true, (x, y) => { const w = 0.7 + rng() * 1.1; return `M${n2(x)} ${n2(y)}q${n2(w / 2)}-.26 ${n2(w)} 0`; }), light, 0.05);
+  // Matas de pasto: hojas finas y curvas, unas en sombra y otras a la luz.
+  if (kind === 'tuft') return s('g', {}, [[90, shade], [70, light]].map(([n, color]) => stroke(scatter(n, free, (x, y) => `M${n2(x)} ${n2(y)}q-.01-.08-.08-.13M${n2(x + 0.02)} ${n2(y)}q0-.1.01-.19M${n2(x + 0.04)} ${n2(y)}q.01-.08.09-.12`), color, 0.024)),
+    s('path', { d: scatter(120, free, (x, y) => `M${n2(x)} ${n2(y)}h.001`), stroke: light, 'stroke-width': 0.045, 'stroke-linecap': 'round' }));
+  if (kind === 'dune') {
+    // Cada duna: el filo claro y, justo debajo, su lado en sombra.
+    const d = scatter(60, () => true, (x, y) => { const w = 0.7 + rng() * 1.1; return `M${n2(x)} ${n2(y)}q${n2(w / 2)}-.26 ${n2(w)} 0`; });
+    return s('g', {}, stroke(d, shade, 0.05, { transform: 'translate(.02 .05)', opacity: 0.6 }), stroke(d, light, 0.035));
+  }
   if (kind === 'crack') return stroke(scatter(46, deep, (x, y) => `M${n2(x)} ${n2(y)}l.3.14.22-.1.3.2M${n2(x + 0.3)} ${n2(y + 0.14)}l.06.24`), light, 0.035);
   if (kind === 'row') return s('g', {}, spots.map((b) => {
     let d = '';
     for (let y = -0.62; y <= 0.62; y += 0.42 / b.r) { const w = Math.sqrt(1 - y * y) * 0.7 * b.r * b.wide; d += `M${n2(b.x - w)} ${n2(b.y + y * b.r)}q${n2(w)}-.3 ${n2(w * 2)} 0`; }
-    return stroke(d, '#9fae5e', 0.13, { 'stroke-dasharray': '.01 .24' });
+    const dots = { 'stroke-dasharray': '.01 .24' };
+    return s('g', {}, stroke(d, '#12283c', 0.15, { ...dots, opacity: 0.14, transform: 'translate(.03 .06)' }), stroke(d, '#8b9a4c', 0.15, dots), stroke(d, '#b4c273', 0.07, { ...dots, transform: 'translate(-.02 -.03)' }));
   }));
   return null;
 }
 
+/** Curvas finas dentro de cada mancha, como las vetas de un papel o las líneas de un mapa. */
+const contours = (land, spots) => stroke(spots.flatMap((b) => [0.72, 0.5].map((k) => b.at(k))).join(''), land.dark ? '#ffffff12' : '#ffffff40', 0.022);
+
+/**
+ * Cada capa se arma con todas sus manchas juntas: primero las sombras, después el filo claro y al final el color.
+ * Así dos manchas que se tocan se funden en una sola, sin líneas cruzadas.
+ */
 export function terrain(rng, land, spots, free, cols, rows) {
-  const steps = land.layers.length, drop = land.dark ? 0.22 : 0.09;
-  const layers = land.layers.flatMap((color, i) => {
-    const k = 1 - (i / steps) * 0.62;
-    return spots.map((b) => { const d = b.at(k); return s('g', {}, s('path', { d, transform: 'translate(0 .09)', fill: '#12283c', opacity: drop }), s('path', { d, fill: color })); });
+  const steps = land.layers.length, drop = land.dark ? 0.13 : 0.05, rim = land.dark ? '#ffffff24' : '#ffffffa6';
+  const layers = land.layers.map((color, i) => {
+    const d = spots.map((b) => b.at(1 - (i / steps) * 0.62)).join('');
+    return s('g', {}, [0.05, 0.1, 0.16].map((y) => s('path', { d, transform: `translate(${y * 0.45} ${y})`, fill: '#12283c', opacity: drop })),
+      s('path', { d, fill: rim, stroke: rim, 'stroke-width': land.water && i ? 0.1 : 0.055, 'stroke-linejoin': 'round' }), s('path', { d, fill: color }));
   });
-  return s('g', {}, layers, marks(land.marks, rng, land, spots, free, cols, rows));
+  const box = { x: -5, y: -5, width: cols + 9, height: rows + 9 };
+  return s('g', {}, layers, land.water || land.marks === 'dune' ? null : contours(land, spots), marks(land.marks, rng, land, spots, free, cols, rows), s('rect', { ...box, fill: 'url(#luz-suelo)', opacity: land.dark ? 0.55 : 1 }));
 }

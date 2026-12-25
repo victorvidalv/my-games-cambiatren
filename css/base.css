@@ -15,16 +15,17 @@ body {
 .enter { animation: tunnel .62s cubic-bezier(.5, 0, .2, 1); }
 @keyframes tunnel { from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 60%)); } to { clip-path: circle(150vmax at var(--tx, 50%) var(--ty, 60%)); } }
 /* Los títulos llevan el mismo borde blanco que trenes y estaciones. */
-.title-paper { color: var(--ink); -webkit-text-stroke: .14em #fff; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 .05em 0 #1d314626); }
+.title-red { color: var(--red); margin-left: .055em; }
+.title-paper { color: var(--ink); -webkit-text-stroke: .14em #fff; paint-order: stroke fill; stroke-linejoin: round; filter: drop-shadow(0 .05em 0 #1d314630) drop-shadow(0 .1em .1em #1d31462e); }
 
 .hearts { display: flex; gap: 4px; }
 .heart { width: 32px; height: 32px; overflow: visible; flex: none; }
-.heart-back { fill: #d3dde4; stroke: #fff; stroke-width: 3; paint-order: stroke; } .heart-l, .heart-r { fill: var(--red); stroke: var(--red); stroke-width: .6; }
+.heart-back { fill: #d3dde4; stroke: #fff; stroke-width: 3; paint-order: stroke; } .heart-whole, .heart-l, .heart-r { fill: url(#corazon); stroke: none; } .heart:not(.breaking) :is(.heart-l, .heart-r) { display: none; }
 .heart-shine { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; opacity: .85; }
 .heart-crack { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; opacity: 0; }
 .heart.lost .heart-full { opacity: 0; } .heart.lost .heart-crack { opacity: 1; }
 .heart.breaking { animation: heart-hit .5s ease-out; } .heart.breaking .heart-full { animation: heart-hold .95s linear; }
-.heart.breaking .heart-l { animation: heart-l .95s ease-in; } .heart.breaking .heart-r { animation: heart-r .95s ease-in; } .heart.breaking .heart-shine { opacity: 0; }
+.heart.breaking .heart-l { animation: heart-l .95s ease-in; } .heart.breaking .heart-r { animation: heart-r .95s ease-in; } .heart.breaking .heart-shine, .heart.breaking .heart-whole { opacity: 0; }
 @keyframes heart-hit { 0% { transform: scale(1); } 25% { transform: scale(1.7); } 100% { transform: scale(1); } }
 @keyframes heart-hold { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes heart-l { 0%, 25% { transform: none; } 100% { transform: translate(-9px, 24px) rotate(-38deg); } }
@@ -42,16 +43,16 @@ small { font-size: 14px; font-weight: 600; color: var(--muted); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 16px; font-weight: 700; white-space: nowrap; transition: transform .18s var(--spring), box-shadow .18s var(--spring), background .15s; }
 /* Todo lo que se toca es papel con canto: al apretar, baja. */
-.btn { box-shadow: 0 5px 0 var(--canto); --canto: #c3cfd8; }
-.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--canto); transition-duration: .05s; }
-.btn.solid { background: var(--ink); color: #fff; --canto: var(--lip); }
-.btn.soft { background: #edf2f5; }
+.btn { box-shadow: inset 0 1.5px 0 var(--filo), 0 5px 0 var(--canto), 0 11px 16px -5px #0d213340; --canto: #bccad4; --filo: #fff; }
+.btn:active { transform: translateY(4px); box-shadow: inset 0 1.5px 0 var(--filo), 0 1px 0 var(--canto), 0 3px 6px -2px #0d213333; transition-duration: .05s; }
+.btn.solid { background: linear-gradient(#2e4a66, #1d3146 58%); color: #fff; --canto: var(--lip); --filo: #6b8aa8; }
+.btn.soft { background: linear-gradient(#fafcfd, #e6edf2); }
 .btn.big { min-height: 56px; font-size: 19px; padding: 0 26px; border-radius: 18px; }
-.btn.round-btn { width: 50px; min-height: 50px; padding: 0; border-radius: 50%; flex: none; background: #edf2f5; }
-@media (hover: hover) { .btn.solid:hover { background: #2c4762; } .btn.soft:hover { background: #dfe7ec; } }
+.btn.round-btn { width: 50px; min-height: 50px; padding: 0; border-radius: 50%; flex: none; background: linear-gradient(#fafcfd, #e3ebf0); }
+@media (hover: hover) { .btn.solid:hover { background: linear-gradient(#3b5b7b, #28425b 58%); } .btn.soft:hover { background: #e3eaef; } }
 .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
-dialog { border: 0; border-radius: 28px; padding: 30px 34px; background: var(--white); color: var(--ink); box-shadow: 0 8px 0 #b9c6d0; width: min(520px, 92vw); max-height: 94dvh; text-align: center; }
+dialog { border: 0; border-radius: 28px; padding: 30px 34px; background: var(--white); color: var(--ink); box-shadow: 0 8px 0 #b3c1cc, 0 30px 60px -12px #0d213399; width: min(520px, 92vw); max-height: 94dvh; text-align: center; }
 dialog[open] { display: flex; flex-direction: column; gap: 12px; animation: rise .3s cubic-bezier(.2, .8, .25, 1); }
 @keyframes rise { from { opacity: 0; transform: translateY(24px) scale(.97); } }
 dialog::backdrop { background: #1d314699; }

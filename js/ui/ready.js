@@ -2,14 +2,14 @@
 import { h, calm } from './dom.js';
 import { landscape } from './landscapes.js';
 import { air } from './scenery.js';
-import { scene, sky } from './scene.js';
+import { scene, heaven } from './scene.js';
 import { hearts, lostText } from './hearts.js';
 import { MAPS, COLORS, PASSING, SHOP, SIGNAL, SWAP, MODES, levelDef } from '../engine/levels.js';
 import { LIVES } from '../engine/game.js';
 
 function screen(kind, at, color, { above, title, below, lives, main, onMain, onMenu, face }) {
   const land = landscape(at, face);
-  return h('section.ready', { style: `background:${sky(land)}`, class: `ready ${kind}${land.dark ? ' dark' : ''}` },
+  return h('section.ready', { style: `background:${heaven(land)}`, class: `ready ${kind}${land.dark ? ' dark' : ''}` },
     air(land.air), scene(land, at + 3, color, 1600),
     h('div.ready-text', {}, h('p.ready-above', {}, above), h('h1.title-paper', {}, title), h('p.ready-below', {}, below), hearts(lives).el,
       h('div.ready-actions', {}, h('button.btn.solid.play', { on: { click: onMain } }, main), onMenu && h('button.btn.soft.big', { on: { click: onMenu } }, 'Salir'))));

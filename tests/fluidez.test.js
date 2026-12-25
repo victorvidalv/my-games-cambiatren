@@ -6,7 +6,12 @@ import { blobs } from '../js/ui/terrain.js';
 import { createRng } from '../js/engine/rng.js';
 
 test('lo que se mueve en el tablero no usa máscaras ni filtros', () => {
-  for (const file of ['alive', 'animals', 'board', 'train-view', 'yard']) assert.doesNotMatch(readFileSync(new URL(`../js/ui/${file}.js`, import.meta.url), 'utf8'), /s\('(mask|filter)'|mask:|filter:/, file);
+  for (const file of ['alive', 'animals', 'board', 'light', 'sprites', 'train-view', 'yard']) assert.doesNotMatch(readFileSync(new URL(`../js/ui/${file}.js`, import.meta.url), 'utf8'), /s\('(mask|filter)'|mask:|filter:/, file);
+});
+test('las locomotoras del tablero se pintan como imágenes y no pieza por pieza', () => {
+  const view = readFileSync(new URL('../js/ui/train-view.js', import.meta.url), 'utf8');
+  assert.match(view, /drawing = quick\(color\)/);
+  assert.match(readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), /bakeTrains\(\)/);
 });
 test('la espuma se recorta sola donde empieza el agua vecina', () => {
   const [b] = blobs(createRng(5), [[4, 4]], 10, 7), count = (free) => (b.shore(0.86, free).match(/[ML]/g) ?? []).length;

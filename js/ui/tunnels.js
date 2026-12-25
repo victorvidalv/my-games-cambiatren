@@ -8,6 +8,7 @@ import { s } from './dom.js';
 const p = (d, fill, more) => s('path', { d, fill, ...more });
 /** Dónde está la boca, en casillas desde el centro de la casilla hacia donde abre. */
 export const MOUTH = 0.34;
+const HOLE = '#0a1118'; // igual en las dos capas, para que no se note la unión
 const TURN = { E: 0, S: 90, W: 180, N: 270 };
 /** Arcos. dash: largo y separación de las juntas. */
 const ARCH = {
@@ -65,21 +66,28 @@ function build(shape, open, { rock, dark, cap }, { ring, joint, deep, rim, dash 
   /** Media elipse de la boca: `side` 0 es la mitad de adelante y 1 la de atrás. */
   const arc = (at, rx, ry, side, stroke, w, more) => p(`M${at} ${-ry}A${rx} ${ry} 0 0 ${side} ${at} ${ry}`, 'none', { stroke, 'stroke-width': w, ...more });
   const vein = `color-mix(in srgb, ${rock} 72%, #fff)`;
-  const back = s('g', {}, s('g.tunnel-front', {}, s('g', turn,
+  // Sombra del cerro sobre el suelo: tres siluetas corridas que se van deshaciendo.
+  const ground = s('g', shape.mirror ? { transform: 'scale(-1 1)' } : {}, [0.05, 0.1, 0.16].map((k) => p(shape.hill, '#0d2133', { opacity: 0.09, stroke: '#0d2133', 'stroke-width': 0.13 + k * 0.3, 'stroke-linejoin': 'round', transform: `translate(${shape.mirror ? -k * 0.6 : k * 0.6} ${k})` })));
+  const back = s('g', {}, s('g.tunnel-front', {}, ground, s('g', turn,
     arc(x, 0.38, 0.68, 1, '#fff', 0.3), arc(x, 0.38, 0.68, 1, ring, 0.18), arc(x, 0.38, 0.68, 1, joint, 0.18, { 'stroke-dasharray': dash, 'stroke-dashoffset': -0.09 }),
-    s('ellipse', { cx: x, cy: 0, rx: 0.31, ry: 0.6, fill: '#0b1219' }), s('ellipse', { cx: x - 0.07, cy: 0, rx: 0.2, ry: 0.46, fill: '#000' }), arc(x, 0.31, 0.6, 1, rim, 0.03))));
+    arc(x, 0.45, 0.75, 1, deep, 0.035), s('ellipse', { cx: x, cy: 0, rx: 0.31, ry: 0.6, fill: HOLE }), arc(x, 0.27, 0.55, 1, '#2a3845', 0.05), arc(x, 0.31, 0.6, 1, rim, 0.03))));
   const [lx, ly] = { E: [x - 0.12, -0.84], W: [0.12 - x, -0.84], S: [0, -0.2], N: [0, 0.2] }[open];
-  const lamp = s('circle.tunnel-lamp', { cx: lx, cy: ly, r: 0.075, fill: '#ffe08a', stroke: '#fff', 'stroke-width': 0.03 });
+  const lamp = s('circle.tunnel-lamp', { cx: lx, cy: ly, r: 0.075, fill: 'url(#foco)', stroke: '#fff', 'stroke-width': 0.026 }), glow = s('circle', { cx: lx, cy: ly, r: 0.3, fill: 'url(#halo-foco)' });
   const round = { 'stroke-width': 0.03, 'stroke-linejoin': 'round' };
   const front = s('g.tunnel-front', {},
     s('g', shape.mirror ? { transform: 'scale(-1 1)' } : {},
       p(shape.hill, '#fff', { stroke: '#fff', 'stroke-width': 0.13, 'stroke-linejoin': 'round' }), p(shape.hill, rock, { stroke: rock, ...round }),
-      p(shape.shade, dark), p(shape.cap, cap, { stroke: cap, ...round }), p(shape.lines, 'none', { stroke: vein, 'stroke-width': 0.045, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })),
+      p(shape.shade, dark),
+      p(shape.lines, 'none', { stroke: dark, 'stroke-width': 0.05, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(.012 .03)' }), p(shape.lines, 'none', { stroke: vein, 'stroke-width': 0.035, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+      // La cumbre es otra hoja de papel: deja su sombra en la roca.
+      p(shape.cap, dark, { transform: 'translate(.015 .06)', opacity: 0.75 }), p(shape.cap, cap, { stroke: cap, ...round }), p(shape.hill, 'url(#luz)')),
     s('g', turn,
       // Arco con grosor: el borde oscuro de atrás le da profundidad.
-      arc(x - 0.12, 0.38, 0.68, 0, deep, 0.2), arc(x, 0.38, 0.68, 0, ring, 0.18), arc(x, 0.38, 0.68, 0, joint, 0.18, { 'stroke-dasharray': dash, 'stroke-dashoffset': -0.09 }),
-      p(`M${x + 0.01}-.6A.31.6 0 0 0 ${x + 0.01} .6z`, '#0b1219'), arc(x, 0.31, 0.6, 0, rim, 0.03)),
-    lamp);
+      arc(x - 0.16, 0.4, 0.71, 0, '#0d2133', 0.2, { opacity: 0.2 }), arc(x - 0.12, 0.38, 0.68, 0, deep, 0.2), arc(x, 0.38, 0.68, 0, ring, 0.18), arc(x, 0.38, 0.68, 0, joint, 0.18, { 'stroke-dasharray': dash, 'stroke-dashoffset': -0.09 }),
+      arc(x, 0.45, 0.75, 0, rim, 0.022, { opacity: 0.8 }), p(`M${x + 0.01}-.6A.31.6 0 0 0 ${x + 0.01} .6z`, HOLE),
+      p(`M${x}-.6A.31.6 0 0 1 ${x} .6z`, 'url(#boca-oscura)'), // el tren sale de la oscuridad de a poco
+      arc(x, 0.31, 0.6, 0, rim, 0.03)),
+    glow, lamp);
   return { back, front, lamp };
 }
 export const startTunnel = ({ tunnel }, open) => build(BIG[tunnel.shape][open], open, tunnel, ARCH[tunnel.arch]);
