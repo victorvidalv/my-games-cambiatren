@@ -47,12 +47,25 @@ export const TRAIN = {
 
 const AMBIENT = [['whistle', 0.16], ['toot', 0.16], ['chuffing', 0.36], ['chuffing', 0.36], ['steam', 0.11], ['bell', 0.08]];
 /** Ambiente al azar mientras se juega: cada tanto un sonido suave, nunca el mismo dos veces seguidas. `play(nombre, opciones)` lo toca. */
-export function createAmbience(play, random = Math.random) {
+export function createAmbience(play, random = Math.random, animals = []) {
+  const herd = [...animals];
+  if (animals.includes('cow') || animals.includes('sheep')) herd.push('bell');
+  let animal = 0, turn = 0;
   let next = 7 + random() * 7, last = '';
   return (time) => {
     if (time < next) return;
+    // En la granja se alternan los animales y el tren sin superponer llamadas.
+    if (herd.length && turn++ % 2 === 0) {
+      if (play('animal', { kind: herd[animal % herd.length] }) === false) {
+        turn--; next = time + 2;
+        return;
+      }
+      animal++;
+      next = time + 8 + random() * 5;
+      return;
+    }
     const options = AMBIENT.filter(([name]) => name !== last), [name, gain] = options[Math.floor(random() * options.length)];
-    last = name; next = time + 11 + random() * 13;
+    last = name; next = time + (herd.length ? 8 + random() * 5 : 11 + random() * 13);
     play(name, { gain, pitch: 0.9 + random() * 0.16 });
   };
 }

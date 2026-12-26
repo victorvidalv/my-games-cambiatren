@@ -16,7 +16,7 @@ npm run calibrar     # elige el programa de salida de cada nivel, para que cada 
 
 - `js/engine`: reglas, mapas y niveles. No sabe nada de la pantalla.
 - `js/ui`: tablero, trenes, paisajes, inicio y pantallas entre niveles.
-- `js/audio`: música, efectos y sonidos de locomotora (`train.js`), generados al momento (no hay archivos de sonido).
+- `js/audio`: música, efectos y sonidos de locomotora. Las muestras de `samples` se mezclan con los efectos sintetizados según el paisaje y el clima. Se guardan para jugar sin conexión.
 - `js/app`: une todo, guarda los récords.
 - `tests`: pruebas, y un jugador automático (`robot.js`).
 

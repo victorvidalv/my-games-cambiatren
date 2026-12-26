@@ -1,8 +1,10 @@
-/** Salida de audio y timbres. Todo se genera al momento: no hay archivos que descargar. */
+/** Salida de audio y timbres sintetizados. */
 export function createMixer(ctx) {
   const out = ctx.createDynamicsCompressor();
   out.threshold.value = -14; out.ratio.value = 5;
-  out.connect(ctx.destination);
+  const master = ctx.createGain();
+  master.gain.value = 0.8; // Margen para transitorios cuando coinciden varios avisos.
+  out.connect(master).connect(ctx.destination);
   const room = ctx.createConvolver();
   const length = Math.floor(ctx.sampleRate * 1.3), impulse = ctx.createBuffer(2, length, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) {

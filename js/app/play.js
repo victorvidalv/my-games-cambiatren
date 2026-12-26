@@ -9,7 +9,8 @@ import { h } from '../ui/dom.js';
 import { landscape } from '../ui/landscapes.js';
 import { air } from '../ui/scenery.js';
 import { weather } from '../ui/weather.js';
-import { fx, music, hush, drive } from '../audio/index.js';
+import { soundscape } from '../audio/scenery.js';
+import { landscapeAudio, fx, music, hush, drive } from '../audio/index.js';
 import { milestone } from '../engine/streak.js';
 import { PASSING } from '../engine/levels.js';
 import { createAmbience } from '../audio/train.js';
@@ -19,13 +20,14 @@ const isTall = () => innerHeight > innerWidth;
 /** `face`: la versión y el clima que tocan (ver versions.js y landscapes.js). */
 export function playLevel(root, { level, face = {}, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
   const game = createGame({ level, version: face.version, mode, lives, streak, best: bestStreak });
-  const ambience = createAmbience(fx);
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
   const land = landscape(level, face);
   const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
+  const scene = soundscape(land);
+  const ambience = createAmbience(fx, Math.random, scene.animals);
   music(level); hush(false); drive(false);
   root.replaceChildren(view);
 
@@ -73,6 +75,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     board.close(id); fx('close', { level });
   }
   function finish(result) {
+    landscapeAudio(null);
     drive(false); hush(false); view.classList.remove('breath');
     if (result.passed) { board.finale(); fx('finale', { level }); hud.say(`Nivel ${level + 1}`, game.misses ? '¡Superado!' : '¡Perfecto!', true); }
     setTimeout(() => { if (!stopped) { stop(); onEnd(result); } }, result.passed ? 1900 : 1500);
@@ -89,6 +92,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     if (!paused) {
+      if (!game.done) landscapeAudio(scene);
       const before = game.streak;
       for (const e of step(game, dt)) {
         if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: e.streak, level }); if (e.ok) cheer(e); else { lost(); if (before >= 5) fx('broken', { level }); } }
@@ -107,6 +111,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   function pause() {
     if (paused || stopped || game.done) return;
     paused = true;
+    landscapeAudio(null);
     music(level, true);
     pauseDialog(root, {
       level,
@@ -117,6 +122,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   const onKey = (e) => { if ((e.key === 'Escape' || e.key === 'p') && !paused) { e.preventDefault(); pause(); } };
   const onHide = () => { if (document.hidden) pause(); };
   function stop() {
+    landscapeAudio(null);
     stopped = true; hush(false); drive(false);
     removeEventListener('resize', mount); removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onHide);
   }

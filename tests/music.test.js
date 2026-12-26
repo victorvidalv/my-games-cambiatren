@@ -55,3 +55,19 @@ test('el ambiente de locomotora suena a veces, suave y sin repetir seguido', asy
   assert.ok(heard.length >= 24 && heard.length <= 56, `${heard.length} en diez minutos`);
   heard.forEach((s, i) => { assert.ok(s.name in TRAIN && s.gain <= 0.36); if (i) assert.ok(s.name !== heard[i - 1].name && s.at - heard[i - 1].at > 10); });
 });
+
+test('el ambiente sigue la fauna y el clima del paisaje', async () => {
+  const { soundscape } = await import('../js/audio/scenery.js');
+  const { landscape } = await import('../js/ui/landscapes.js');
+  const { createAmbience } = await import('../js/audio/train.js');
+  assert.deepEqual(soundscape(landscape(0)), { bed: 'sea', animals: [] });
+  assert.equal(soundscape(landscape(1)).bed, 'meadow');
+  const scene = soundscape(landscape(2));
+  assert.deepEqual(scene, { bed: 'rain', animals: ['sheep'] });
+  const calls = [];
+  const tick = createAmbience((name, { kind }) => {
+    if (name === 'animal') calls.push(kind);
+  }, () => 0, scene.animals);
+  for (let t = 0; t < 60; t++) tick(t);
+  assert.deepEqual(calls, ['sheep', 'bell', 'sheep', 'bell']);
+});
