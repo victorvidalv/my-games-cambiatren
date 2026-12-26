@@ -15,12 +15,14 @@ import { milestone } from '../engine/streak.js';
 import { PASSING } from '../engine/levels.js';
 import { createAmbience } from '../audio/train.js';
 
+/** Segundos para mirar el tablero antes de que corra el reloj: dónde están las estaciones y cómo quedaron los desvíos. */
+const LOOK = 5;
 const isTall = () => innerHeight > innerWidth;
 
 /** `face`: la versión y el clima que tocan (ver versions.js y landscapes.js). */
 export function playLevel(root, { level, face = {}, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
   const game = createGame({ level, version: face.version, mode, lives, streak, best: bestStreak });
-  let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9; // `used`: ya probó el semáforo
+  let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9, look = LOOK; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
@@ -48,6 +50,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     stage.replaceChildren(board.el);
     if (!touched) board.hint(0, true);
     board.hintSignal(!used);
+    board.count(Math.ceil(look));
     board.draw();
   }
   function onSwitch(id) {
@@ -60,6 +63,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   }
   function onSignal() {
     if (paused || game.done) return;
+    if (look > 0) { board.signal(false); fx('refuse'); return; } // en la cuenta regresiva no se gasta
     const done = tapSignal(game);
     // Un segundo toque muy seguido no hace nada, ni suena a error: casi siempre es un toque doble.
     if (!done && game.signal.hold > 0) return;
@@ -102,7 +106,12 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (stopped) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    if (!paused) {
+    if (!paused && look > 0) {
+      // Cuenta regresiva: el paisaje se mueve y los desvíos se pueden ir acomodando, pero el reloj de la partida no parte.
+      look -= dt;
+      landscapeAudio(scene, game, tall);
+      board.count(Math.ceil(Math.max(0, look)));
+    } else if (!paused) {
       if (!game.done) landscapeAudio(scene, game, tall);
       const before = game.streak;
       for (const e of step(game, dt)) {
