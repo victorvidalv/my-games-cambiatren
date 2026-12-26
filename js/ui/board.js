@@ -145,6 +145,18 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     ring.animate([{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ring.remove());
   }
 
+  /** Cuenta regresiva: el número va sobre el cerro del túnel de salida, donde no tapa vías, desvíos ni estaciones. */
+  let counter = null;
+  function count(n) {
+    if ((counter?.textContent ?? '0') === String(n)) return;
+    counter?.remove(); counter = null;
+    if (!n) return;
+    const c = tall ? { x: from.x, y: from.y - 0.62 } : { x: from.x - 0.68, y: from.y };
+    counter = s('text.count', { x: c.x, y: c.y + 0.34 }, String(n));
+    layer.effects.append(counter);
+    if (!calm()) counter.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  }
+
   const trains = new Map(), leaving = new Set();
   function makeTrain(train) {
     // Al girar el aparato puede haber un tren a medio pintar: se retoma con los dos dibujos.
@@ -220,7 +232,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   const stage = h('div.layers', {}, h('div.ground-layer', {}, back('ground', ground)), back('life-layer', life), sky, below, svg, above, sparks);
   stage.addEventListener('pointerdown', onTouch);
   return {
-    el: stage,
+    el: stage, count,
     turnSwitch: (id) => switches[id].turn(),
     /** Respuesta del semáforo al dedo: 'stop', 'go' o false si ya se gastó. */
     signal(done) { if (done) { ripple(signal.at); signal.press(); } else signal.refuse(); },
