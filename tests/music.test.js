@@ -60,10 +60,11 @@ test('el ambiente sigue la fauna y el clima del paisaje', async () => {
   const { soundscape } = await import('../js/audio/scenery.js');
   const { landscape } = await import('../js/ui/landscapes.js');
   const { createAmbience } = await import('../js/audio/train.js');
-  assert.deepEqual(soundscape(landscape(0), 0), { bed: 'sea', detail: 'gull', animals: [] });
+  const plain = ({ bed, detail, animals }) => ({ bed, detail, animals });
+  assert.deepEqual(plain(soundscape(landscape(0, { sky: 1 }), 0)), { bed: 'sea', detail: 'gull', animals: [] });
   assert.equal(soundscape(landscape(1), 1).bed, 'field');
   const scene = soundscape(landscape(2), 2);
-  assert.deepEqual(scene, { bed: 'vine', detail: 'rain', animals: ['sheep'] });
+  assert.deepEqual(plain(scene), { bed: 'vine', detail: 'rain', animals: ['sheep'] });
   const calls = [];
   const tick = createAmbience((name, { kind }) => {
     if (name === 'animal') calls.push(kind);
@@ -74,12 +75,13 @@ test('el ambiente sigue la fauna y el clima del paisaje', async () => {
 
 test('cada nivel tiene su ambiente y todos los climas se guardan sin conexión', async () => {
   const { soundscape } = await import('../js/audio/scenery.js');
-  const { LANDSCAPES, landscape, skiesOf } = await import('../js/ui/landscapes.js');
+  const { LANDSCAPES, landscape, SKIES } = await import('../js/ui/landscapes.js');
   const { readFileSync } = await import('node:fs');
   const sw = readFileSync('sw.js', 'utf8'), beds = new Set();
   LANDSCAPES.forEach((land, level) => {
-    for (let sky = 0; sky < skiesOf(level); sky++) {
-      const { bed, detail } = soundscape(landscape(level, { sky }), level);
+    for (let sky = 0; sky < SKIES; sky++) {
+      const land = landscape(level, { sky }), scene = soundscape(land, level), { bed, detail } = scene;
+      for (const kind of land.skies) { scene.change(kind); assert.ok(scene.others.includes(scene.detail), `${land.name}: ${kind}`); }
       beds.add(bed);
       assert.notEqual(bed, detail);
       for (const name of [bed, detail].filter(Boolean)) assert.ok(sw.includes(`js/audio/samples/${name}.mp3`), name);

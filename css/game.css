@@ -25,7 +25,7 @@
 @keyframes hurt { 0% { opacity: 0; } 15% { opacity: .9; } 100% { opacity: 0; } }
 .stage { min-height: 0; min-width: 0; grid-area: 2 / 1; } .hud { grid-area: 1 / 1; }
 .layers { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
-.layers > * { grid-area: 1 / 1; min-height: 0; min-width: 0; } .life-layer { z-index: 1; pointer-events: none; } .layers > .air, .layers > .weather { z-index: 2; grid-area: auto; } .track-layer, .rails-layer, .front-layer, .spark-layer { z-index: 3; } .ground-layer, .track-layer, .rails-layer, .front-layer, .spark-layer { will-change: transform; } .ground-layer, .rails-layer, .spark-layer { pointer-events: none; } .ground-layer { position: relative; }
+.layers > * { grid-area: 1 / 1; min-height: 0; min-width: 0; } .life-layer { z-index: 1; pointer-events: none; } .layers > .air, .layers > .sky > .weather { z-index: 2; grid-area: auto; } .track-layer, .rails-layer, .front-layer, .spark-layer { z-index: 3; } .ground-layer, .track-layer, .rails-layer, .front-layer, .spark-layer { will-change: transform; } .ground-layer, .rails-layer, .spark-layer { pointer-events: none; } .ground-layer { position: relative; }
 /* Grano del papel: un azulejo chico pintado sobre el suelo, que tampoco cambia. */
 .ground-layer::after { content: ""; position: absolute; inset: -90px 0 0; opacity: .36; background-size: 220px 220px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .14 0 0 0 0 .2 0 0 0 1.5 -.72'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.32'/%3E%3C/svg%3E"); }
 .board { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
@@ -64,7 +64,7 @@
 }
 @media (orientation: portrait) { .tip { top: auto; bottom: 16px; } .game { --tx: 50%; --ty: 18%; } }
 @media (max-width: 480px) {
-  .heart { width: 24px; height: 24px; } .hearts { gap: 2px; } .hud-best, .hud-run { display: none !important; }
-  .hud { gap: 12px; padding-right: 20px; justify-content: space-between; } .hud-title { flex: 0 1 auto; } .hud-title b { font-size: 17px; } .hud b { font-size: 17px; }
-  .hud-trains { min-width: 72px; }
+  .heart { width: 24px; height: 24px; } .hearts { gap: 2px; } .hud .heart { width: 21px; height: 21px; } .hud .hearts { gap: 1px; } .hud-best, .hud-run { display: none !important; }
+  .hud { gap: 12px; padding-right: 20px; justify-content: space-between; } .hud-title { flex: 0 1 auto; min-width: 0; } .hud b { font-size: 17px; } .hud .hud-title b { font-size: 16px; }
+  .hud-trains { min-width: 72px; flex: none; white-space: nowrap; }
 }

@@ -32,6 +32,7 @@ const defs = () => [
   // Humo: denso al centro y sin borde.
   round('humo', [[0, '#ffffff'], [0.55, '#ffffff', 0.92], [0.8, '#eef3f6', 0.6], [1, '#dfe8ee', 0]]),
   round('humo-negro', [[0, '#48525c'], [0.55, '#5a656f', 0.9], [0.8, '#76828c', 0.5], [1, '#76828c', 0]]),
+  round('humo-fantasma', [[0, '#e9dcff'], [0.55, '#b99be8', 0.92], [0.8, '#8a63cf', 0.55], [1, '#8a63cf', 0]]),
   round('humo-oro', [[0, '#fff3b8'], [0.55, '#ffdc5c', 0.95], [0.8, '#f5bd2a', 0.6], [1, '#f5bd2a', 0]]),
   // Las pantallas con cielo: cerros que se aclaran hacia abajo y nubes con panza.
   down('loma', [[0, '#fff', 0.2], [0.5, '#fff', 0], [1, DARK, 0.06]]), down('loma-noche', [[0, '#fff', 0.09], [0.6, '#fff', 0]]), down('nube', [[0, '#fff'], [0.5, '#fff'], [1, '#dbe9f3']]),

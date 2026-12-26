@@ -1,18 +1,20 @@
-// Ambientes por nivel. El clima se superpone a menor volumen.
+// Ambientes por nivel. El clima se superpone a menor volumen y cambia durante la partida, igual que en la pantalla.
 const PLACES = ['sea', 'field', 'vine', 'village', 'forest', 'lake', 'sand', 'autumn',
   'canyon', 'snow', 'ice', 'lava', 'night', 'aurora', 'sky'];
 const WEATHER = { storm: 'storm', rain: 'rain', sand: 'sand', snowfall: 'snow', blizzard: 'ice' };
 export function soundscape(land, level) {
   const animals = Object.keys(land.animals ?? {});
   const bed = PLACES[level];
-  const detail = WEATHER[land.weather] ?? (level === 0 ? 'gull' : null);
-  return { bed, animals, detail: detail === bed ? null : detail };
+  const calm = level === 0 ? 'gull' : null, of = (kind) => { const detail = WEATHER[kind] ?? calm; return detail === bed ? null : detail; };
+  const skies = land.skies ?? [land.weather];
+  // `others`: los que faltan, para tenerlos cargados antes de que toque.
+  return { bed, animals, detail: of(skies[0]), others: [...new Set(skies.map(of))], change(kind) { this.detail = of(kind); } };
 }
 
 export function createScenery(ctx, output, trains) {
   const buffers = new Map(), bus = ctx.createGain();
   bus.connect(output);
-  let current = null, background = null, detail = null, voice = null, nextEngine = 0;
+  let current = null, background = null, detail = null, sounding = null, voice = null, nextEngine = 0;
 
   async function load(name) {
     if (buffers.has(name)) return;
@@ -45,7 +47,7 @@ export function createScenery(ctx, output, trains) {
       track.volume.gain.setTargetAtTime(0, ctx.currentTime, 0.025);
       track.source.stop(ctx.currentTime + 0.15);
     }
-    current = background = detail = voice = null;
+    current = background = detail = sounding = voice = null;
     nextEngine = 0;
   }
 
@@ -53,12 +55,17 @@ export function createScenery(ctx, output, trains) {
     if (scene !== current) {
       stop();
       current = scene;
-      for (const name of ['engine', 'station', scene.bed, scene.detail, ...scene.animals, scene.animals.length && 'bell']) {
+      for (const name of ['engine', 'station', scene.bed, ...scene.others, ...scene.animals, scene.animals.length && 'bell']) {
         if (name) load(name);
       }
     }
     if (!background && buffers.get(scene.bed)) background = start(scene.bed, true, scene.detail ? .12 : .16);
-    if (!detail && buffers.get(scene.detail)) detail = start(scene.detail, true, .105);
+    if (detail && sounding !== scene.detail) { // cambió el clima: el sonido de antes se va despacio
+      detail.volume.gain.setTargetAtTime(0, ctx.currentTime, 1.1);
+      detail.source.stop(ctx.currentTime + 5);
+      detail = null;
+    }
+    if (!detail && buffers.get(scene.detail)) { detail = start(scene.detail, true, .105); sounding = scene.detail; }
   }
 
   function play(name) {
@@ -84,6 +91,10 @@ export function createScenery(ctx, output, trains) {
     play(kind);
     return true;
   }
+  /** Un animal en la vía llama ya, aunque otro sonido del paisaje esté a medias. */
+  function call(kind) {
+    if (current && buffers.get(kind)) start(kind, false).volume.gain.value = 1;
+  }
   let platform;
   function station(on) {
     if (platform) {
@@ -96,5 +107,5 @@ export function createScenery(ctx, output, trains) {
       track.source.onended = () => { if (platform === track) platform = null; };
     }
   }
-  return { tick, stop, play, animal, duck, station };
+  return { tick, stop, play, animal, call, duck, station };
 }

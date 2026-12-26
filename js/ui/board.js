@@ -4,22 +4,25 @@ import { geometry } from './board-geometry.js';
 import { DIRS, pointAt } from '../engine/track.js';
 import { scenery } from './scenery.js';
 import { PAINT } from './paint.js';
-import { station } from './buildings.js';
+import { stationFor } from './buildings.js';
 import { startTunnel, passTunnel, MOUTH } from './tunnels.js';
 import { PASSING } from '../engine/levels.js';
 import { tier } from '../engine/streak.js';
 import { trainView, LENGTH } from './train-view.js';
-import { paintShop, signalPost, barrier, link, SHED } from './yard.js';
-import { behindSignal, shopSign } from '../engine/game.js';
+import { paintShop, signalPost, barrier, link, coupling, SHED } from './yard.js';
+import { victim, ghost, whoIs, hop } from './rescue.js';
+import { behindSignal, shopSign, trainPoint } from '../engine/game.js';
 
 const PUFF_EVERY = 0.3, PASSING_PUFF = 0.17; // segundos entre bocanadas de humo; el tren negro echa más
 const center = (c) => ({ cx: c.x + 0.05, cy: c.y + 0.09 });
 const put = (el, p, turn) => el.setAttribute('transform', `translate(${p.x.toFixed(3)} ${p.y.toFixed(3)})${turn ? ` rotate(${p.angle.toFixed(1)})` : ''}`);
 
-export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint }) {
-  const { net } = game, shopDef = game.def.shop || null, signalDef = game.def.signal || null; // solo en los niveles que los tienen
+const nameOf = (color) => (color ? `Estación ${color}` : 'Estación cerrada');
+
+export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onSave, onPaint }) {
+  const { net } = game, signalDef = game.def.signal || null, coupled = game.def.link || []; // solo en los niveles que los tienen
   const geo = geometry(net, tall);
-  const layer = { smoke: s('g'), unpainted: s('g'), painted: s('g'), trains: s('g'), through: s('g'), effects: s('g') };
+  const layer = { smoke: s('g'), trains: s('g'), through: s('g'), ghosts: s('g'), victims: s('g'), effects: s('g') };
 
   const track = s('g', { 'aria-hidden': 'true' });
   const all = (fn) => net.edges.map(fn).join('');
@@ -36,7 +39,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     const needle = s('path.needle'), tip = s('path.needle-tip', { d: 'M.13 0-.09-.17V.17z' });
     const body = s('g.switch-body', {}, s('circle.switch-disc', { r: 0.6 }), s('circle.switch-rim', { r: 0.545 }), s('path.switch-glint', { d: 'M-.5-.33A.6.6 0 0 1-.08-.594' }),
       turns.map((t) => s('path.switch-ghost', { d: geo.needle(sw, t).d })), needle, tip);
-    const el = s('g.switch', { role: 'button', tabindex: 0, 'aria-label': `Desvío ${sw.id + 1}`,
+    const joined = coupled.includes(sw.id), el = s(`g.switch${joined ? '.coupled' : ''}`, { role: 'button', tabindex: 0, 'aria-label': `Desvío ${sw.id + 1}${joined ? `, unido al ${coupled.find((id) => id !== sw.id) + 1}` : ''}`,
       on: { keydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSwitch(sw.id); } } } }, body);
     put(el, geo.flip(sw));
     let now = turns[game.switches[sw.id]], raf = 0;
@@ -73,18 +76,18 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
       pass = { x: x - dx * MOUTH, y: y - dy * MOUTH, out: { x: -dx, y: -dy }, back: art.back, lamp: art.lamp, hide: `M${box[0]} ${box[1]}h${box[2]}v${box[3]}h${-box[2]}z` };
       return { el, body: art.front };
     }
-    const body = station(color);
-    const el = s('g.station', { role: 'img', 'aria-label': `Estación ${color}` }, body);
+    const body = stationFor(color);
+    const el = s('g.station', { role: 'img', 'aria-label': nameOf(color) }, body);
     put(el, geo.flip(st));
     return { el, body };
   });
 
-  const swapDef = game.def.swap || null, linked = swapDef && link(...swapDef.pair.map((id) => geo.flip(net.stations[id])), geo.flip(net.switches[swapDef.switch]));
+  const linked = game.def.pairs.map(({ pair, switch: id, kind }) => ({ pair, ...link(...pair.map((one) => geo.flip(net.stations[one])), geo.flip(net.switches[id]), kind === 'turn') }));
 
   // El taller va a caballo de la vía, y el semáforo al lado de la salida, donde ningún tren lo tapa.
   const spot = (d, aside = 0) => geo.flip({ x: net.tunnel.x + d, y: net.tunnel.y - aside });
-  const shop = shopDef && { ...paintShop(), at: geo.place(pointAt(net.edges[shopDef.edge], shopDef.at)) }, signal = signalDef && { ...signalPost(), at: spot(signalDef.at, 1.12) }, gateArm = signalDef && barrier();
-  if (shop) put(shop.el, shop.at);
+  const shops = game.def.shops.map((def) => ({ ...paintShop(), def, at: geo.place(pointAt(net.edges[def.edge], def.at)), unpainted: s('g'), painted: s('g') })), signal = signalDef && { ...signalPost(), at: spot(signalDef.at, 1.12) }, gateArm = signalDef && barrier();
+  for (const shop of shops) put(shop.el, shop.at);
   if (signal) {
     put(signal.el, signal.at);
     signal.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSignal(); } });
@@ -103,9 +106,13 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   layer.through.setAttribute('clip-path', 'url(#paso)');
 
   // Mientras cruza el taller, el tren se dibuja dos veces: hasta la mitad con el color viejo y desde ahí con el nuevo.
-  const half = (id, x) => s('clipPath', { id }, s('rect', { x, y: -1.3, width: 2.6, height: 2.6, transform: `translate(${shop.at.x} ${shop.at.y}) rotate(${shop.at.angle})` }));
-  const shopClips = shopDef ? [half('sin-pintar', -2.6), half('pintado', 0)] : [];
-  layer.unpainted.setAttribute('clip-path', 'url(#sin-pintar)'); layer.painted.setAttribute('clip-path', 'url(#pintado)');
+  const half = (id, x, { at }) => s('clipPath', { id }, s('rect', { x, y: -1.3, width: 2.6, height: 2.6, transform: `translate(${at.x} ${at.y}) rotate(${at.angle})` }));
+  const shopClips = shops.flatMap((shop, i) => [half(`sin-pintar-${i}`, -2.6, shop), half(`pintado-${i}`, 0, shop)]);
+  shops.forEach((shop, i) => { shop.unpainted.setAttribute('clip-path', `url(#sin-pintar-${i})`); shop.painted.setAttribute('clip-path', `url(#pintado-${i})`); });
+
+  // Desvíos unidos: la barra esquiva estaciones, talleres y los demás desvíos, y si puede no va por encima de otra vía.
+  const couple = coupled.length ? coupling(...coupled.map((id) => geo.flip(net.switches[id])), [...net.stations.map((o) => ({ ...geo.flip(o), k: 3 })), ...net.switches.filter((o) => !coupled.includes(o.id)).map((o) => ({ ...geo.flip(o), k: 4 })), ...shops.map((o) => ({ ...o.at, k: 4 })),
+    ...net.edges.flatMap((e) => Array.from({ length: Math.floor(e.length) }, (_, i) => ({ ...geo.flip(pointAt(e, i + 0.5)), k: 0.5 })))]) : null;
 
   // Margen alrededor de las vías; del lado del túnel va más, para que se vea el cerro entero.
   const pad = 0.98, left = tall ? pad : 1.42, top = tall ? 1.42 : pad;
@@ -116,10 +123,10 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   const { ground, life } = scenery(net, geo, land, game.level + 1 + game.version * 40);
   const back = (cls, kids) => s('svg', { viewBox, class: `board ${cls}`, 'aria-hidden': 'true' }, kids);
   const svg = s('svg.board.rails-layer', { viewBox, 'aria-hidden': 'true' },
-    clip, passClip, shopClips, gateArm || [], shopDef ? [layer.unpainted, layer.painted] : [], layer.trains, layer.through, layer.smoke);
+    clip, passClip, shopClips, gateArm || [], shops.map((o) => [o.unpainted, o.painted]), layer.trains, layer.through, layer.smoke, layer.ghosts);
   const still = (cls, ...kids) => s('svg', { viewBox, class: `board ${cls}` }, kids);
-  const below = still('track-layer', linked ? linked.plate : [], track, mouth.back, pass.back, switches.map((x) => x.el)),
-    above = still('front-layer', shop ? shop.el : [], mouth.front, stations.map((x) => x.el), linked ? linked.badge : []), sparks = still('spark-layer', signal ? signal.el : [], layer.effects); // el semáforo va aquí: su anillo cambia en cada cuadro y arriba obligaría a repintar estaciones y túneles
+  const below = still('track-layer', linked.map((o) => o.plate), track, mouth.back, pass.back, couple ? couple.el : [], switches.map((x) => x.el)),
+    above = still('front-layer', shops.map((x) => x.el), mouth.front, stations.map((x) => x.el), linked.map((o) => o.badge)), sparks = still('spark-layer', signal ? signal.el : [], layer.victims, layer.effects); // el semáforo va aquí: su anillo cambia en cada cuadro y arriba obligaría a repintar estaciones y túneles
 
   /** El toque busca el desvío más cercano: no hace falta apuntar al centro. */
   function onTouch(e) {
@@ -133,6 +140,11 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     if (signal) {
       const d = Math.hypot(signal.at.x - p.x, signal.at.y - p.y);
       if (d < 1.1 && (!best || d < best.d)) { e.preventDefault(); onSignal(); return; }
+    }
+    // Salvar a alguien pesa un poco más que un desvío a la misma distancia: solo está ahí un momento.
+    for (const [id, v] of victims) {
+      const d = Math.hypot(v.at.x - p.x, v.at.y - p.y) - 0.2;
+      if (d < 1.1 && (!best || d < best.d)) { e.preventDefault(); onSave(id); return; }
     }
     if (best) { e.preventDefault(); ripple(geo.flip(net.switches[best.id])); onSwitch(best.id); }
   }
@@ -157,14 +169,53 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     if (!calm()) counter.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 220, easing: 'ease-out' });
   }
 
-  const trains = new Map(), leaving = new Set();
+  const trains = new Map(), leaving = new Set(), victims = new Map();
   function makeTrain(train) {
     // Al girar el aparato puede haber un tren a medio pintar: se retoma con los dos dibujos.
     const view = trainView(game, geo, train), since = train.was ? train.run - train.mark : 9;
     layer.trains.prepend(view.el);
     trains.set(train.id, { ...view, puffAt: 0, color: train.color });
-    if (since < LENGTH) { const v = trains.get(train.id); v.old = trainView(game, geo, train, train.was); v.splashed = since > SHED - 0.08; layer.unpainted.prepend(v.old.el); layer.painted.prepend(v.el); }
+    if (since < LENGTH) { const v = trains.get(train.id); v.old = trainView(game, geo, train, train.was); v.splashed = since > SHED - 0.08; shops[train.shop].unpainted.prepend(v.old.el); shops[train.shop].painted.prepend(v.el); }
     return trains.get(train.id);
+  }
+  /** Quien está en la vía aparece de un salto. Al irse el tren por otro camino, se baja solo. */
+  const spotOf = (rescue) => geo.place(pointAt(net.edges[rescue.edge], rescue.at));
+  function rescues() {
+    for (const t of game.trains) {
+      if (!t.rescue?.here) continue;
+      let v = victims.get(t.id);
+      if (!v) {
+        const at = spotOf(t.rescue);
+        v = { ...victim(whoIs(land, t.id)), at };
+        const holder = s('g', { transform: `translate(${at.x.toFixed(3)} ${at.y.toFixed(3)})` }, v.el);
+        v.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSave(t.id); } });
+        layer.victims.append(holder); victims.set(t.id, v);
+        if (!calm()) { v.body.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.65 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, easing: 'ease-out' }); wave(at, '#e0701a', 2.2); }
+      }
+      v.left((t.rescue.run - t.run) / game.def.rescue.lead);
+    }
+  }
+  /** Ya no hay nadie: se lo salvó o el tren se fue por otro lado (`safe`), o el tren lo alcanzó. */
+  function leave(id, safe) {
+    const v = victims.get(id);
+    if (!v) return null;
+    victims.delete(id);
+    if (safe) hop(v.el, Math.abs(Math.cos((v.at.angle * Math.PI) / 180)) > 0.5 ? { x: 0, y: 1 } : { x: 1, y: 0 }); else v.el.parentNode.remove();
+    return v.at;
+  }
+  /** El fantasma va sobre la locomotora, siempre derecho, y se mece. */
+  function haunt(v, train, head) {
+    if (!v.ghost) { v.ghost = ghost(); layer.ghosts.append(v.ghost); if (!calm()) v.ghost.firstChild.animate([{ transform: 'translateY(.5px) scale(.2)', opacity: 0 }, { transform: 'scale(1.35)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' }); }
+    const p = geo.place(trainPoint(game, train, 0.75)), sway = calm() ? 0 : Math.sin(train.run * 2.6) * 0.06;
+    v.ghost.setAttribute('transform', `translate(${(p.x + sway).toFixed(3)} ${(p.y - 0.62 + sway * 0.6).toFixed(3)})`);
+    v.ghost.style.opacity = head.inside ? 0 : 1;
+  }
+  /** Llegó: el fantasma se lleva una vida y se deshace hacia arriba. */
+  function vanish(el, c) {
+    el.setAttribute('transform', `translate(${c.x} ${c.y - 0.5})`); el.style.opacity = 1;
+    layer.effects.append(el);
+    el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }).finished.then(() => el.remove());
+    if (!calm()) el.firstChild.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.7) translateY(-.25px)', offset: 0.4 }, { transform: 'scale(1.9) translateY(-.9px)' }], { duration: 900, easing: 'ease-out' });
   }
   /** Humo: nace chico en la chimenea, sale hacia donde ella apunta y se deshace subiendo. */
   function puff(p, kind) {
@@ -177,7 +228,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
       { opacity: 0, transform: `${at(0.85)} scale(2.2)` }], { duration: 950, easing: 'ease-out', fill: 'forwards' }).finished.then(() => c.remove());
   }
   /** Sale del taller: gotas del color nuevo hacia los lados y el galpón que se sacude. */
-  function splash(color) {
+  function splash(shop, color) {
     const along = (shop.at.angle * Math.PI) / 180, flat = Math.abs(Math.cos(along)) > 0.5;
     if (calm()) return;
     for (let i = 0; i < 9; i++) {
@@ -226,14 +277,14 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
   }
 
   // Aparecen saltando al empezar; al girar el aparato en plena partida ya están ahí.
-  if (!calm() && !game.time) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body), ...(shop ? [shop.body] : []), ...(linked ? [linked.badge.firstChild] : []), ...(signal ? [signal.body] : [])].forEach((el, i) =>
+  if (!calm() && !game.time) [pass.back.firstChild, ...switches.map((x) => x.el.firstChild), ...stations.map((x) => x.body), ...shops.map((o) => o.body), ...linked.map((o) => o.badge.firstChild), ...(signal ? [signal.body] : [])].forEach((el, i) =>
     el.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 380, delay: 60 + i * 35, easing: 'ease-out', fill: 'backwards' }));
 
   const stage = h('div.layers', {}, h('div.ground-layer', {}, back('ground', ground)), back('life-layer', life), sky, below, svg, above, sparks);
   stage.addEventListener('pointerdown', onTouch);
   return {
     el: stage, count,
-    turnSwitch: (id) => switches[id].turn(),
+    turnSwitch(id) { for (const one of coupled.includes(id) ? coupled : [id]) switches[one].turn(); if (coupled.includes(id)) couple.pull(); },
     /** Respuesta del semáforo al dedo: 'stop', 'go' o false si ya se gastó. */
     signal(done) { if (done) { ripple(signal.at); signal.press(); } else signal.refuse(); },
     /** Un desvío cambiado a último momento. */
@@ -253,29 +304,37 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
       if (calm()) return;
       stations.forEach((st, i) => setTimeout(() => {
         const c = geo.flip(net.stations[i]), color = game.stationColors[i];
+        if (!color) return;
         st.body.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-.22px) scale(1.1)', offset: 0.4 }, { transform: 'translateY(0) scale(.97)', offset: 0.75 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' });
         if (color === PASSING) gust(); else burst(c, color, 3);
       }, 260 + i * 110));
     },
-    /** Se cambian los colores: una bola de cada color cruza a la otra estación, y las dos se dan vuelta al recibirla. */
-    swap() {
-      linked.spin();
-      const [a, b] = swapDef.pair, ends = [[a, b], [b, a]];
+    /** Se cambian los colores: una bola de cada color cruza a la otra estación, y las dos se dan vuelta al recibirla. De las que se turnan, solo cruza una. */
+    swap(pair) {
+      linked.find((o) => o.pair.includes(pair[0])).spin();
+      const [a, b] = pair, ends = [[a, b], [b, a]];
       for (const [id, other] of ends) {
         const st = stations[id], color = game.stationColors[id], c = geo.flip(net.stations[other]), to = geo.flip(net.stations[id]);
         const turn = () => {
-          const body = station(color);
+          const body = stationFor(color);
           st.el.replaceChildren(body); st.body = body;
-          st.el.setAttribute('aria-label', `Estación ${color}`);
+          st.el.setAttribute('aria-label', nameOf(color));
           if (!calm()) body.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.12)', offset: 0.7 }, { transform: 'scaleX(1)' }], { duration: 230, easing: 'ease-out' });
         };
         if (calm()) { turn(); continue; }
         const side = id === a ? 0.35 : -0.35, dx = to.x - c.x, dy = to.y - c.y;
-        const ball = s('circle.link-ball', { cx: c.x, cy: c.y, r: 0.24, fill: PAINT[color].fill });
-        layer.effects.append(ball);
-        ball.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translate(${dx / 2 + (dy ? side : 0)}px, ${dy / 2 + (dx ? side : 0)}px) scale(1.2)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px, ${dy}px) scale(.8)`, opacity: 1 }], { duration: 260, delay: 90, easing: 'ease-in-out', fill: 'backwards' }).finished.then(() => ball.remove());
+        const ball = s('circle.link-ball', { cx: c.x, cy: c.y, r: 0.24, fill: PAINT[color]?.fill });
+        if (color) layer.effects.append(ball);
+        if (color) ball.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: `translate(${dx / 2 + (dy ? side : 0)}px, ${dy / 2 + (dx ? side : 0)}px) scale(1.2)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px, ${dy}px) scale(.8)`, opacity: 1 }], { duration: 260, delay: 90, easing: 'ease-in-out', fill: 'backwards' }).finished.then(() => ball.remove());
         st.body.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 150, delay: 200, easing: 'ease-in', fill: 'forwards' }).finished.then(turn);
       }
+    },
+    /** Lo que pasó con quien estaba en la vía: 'saved', 'leave' (el tren tomó otro camino) o 'ghost'. */
+    rescued(id, how) {
+      const at = leave(id, how !== 'ghost');
+      if (!at) return;
+      if (how === 'saved') { wave(at, '#1f9d57', 2.1); pop({ x: at.x, y: at.y - 0.6 }, '¡Salvado!', 'close', 0.8); }
+      if (how === 'ghost') wave(at, '#7a4fc4', 2.4);
     },
     hintSignal: (on) => signal?.el.classList.toggle('hint', on),
     hint: (id, on) => switches[id].el.classList.toggle('hint', on),
@@ -286,8 +345,9 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
         v.draw();
         if (v.train.d > v.end) { v.el.remove(); leaving.delete(v); }
       }
-      shop?.show(shopSign(game));
-      linked?.soon(game.trains.some((t) => { const { to } = net.edges[t.route.at(-1)]; return to.type === 'station' && swapDef.pair.includes(to.id); }));
+      for (const shop of shops) shop.show(shopSign(game, shop.def));
+      for (const o of linked) o.soon(game.trains.some((t) => { const { to } = net.edges[t.route.at(-1)]; return to.type === 'station' && o.pair.includes(to.id); }));
+      rescues();
       if (signal) {
         const { hold, count } = game.signal, { refill } = signalDef;
         signal.show(hold > 0 ? 'stop' : count < refill ? 'wait' : 'ready', hold > 0 ? hold / signalDef.hold : count / refill, refill - count);
@@ -295,32 +355,35 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
       }
       for (const train of game.trains) {
         const v = trains.get(train.id) ?? makeTrain(train);
-        if (train.paint && train.route.at(-1) === shopDef.edge && train.d >= shopDef.at - SHED && !v.entered) {
-          v.entered = true;
-          onPaint('paintGate', train);
+        const next = train.paints[0], door = next && shops.findIndex((o) => o.def.edge === next.edge);
+        if (next && train.route.at(-1) === next.edge && train.d >= next.at - SHED && v.entered !== door) {
+          v.entered = door;
+          onPaint('paintGate', train, door);
         }
         if (v.color !== train.color) { // recién pintado: el dibujo que había queda detrás y uno nuevo asoma por delante
           v.old = { el: v.el, draw: v.draw };
           Object.assign(v, trainView(game, geo, train), { color: train.color });
-          layer.unpainted.prepend(v.old.el); layer.painted.prepend(v.el);
+          v.splashed = false; shops[train.shop].unpainted.prepend(v.old.el); shops[train.shop].painted.prepend(v.el);
         }
         const head = v.draw(), dark = train.color === PASSING;
         if (v.old) {
           v.old.draw();
           // La pintura salta justo cuando asoma la punta.
-          if (!v.splashed && train.run - train.mark > SHED - 0.08) { v.splashed = true; splash(train.color); onPaint('paint', train); }
+          if (!v.splashed && train.run - train.mark > SHED - 0.08) { v.splashed = true; splash(shops[train.shop], train.color); onPaint('paint', train, train.shop); }
           if (train.run - train.mark > LENGTH) { v.old.el.remove(); v.old = null; layer.trains.prepend(v.el); }
         }
-        const still = game.signal?.hold > 0 && behindSignal(game, train), hidden = shop && Math.abs(head.x - shop.at.x) < SHED && Math.abs(head.y - shop.at.y) < SHED;
+        const still = game.signal?.hold > 0 && behindSignal(game, train), hidden = shops.some(({ at }) => Math.abs(head.x - at.x) < SHED && Math.abs(head.y - at.y) < SHED);
         if (head.through && v.el.parentNode !== layer.through) layer.through.append(v.el);
         else if (!head.through && v.el.parentNode === layer.through) layer.trains.prepend(v.el); // lo desviaron antes de llegar
-        if (!head.inside && !hidden && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + (still ? 0.6 : dark || train.last ? PASSING_PUFF : PUFF_EVERY); puff(head, train.last ? 'gold' : dark ? 'dark' : ''); }
+        if (!head.inside && !hidden && game.time >= v.puffAt && !calm()) { v.puffAt = game.time + (still ? 0.6 : dark || train.last ? PASSING_PUFF : PUFF_EVERY); puff(head, train.ghost ? 'spooky' : train.last ? 'gold' : dark ? 'dark' : ''); }
+        if (train.ghost) haunt(v, train, head);
       }
     },
     arrive({ train, station: at, ok, streak }) {
       const v = trains.get(train.id);
       trains.delete(train.id);
       if (v?.old) { v.old.el.remove(); layer.trains.prepend(v.el); }
+      if (v?.ghost) vanish(v.ghost, geo.flip(net.stations[at]));
       if (v) leaving.add({ ...v, train, end: net.edges[train.route.at(-1)].length + LENGTH });
       const c = geo.flip(net.stations[at]);
       const through = game.stationColors[at] === PASSING;

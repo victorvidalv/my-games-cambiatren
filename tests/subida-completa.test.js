@@ -26,3 +26,11 @@ test('cada nivel guarda la vez que se perdieron menos corazones, solo si se pas�
   saveResult('normal', 0, { hits: 10, passed: true, misses: 0 }); assert.equal(lost(), 0);
   assert.equal(loadRecords('normal')[0].trains, 10);
 });
+test('las versiones y los climas vistos van por modo, y los de Normal de antes se conservan', async () => {
+  const { loadRecent, saveRecent } = await import('../js/app/storage.js');
+  assert.deepEqual(loadRecent('versiones', 'normal', 0), [0]); // ya tenía un récord en ese nivel
+  assert.deepEqual(loadRecent('versiones', 'experto', 0), []);
+  saveRecent('versiones', 'experto', 0, [2]); saveRecent('versiones', 'normal', 0, [1, 0]);
+  assert.deepEqual(loadRecent('versiones', 'experto', 0), [2]); assert.deepEqual(loadRecent('versiones', 'normal', 0), [1, 0]);
+  assert.deepEqual(loadRecent('climas', 'experto', 0), []);
+});

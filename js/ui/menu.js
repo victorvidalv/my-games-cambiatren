@@ -24,7 +24,7 @@ const status = ({ lost, reached }) => (lost !== null ? climbHearts(lost) : h('sm
 
 /** Los niveles superados antes de contar corazones llevan un visto hasta que se vuelven a jugar. La torre se lee de abajo hacia arriba: el nivel 1 está abajo (el orden lo da css/menu.css). */
 export function menuView(mode, records, climbs, { onPlay, onMode }) {
-  const { pace, trains: [from, to] } = MODES[mode];
+  const { pace, trains: [from, to], switches: [few, many] } = MODES[mode];
   const best = Math.max(-1, ...Object.keys(records).map(Number));
   const floor = (level, i) => {
     const land = LANDSCAPES[i], got = records[i], { trains } = levelDef(i, mode);
@@ -39,7 +39,7 @@ export function menuView(mode, records, climbs, { onPlay, onMode }) {
       h('div.mode-box', {},
         h('div.modes', { role: 'radiogroup', 'aria-label': 'Dificultad' }, Object.entries(MODES).map(([id, m]) =>
           h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, h('b', {}, m.label), status(climbs[id]))))),
-        h('p.mode-note', {}, `De ${from} a ${to} trenes, ${pace}`)),
+        h('p.mode-note', {}, `De ${from} a ${to} trenes, ${pace}, y de ${few} a ${many} desvíos`)),
       h('button.btn.solid.play', { on: { click: onPlay } }, 'Jugar'),
       soundButtons()),
     h('div.tower', {}, roof(), h('ol', { 'aria-label': 'Récords por nivel', reversed: true }, MAPS.map(floor))),

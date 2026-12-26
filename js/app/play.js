@@ -1,5 +1,5 @@
 /** Une motor y pantalla: el reloj, los toques, la pausa y el giro del dispositivo. */
-import { createGame, step, toggle, tapSignal } from '../engine/game.js';
+import { createGame, step, toggle, tapSignal, save } from '../engine/game.js';
 import { createBoard } from '../ui/board.js';
 import { createHud } from '../ui/hud.js';
 import { pauseDialog } from '../ui/dialogs.js';
@@ -7,12 +7,13 @@ import { lessonDialog } from '../ui/lesson.js';
 import { seenLesson, markLesson } from './storage.js';
 import { h } from '../ui/dom.js';
 import { landscape } from '../ui/landscapes.js';
+import { whoIs, isAnimal } from '../ui/rescue.js';
 import { air } from '../ui/scenery.js';
-import { weather } from '../ui/weather.js';
+import { climate } from '../ui/weather.js';
 import { soundscape } from '../audio/scenery.js';
 import { railEvent, landscapeAudio, fx, music, hush, drive } from '../audio/index.js';
 import { milestone } from '../engine/streak.js';
-import { PASSING } from '../engine/levels.js';
+import { PASSING, mechanicsOf } from '../engine/levels.js';
 import { createAmbience } from '../audio/train.js';
 
 /** Segundos para mirar el tablero antes de que corra el reloj: dónde están las estaciones y cómo quedaron los desvíos. */
@@ -26,27 +27,28 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
-  const land = landscape(level, face);
+  const land = landscape(level, { ...face, mode });
   const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
-  const scene = soundscape(land, level);
+  const scene = soundscape(land, level), sky = climate(land);
   const ambience = createAmbience(fx, Math.random, scene.animals);
   music(level); hush(false); drive(false);
   root.replaceChildren(view);
 
   const say = (text) => { tip.textContent = text; tip.classList.toggle('show', !!text); };
   // Al girar la pantalla se reconstruye el tablero, pero sigue siendo el mismo tren.
-  const entered = new WeakSet();
-  function onPaint(name, train) {
+  const entered = new Set();
+  /** `shop`: 0 es el primer taller y 1 el segundo, que suena distinto. */
+  function onPaint(name, train, shop) {
     if (name === 'paintGate') {
-      if (entered.has(train)) return;
-      entered.add(train);
+      if (entered.has(`${train.id} ${shop}`)) return;
+      entered.add(`${train.id} ${shop}`);
     }
-    fx(name, { level });
+    fx(name === 'paint' && shop ? 'paintSecond' : name, { level });
   }
   function mount() {
     if (tall === isTall()) return;
     tall = isTall();
-    board = createBoard(game, { tall, land, sky: [air(land.air, !land.dark && land.air !== 'cloud'), weather(land.weather, land.dark)], onSwitch, onSignal, onPaint });
+    board = createBoard(game, { tall, land, sky: [air(land.air, !land.dark && land.air !== 'cloud'), sky.el], onSwitch, onSignal, onSave, onPaint });
     stage.replaceChildren(board.el);
     if (!touched) board.hint(0, true);
     board.hintSignal(!used);
@@ -58,8 +60,13 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (!done) return;
     board.turnSwitch(id);
     if (done === 'saved') close(id);
-    fx('switch', { side: game.switches[id] });
+    fx(game.def.link?.includes(id) ? 'linkedSwitch' : 'switch', { side: game.switches[id] });
     if (!touched) { touched = true; board.hint(0, false); say('Lleva cada tren a la estación de su color. El negro va al otro túnel.'); setTimeout(() => say(''), 5000); }
+  }
+  /** Tocaron a quien estaba en la vía del tren `id`. */
+  function onSave(id) {
+    if (paused || !save(game, id)) return;
+    board.rescued(id, 'saved'); fx('rescueSaved', { level });
   }
   function onSignal() {
     if (paused || game.done) return;
@@ -102,6 +109,12 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     const text = ['Se acabaron', '¡Te queda una!'][game.lives] ?? `Te quedan ${game.lives}`;
     hud.say('Vida perdida', text);
   }
+  /** El clima cambia durante la partida: cada nivel pasa por los tres de su lugar, y lo que se oye cambia con él. */
+  const total = game.queue.at(-1).at;
+  function changeSky() {
+    const kind = sky.at(game.line / total);
+    if (kind !== undefined) scene.change(kind);
+  }
   function frame(now) {
     if (stopped) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -113,18 +126,22 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
       board.count(Math.ceil(Math.max(0, look)));
     } else if (!paused) {
       if (!game.done) landscapeAudio(scene, game, tall);
+      changeSky();
       const before = game.streak;
       for (const e of step(game, dt)) {
         if (e.type === 'spawn' || e.type === 'turn' || e.type === 'arrive') {
           railEvent(game, { ...e, tunnel: e.type === 'arrive' && game.stationColors[e.station] === PASSING }, tall);
         }
-        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: e.streak, level }); if (e.ok) cheer(e); else { lost(); if (before >= 5) fx('broken', { level }); } }
+        if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: e.streak, level }); if (e.ok) cheer(e); else { if (e.train.ghost) fx('ghostArrive'); lost(); if (before >= 5) fx('broken', { level }); } }
         else if (e.type === 'paint') {
           const { speed, signal } = game.def;
           const flow = signal ? signal.slow + (1 - signal.slow) * game.signal.flow : 1;
-          fx('paintSpray', { speed: speed * flow });
+          fx('paintSpray', { speed: speed * flow, shop: e.shop });
         }
-        else if (e.type === 'swap') { board.swap(); fx('swap', { level }); }
+        else if (e.type === 'swap') { board.swap(e.pair); fx('swap', { level }); }
+        else if (e.type === 'help') { const who = whoIs(land, e.train.id); fx('rescueCall', { who: isAnimal(who) ? who : null }); }
+        else if (e.type === 'leave') board.rescued(e.train.id, 'leave');
+        else if (e.type === 'ghost') { board.rescued(e.train.id, 'ghost'); fx('ghostEnter'); }
         else if (e.type === 'turn') { if (e.close) close(e.switch); }
         else if (e.type === 'spawn') { fx('depart'); if (e.train.last) { fx('last'); hud.say('Atención', '¡Último tren!', true); } else if (game.queue.length === 3) drive(true); }
         else if (e.type === 'go') breath(false);
@@ -159,12 +176,15 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   mount();
   if (teach) say('Toca un desvío para cambiar la vía');
   // Las novedades se explican una sola vez, con la partida detenida.
-  const lesson = ['swap', 'signal', 'shop'].find((name) => game.def[name] && !seenLesson(name));
-  if (lesson) {
-    paused = true;
+  const { def } = game, news = mechanicsOf(def).flatMap((name) => (name === 'second' ? ['shop', 'second'] : name === 'swap' ? [def.swap && 'swap', def.turns.length && 'turn'] : [name])).filter((name) => name && !seenLesson(name));
+  const teachNext = () => {
+    const lesson = news.shift();
+    paused = !!lesson;
+    if (!lesson) return;
     if (lesson === 'signal') { used = false; board.hintSignal(true); }
-    lessonDialog(root, lesson, () => { markLesson(lesson); paused = false; });
-  }
+    lessonDialog(root, lesson, () => { markLesson(lesson); teachNext(); });
+  };
+  teachNext();
   requestAnimationFrame((t) => { last = t; frame(t); });
   // Con ?prueba en la dirección, los programas de prueba pueden mirar la partida.
   if (new URLSearchParams(location.search).has('prueba')) window.partida = game;

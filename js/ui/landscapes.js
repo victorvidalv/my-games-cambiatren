@@ -40,7 +40,7 @@ export const LANDSCAPES = [
 ];
 
 /**
- * El mismo lugar en otro momento, para las demás versiones (ver js/engine/versions.js). Cada una dice solo lo que cambia de su paisaje;
+ * El mismo lugar en otro momento, para las demás versiones. Cada una dice solo lo que cambia de su paisaje;
  * el suelo, los adornos y los animales se reparten de nuevo alrededor de sus vías.
  */
 const LOOKS = {
@@ -68,7 +68,8 @@ const LOOKS = {
     { ground: '#c6dbab', layers: ['#d6e6bf', '#a6d3d0', '#8bc2c3'], marks: 'wave', water: true, props: { pine: 4, roundTree: 2.5, reeds: 1.5, flower: 1 }, life: ['sea', 'ripple', 'butterfly'], air: 'petal', weather: 'sun', tunnel: { shape: 'round', rock: '#7d9d74', dark: '#67865f', cap: '#aacb95', arch: 'wood' } },
     { ground: '#93b59b', layers: ['#84a68d', '#769880'], props: { pine: 7, mushroom: 2, stone: 0.6 }, life: ['beam'], weather: 'storm', animals: { horse: 1 }, tunnel: { shape: 'peak', rock: '#56745f', dark: '#435e4c', cap: '#7ba284', arch: 'wood' } },
     { ground: '#e0eae9', layers: ['#cfdddb', '#bfd0cd'], marks: 'dune', props: { snowPine: 7, stone: 0.5 }, life: ['sparkle'], air: 'snow', weather: 'snowfall', animals: { horse: 1 }, tunnel: { shape: 'peak', rock: '#728a86', dark: '#5b726e', cap: '#ffffff', arch: 'wood' } },
-    { ground: '#33504e', layers: ['#3d5d5b', '#486b68'], props: { nightPine: 6, mushroom: 1.5, lantern: 1 }, life: ['halo'], weather: null, dark: true, tunnel: { shape: 'round', rock: '#55736c', dark: '#435e58', cap: '#80a397', arch: 'wood' } }],  5: [ // laguna en otoño
+    { ground: '#33504e', layers: ['#3d5d5b', '#486b68'], props: { nightPine: 6, mushroom: 1.5, lantern: 1 }, life: ['halo'], weather: null, dark: true, tunnel: { shape: 'round', rock: '#55736c', dark: '#435e58', cap: '#80a397', arch: 'wood' } }],
+  5: [ // laguna en otoño
     { ground: '#e4dab6', layers: ['#eee7ca', '#a4cdd6', '#86b9ca'], props: { reeds: 5, autumnTree: 2.5, stone: 1 }, animals: { horse: 2 }, tunnel: { shape: 'peak', rock: '#a89873', dark: '#8b7c5a', cap: '#d5c48f', arch: 'wood' } }],
   6: [ // dunas rosadas con palmeras
     { ground: '#eec6b4', layers: ['#e6b5a1', '#dda48f'], props: { palm: 3, cactus: 3, stone: 1.5 }, tunnel: { shape: 'round', rock: '#b87a68', dark: '#9b6253', cap: '#ecbba8', arch: 'stone' } }],
@@ -90,14 +91,47 @@ const LOOKS = {
     { ground: '#f2cdbb', layers: ['#f7dccd', '#fbe9de', '#fdf3ec'], props: { cloud: 4, goldStar: 3 }, tunnel: { shape: 'peak', rock: '#e6b7a6', dark: '#cf9b8a', cap: '#ffffff', arch: 'gold' } }],
 };
 /**
- * El clima de los niveles 6 a 15 se sortea aparte de la versión; nunca toca las vías ni los trenes.
- * Todos calzan con el lugar y se distinguen de un vistazo (por eso nunca van juntas la lluvia y la tormenta).
+ * Otra luz sobre el mismo lugar: mezcla sus colores con uno solo, sin tocar los dibujos. Así alcanzan para que cada modo tenga caras
+ * propias: Normal usa las tres primeras de cada lugar, Difícil las tres siguientes y Experto las últimas.
+ * [color, cuánto]. `noche` cambia además los adornos y deja encendidos los faroles.
  */
-const SKIES = {
-  5: ['rain', 'sun', 'fog'], 6: ['sun', 'sand', 'rain'], 7: ['storm', 'sun', 'fog'], 8: ['sun', 'storm', 'sand'], 9: ['snowfall', 'sun', 'fog'],
-  10: ['blizzard', 'sun', 'fog'], 11: [null, 'storm', 'fog'], 12: [null, 'storm', 'snowfall'], 13: [null, 'snowfall', 'fog'], 14: [null, 'rain', 'fog'],
+const LIGHTS = { alba: ['#ffbfa3', 0.34], oro: ['#eebb52', 0.34], bruma: ['#b9cbd8', 0.5], noche: ['#1d3150', 0.76], rosa: ['#d9809a', 0.27], menta: ['#6fbda6', 0.3], pizarra: ['#8390b8', 0.34] };
+/** Para los lugares que ya son oscuros. */
+const GLOWS = { violeta: ['#7a3f9c', 0.3], turquesa: ['#148080', 0.34], brasa: ['#9c4a30', 0.3], cobalto: ['#2f5cc0', 0.3], medianoche: ['#070d1a', 0.42], oliva: ['#5f7a2f', 0.28], ciruela: ['#a03868', 0.26] };
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const blend = (hex, [to, k]) => `#${channels(hex).map((c, i) => Math.round(c + (channels(to)[i] - c) * k).toString(16).padStart(2, '0')).join('')}`;
+function lit(land, name) {
+  const light = LIGHTS[name] ?? GLOWS[name], { tunnel } = land, night = name === 'noche';
+  return { ...land, cold: land.air === 'snow', ground: blend(land.ground, light), layers: land.layers.map((c) => blend(c, light)), tunnel: { ...tunnel, rock: blend(tunnel.rock, light), dark: blend(tunnel.dark, light), cap: blend(tunnel.cap, light) },
+    ...(night && { dark: true, props: { nightPine: 5, lantern: 1.6, darkStone: 1 }, air: 'starry', life: [...land.life.filter((l) => !['butterfly', 'beam', 'eagle'].includes(l)), 'halo'], farm: false }) };
+}
+const MODES = ['normal', 'dificil', 'experto'];
+/** Las nueve caras de un lugar: las que están dibujadas y, cuando no alcanzan, las mismas con otra luz. */
+const facesOf = (level) => {
+  const drawn = [LANDSCAPES[level], ...(LOOKS[level] ?? []).map((look) => ({ ...LANDSCAPES[level], ...look }))];
+  return Array.from({ length: 9 }, (_, i) => {
+    if (i < drawn.length) return drawn[i];
+    const land = drawn[(i + level) % drawn.length], names = Object.keys(land.dark ? GLOWS : LIGHTS);
+    return lit(land, names[(i - drawn.length + (level > 4 ? 0 : level)) % names.length]);
+  });
 };
-/** Cuántos climas tiene un nivel: 1 si es el de su paisaje. */
-export const skiesOf = (level) => SKIES[level]?.length ?? 1;
-/** El paisaje de un nivel con la cara que toca: `version` (ver versions.js) y `sky`, el clima. */
-export const landscape = (level, { version = 0, sky = 0 } = {}) => ({ ...LANDSCAPES[level], ...(version && LOOKS[level][version - 1]), ...(SKIES[level] && { weather: SKIES[level][sky] }) });
+const FACES = LANDSCAPES.map((_, level) => facesOf(level));
+
+/**
+ * El clima cambia durante la partida: cada nivel pasa por los tres de su lugar (ver weather.js). Lo que se sortea es con cuál parte.
+ * Nunca toca las vías ni los trenes. Todos calzan con el lugar y se distinguen de un vistazo (por eso nunca van juntas la lluvia y la
+ * tormenta). `null` es cielo despejado, y de noche no hay sol.
+ */
+export const SKIES = 3;
+const PLACE_SKIES = {
+  6: ['sun', 'sand', 'rain'], 7: ['storm', 'sun', 'fog'], 8: ['sun', 'storm', 'sand'], 10: ['blizzard', 'sun', 'fog'], 11: [null, 'storm', 'fog'], 12: [null, 'storm', 'snowfall'], 13: [null, 'snowfall', 'fog'], 14: [null, 'rain', 'fog'],
+};
+function skiesFor(level, land, from) {
+  const cold = land.cold || land.air === 'snow', list = PLACE_SKIES[level] ?? (cold ? ['snowfall', 'sun', 'fog'] : [land.weather === 'storm' ? 'storm' : 'rain', 'sun', 'fog']);
+  return list.map((_, i) => list[(i + from) % SKIES]).map((kind) => (land.dark && kind === 'sun' ? null : kind));
+}
+/** El paisaje de un nivel con la cara que toca: `mode` y `version` (ver versions.js) dan el lugar, y `sky`, con qué clima parte. `skies` son los tres, en orden. */
+export function landscape(level, { mode = 'normal', version = 0, sky = 0 } = {}) {
+  const land = FACES[level][MODES.indexOf(mode) * 3 + version], skies = skiesFor(level, land, sky);
+  return { ...land, weather: skies[0], skies };
+}

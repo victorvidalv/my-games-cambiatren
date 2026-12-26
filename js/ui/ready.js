@@ -4,7 +4,7 @@ import { landscape } from './landscapes.js';
 import { air } from './scenery.js';
 import { scene, heaven } from './scene.js';
 import { hearts, lostText } from './hearts.js';
-import { MAPS, COLORS, PASSING, SHOP, SIGNAL, SWAP, MODES, levelDef } from '../engine/levels.js';
+import { MAPS, COLORS, PASSING, MODES, levelDef, newIn } from '../engine/levels.js';
 import { LIVES } from '../engine/game.js';
 
 function screen(kind, at, color, { above, title, below, lives, main, onMain, onMenu, face }) {
@@ -30,6 +30,13 @@ function topView({ level, mode, lives, before, best, onMenu }) {
   return view;
 }
 
+/** Lo que se estrena en un nivel, para anunciarlo. */
+const NAMES = { shop: 'un taller de pintura', second: 'doble taller', signal: 'un semáforo', swap: 'estaciones conectadas', rescue: 'alguien en la vía', link: 'desvíos unidos' };
+const news = (level, mode) => { const list = newIn(level, mode).map((name) => NAMES[name]); return list.length ? `${list.length > 1 ? `, ${list.slice(0, -1).join(', ')}` : ''} y ${list.at(-1)}` : ''; };
+/** Qué pasó con el tren que costó la última vida. */
+const FEMALE = { rojo: 'roja', amarillo: 'amarilla' };
+const ending = ({ ghost, was, train, station }) => (ghost ? `un fantasma se subió al tren ${train}` : `el tren ${was ? `${was}, pintado de ${train},` : train} entró ${station === PASSING ? 'al túnel del tren negro' : station ? `a la estación ${FEMALE[station] ?? station}` : 'a una estación cerrada'}`);
+
 /** `face`: la versión y el clima que tocan en el nivel siguiente, para que su pantalla ya muestre ese paisaje. */
 export function readyView({ level, face, mode, lives, before, streak, best, onLeave, onNext, onMenu }) {
   if (level === MAPS.length - 1) return topView({ level, mode, lives, before, best, onMenu });
@@ -37,7 +44,7 @@ export function readyView({ level, face, mode, lives, before, streak, best, onLe
   let leaving = false;
   const view = screen('next', level + 1, color, {
     face,
-    above: [`Nivel ${level + 1} superado`, streak >= 5 && seguidos(streak)], title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes${{ [SHOP.from]: ' y un taller de pintura', [SIGNAL.from]: ' y un semáforo', [SWAP.from]: ' y estaciones conectadas' }[level + 1] ?? ''}`, lives, main: '¡Vamos!',
+    above: [`Nivel ${level + 1} superado`, streak >= 5 && seguidos(streak)], title: `¡Vamos al nivel ${level + 2}!`, below: `${MAPS[level + 1].name}, ${levelDef(level + 1, mode).trains} trenes${news(level + 1, mode)}`, lives, main: '¡Vamos!',
     onMain: () => {
       if (leaving) return;
       leaving = true;
@@ -52,6 +59,6 @@ export function readyView({ level, face, mode, lives, before, streak, best, onLe
 export const overView = ({ level, face, result: { hits, total, miss, best }, record, onRestart, onMenu }) => screen('over', level, miss.train, {
   face,
   above: [`Llevaste ${hits} de ${total} trenes`, best >= 5 && seguidos(best, 'Mejor racha'), record && h('b', {}, 'Nuevo récord')],
-  title: `Llegaste al nivel ${level + 1}`, lives: 0, below: `Sin vidas: el tren ${miss.was ? `${miss.was}, pintado de ${miss.train},` : miss.train} entró ${miss.station === PASSING ? 'al túnel del tren negro' : `a la estación ${miss.station === 'rojo' ? 'roja' : miss.station === 'amarillo' ? 'amarilla' : miss.station}`}`,
+  title: `Llegaste al nivel ${level + 1}`, lives: 0, below: `Sin vidas: ${ending(miss)}`,
   main: 'Empezar de nuevo', onMain: onRestart, onMenu,
 });

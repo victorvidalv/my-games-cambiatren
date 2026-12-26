@@ -2,38 +2,49 @@
  * Justicia de una partida. Con las vías y la fila de trenes ya sorteadas se sabe qué toques hacen falta y entre qué
  * momentos se puede dar cada uno: desde que pasó el tren anterior (y el que viene ya se ve) hasta que llega al desvío.
  * Si el taller lo pinta, para los desvíos que siguen el rato se cuenta desde que el letrero muestra el color nuevo.
- * En el desvío de las estaciones conectadas, lo que hace falta depende de cuántos trenes entraron antes, y el rato se cuenta
+ * En el desvío de las estaciones que cambian, lo que hace falta depende de cuántos trenes entraron antes, y el rato se cuenta
  * desde que se ve el último cambio.
  * Mientras un tren va sobre el desvío, un toque lo mueve a él (rules.js): su rato dura eso más y el del siguiente empieza después.
+ * Dos desvíos unidos cuentan como uno por el que pasan los trenes de las dos ramas. Salvar a alguien es un toque más, desde que se ve.
  * El semáforo no se cuenta: es una ayuda, y toda partida tiene que poder ganarse sin usarlo.
  */
 import { turnRoom } from './rules.js';
 const SEE = 0.35; // segundos para reconocer el color de un tren que recién asoma
 
-/** Toques necesarios, cada uno con el rato en que sirve: { from, by }. */
+/** Toques necesarios, cada uno con el rato en que sirve: { from, by }. Los de rescate llevan además `rescue`. */
 export function decisions({ net, stationColors, switches, queue, def }) {
-  const over = switches.map((_, id) => turnRoom(net, id) / def.speed), state = [...switches], passed = over.map((o) => -o), out = [];
+  // Dos desvíos unidos son uno solo: `key`, el que lleva la cuenta, y `odd`, si el otro está siempre al revés que él.
+  const { link, speed } = def, key = (id) => (link?.includes(id) ? link[0] : id), odd = (id) => (key(id) === id ? 0 : switches[id] ^ switches[key(id)]);
+  const over = switches.map((_, id) => turnRoom(net, id) / speed), state = [...switches], out = [];
+  if (link) over[link[0]] = Math.max(...link.map((id) => over[id]));
+  const passed = over.map((o) => -o), change = new Map(def.pairs.map((p) => [p.switch, { ...p, turned: 0, seen: 0 }]));
   const path = (color) => {
     const home = stationColors.indexOf(color), steps = [];
-    let edge = net.edges[net.root], d = 0, shop = null; // `shop`: hasta dónde hay que llegar para saber el color nuevo
+    let edge = net.edges[net.root], d = 0;
     while (edge.to.type === 'switch') {
-      if (edge.id === def.shop?.edge) shop = d + Math.max(0, def.shop.at - def.shop.ahead);
-      d += edge.length;
       const id = edge.to.id, want = net.switches[id].exits.findIndex((e) => e.reach.includes(home));
-      steps.push({ id, want, d, shop });
+      steps.push({ id, want, edge: edge.id, start: d, d: d += edge.length });
       edge = net.edges[net.switches[id].exits[want].edge];
     }
     return steps;
   };
-  const { swap } = def;
-  let turned = false, changed = 0; // si las conectadas están al revés que al empezar, y desde cuándo se ve
-  const paths = Object.fromEntries(stationColors.map((c) => [c, path(c)]));
-  for (const { color, paint, at } of queue) for (const { id, want: first, d, shop } of paths[paint ?? color]) {
-    const by = at + d / def.speed, seen = at + (paint && shop ? shop / def.speed : 0) + SEE, linked = swap && id === swap.switch, want = linked && turned ? 1 - first : first;
-    if (state[id] !== want) { out.push({ from: Math.max(seen, passed[id] + over[id], linked ? changed : 0), by: by + over[id] }); state[id] = want; }
+  const paths = Object.fromEntries(stationColors.filter(Boolean).map((c) => [c, path(c)]));
+  const passes = queue.flatMap(({ final, paints, at }) => {
+    let known = 0; // hasta dónde hay que llegar para saber el color que manda desde ahí
+    return paths[final].map(({ id, want, edge, start, d }) => {
+      const shop = paints.some((p) => p.edge === edge) && def.shops.find((o) => o.edge === edge);
+      if (shop) known = start + Math.max(0, shop.at - shop.ahead);
+      return { id, want, by: at + d / speed, seen: at + known / speed + SEE };
+    });
+  });
+  if (link) passes.sort((a, b) => a.by - b.by);
+  for (const { id: real, want: first, by, seen } of passes) {
+    const id = key(real), pair = change.get(real), want = first ^ odd(real) ^ (pair?.turned ?? 0);
+    if (state[id] !== want) { out.push({ from: Math.max(seen, passed[id] + over[id], pair?.seen ?? 0), by: by + over[id] }); state[id] = want; }
     passed[id] = by;
-    if (linked) { turned = !turned; changed = by + net.edges[net.switches[id].exits[want].edge].length / def.speed + swap.show; }
+    if (pair) { pair.turned ^= 1; pair.seen = by + net.edges[net.switches[real].exits[want].edge].length / speed + pair.show; }
   }
+  for (const { rescue, at } of queue) if (rescue) out.push({ from: at + (rescue.run - def.rescue.lead) / speed + SEE, by: at + rescue.run / speed, rescue: true });
   return out;
 }
 

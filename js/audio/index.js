@@ -50,8 +50,9 @@ export function landscapeAudio(scene, game, tall) {
 export function fx(name, options = {}) {
   if (!prefs.fx || ctx?.state !== 'running') return;
   if (name === 'depart' && scenery.play('engine')) return;
+  if (name === 'rescueCall' && options.who) scenery.call(options.who);
   if (name === 'animal') return scenery.animal(options.kind);
-  if (['last', 'miss', 'brake', 'green', 'swap', 'streak', 'close'].includes(name)) scenery.duck();
+  if (['last', 'miss', 'brake', 'green', 'swap', 'streak', 'close', 'rescueCall', 'ghostEnter'].includes(name)) scenery.duck();
   if (name === 'leaving' || name === 'arriving') fadeArrival();
   if (name === 'arriving') {
     arrival = ctx.createGain();

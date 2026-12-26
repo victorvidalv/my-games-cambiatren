@@ -1,5 +1,5 @@
 /**
- * El clima de algunos niveles: sol, lluvia, tormenta, nieve, niebla y viento de arena. Va y viene, y queda siempre por debajo de las vías:
+ * El clima: sol, lluvia, tormenta, nieve, niebla y viento de arena. Cambia durante la partida y queda siempre por debajo de las vías:
  * los trenes y sus colores no se tiñen. Son dos o tres láminas que solo se trasladan (css/weather.css).
  */
 import { h } from './dom.js';
@@ -14,4 +14,24 @@ const PARTS = {
   sand: () => [h('span.bank.far'), h('span.bank'), h('span.grit')],
   blizzard: () => [h('span.sheet.far'), h('span.sheet'), h('span.gust')],
 };
-export const weather = (kind, dark) => kind && h(`div.weather.${kind}${dark ? '.dim' : ''}`, { 'aria-hidden': 'true' }, PARTS[kind]().flat());
+const weather = (kind, dark) => kind && h(`div.weather.${kind}${dark ? '.dim' : ''}`, { 'aria-hidden': 'true' }, PARTS[kind]().flat());
+/**
+ * El clima de una partida. `land.skies` son los climas por los que pasa, en orden (`null` es cielo despejado); cada uno dura una parte igual.
+ * Uno se va mientras llega el otro, y el que no se ve no gasta nada: queda sin dibujar.
+ */
+export function climate({ skies, dark }) {
+  const layers = skies.map((kind) => weather(kind, dark)), el = h('div.sky', { 'aria-hidden': 'true' }, layers);
+  let now = -1;
+  const show = (i) => { now = i; layers.forEach((layer, k) => layer?.classList.toggle('on', k === i)); };
+  show(0);
+  let told = false;
+  return { el,
+    /** `k`: cuánto lleva la partida, de 0 a 1. Devuelve el clima nuevo cuando cambia, y si no, undefined. */
+    at(k) {
+      const i = Math.min(skies.length - 1, Math.floor(Math.max(0, k) * skies.length));
+      if (i === now && told) return undefined;
+      told = true;
+      if (i !== now) show(i);
+      return skies[i];
+    } };
+}
