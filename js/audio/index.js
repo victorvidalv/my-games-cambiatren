@@ -5,7 +5,14 @@ import { createScenery } from './scenery.js';
 import { FX } from './fx.js';
 
 const KEY = 'cambiavia.sonido', OPEN = 18000;
-let scenery = null;
+let scenery = null, arrival = null;
+
+// Si se pulsa ¡Vamos! enseguida, la descarga de vapor no tapa la salida.
+function fadeArrival() {
+  if (!arrival) return;
+  arrival.gain.setTargetAtTime(0, ctx.currentTime, 0.025);
+  arrival = null;
+}
 let ctx = null, mix = null, player = null, veil = null, swell = null, theme = null, soft = false;
 let prefs = { music: true, fx: true };
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* sin guardado */ }
@@ -18,7 +25,7 @@ function apply() {
 export const audioPrefs = () => ({ ...prefs });
 export function setAudioPref(name, on) {
   prefs[name] = on;
-  if (!prefs.fx) scenery?.stop();
+  if (!prefs.fx) { scenery?.stop(); fadeArrival(); }
   try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* sin guardado */ }
   apply();
 }
@@ -33,7 +40,12 @@ export function fx(name, options = {}) {
   if (name === 'depart' && scenery.play('engine')) return;
   if (name === 'animal') return scenery.animal(options.kind);
   if (['last', 'miss', 'brake', 'green', 'swap', 'streak', 'close'].includes(name)) scenery.duck();
-  FX[name](ctx, mix.fx, ctx.currentTime + 0.005, options);
+  if (name === 'leaving' || name === 'arriving') fadeArrival();
+  if (name === 'arriving') {
+    arrival = ctx.createGain();
+    arrival.connect(mix.fx);
+  }
+  FX[name](ctx, name === 'arriving' ? arrival : mix.fx, ctx.currentTime + 0.005, options);
 }
 /** Semáforo en rojo: la música queda lejos y apagada. En verde vuelve de golpe, un poco más fuerte, y se asienta. */
 export function hush(on) {

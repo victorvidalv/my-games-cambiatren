@@ -31,6 +31,14 @@ function chuffs(c, out, t, count, from, to, gain, fade = 0) {
     t += from + (to - from) * k;
   }
 }
+/** Los dos ejes pasan por cada junta de la vía. */
+function wheels(c, out, t, gain) {
+  for (const delay of [0, 0.045]) {
+    slide(c, out, t + delay, 0.095, gain, 220, 85, 'triangle');
+    hiss(c, out, t + delay, 0.055, gain * 0.75, 'bandpass', 1750, 620);
+  }
+}
+
 export const TRAIN = {
   whistle: (c, o, t, { gain = 0.2, pitch = 1 }) => { blow(c, o, t, 0.22, gain, pitch); blow(c, o, t + 0.5, 0.85, gain, pitch); },
   toot: (c, o, t, { gain = 0.18, pitch = 1 }) => blow(c, o, t, 0.3, gain, pitch),
@@ -39,10 +47,24 @@ export const TRAIN = {
   bell: (c, o, t, { gain = 0.16 }) => { for (let i = 0; i < 4; i++) tone(c, o, 'bell', t + i * 0.42, 0.5, i % 2 ? 79 : 81, gain); },
   /** El tren negro cruza su túnel: un toque corto y resoplidos que se alejan. */
   pass: (c, o, t) => { blow(c, o, t + 0.05, 0.16, 0.11, 0.8); chuffs(c, o, t, 9, 0.1, 0.16, 0.26, 0.92); },
-  /** Llega a la estación: resopla cada vez más lento y suelta vapor. */
-  arriving: (c, o, t) => { chuffs(c, o, t, 7, 0.13, 0.3, 0.32); TRAIN.steam(c, o, t + 1.45, { gain: 0.16 }); },
-  /** Parte: silbato corto y resoplidos que se apuran. */
-  leaving: (c, o, t) => { blow(c, o, t, 0.24, 0.2); chuffs(c, o, t + 0.18, 9, 0.24, 0.1, 0.36, 0.5); },
+  /** La entrada de la pantalla entre niveles dura 1,2 s (train-in). */
+  arriving: (c, o, t) => {
+    chuffs(c, o, t, 6, 0.11, 0.31, 0.29, 0.55);
+    for (const at of [0.05, 0.2, 0.41, 0.7, 1.09]) wheels(c, o, t + at, 0.17);
+    // Freno neumático, enganche al detenerse y descarga de vapor.
+    hiss(c, o, t + 0.75, 0.6, 0.19, 'bandpass', 3400, 850);
+    slide(c, o, t + 1.18, 0.21, 0.22, 150, 48);
+    TRAIN.steam(c, o, t + 1.2, { gain: 0.14 });
+    tone(c, o, 'bell', t + 1.34, 0.55, 81, 0.11);
+  },
+  /** Al pulsar ¡Vamos! el tren sale en 0,55 s (train-out). */
+  leaving: (c, o, t) => {
+    blow(c, o, t, 0.16, 0.17);
+    chuffs(c, o, t + 0.04, 4, 0.19, 0.07, 0.34, 0.65);
+    wheels(c, o, t + 0.11, 0.18);
+    wheels(c, o, t + 0.32, 0.13);
+    wheels(c, o, t + 0.46, 0.08);
+  },
 };
 
 const AMBIENT = [['whistle', 0.16], ['toot', 0.16], ['chuffing', 0.36], ['chuffing', 0.36], ['steam', 0.11], ['bell', 0.08]];
