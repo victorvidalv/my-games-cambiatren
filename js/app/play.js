@@ -32,10 +32,19 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   root.replaceChildren(view);
 
   const say = (text) => { tip.textContent = text; tip.classList.toggle('show', !!text); };
+  // Al girar la pantalla se reconstruye el tablero, pero sigue siendo el mismo tren.
+  const entered = new WeakSet();
+  function onPaint(name, train) {
+    if (name === 'paintGate') {
+      if (entered.has(train)) return;
+      entered.add(train);
+    }
+    fx(name, { level });
+  }
   function mount() {
     if (tall === isTall()) return;
     tall = isTall();
-    board = createBoard(game, { tall, land, sky: [air(land.air, !land.dark && land.air !== 'cloud'), weather(land.weather, land.dark)], onSwitch, onSignal, onPaint: () => fx('paint', { level }) });
+    board = createBoard(game, { tall, land, sky: [air(land.air, !land.dark && land.air !== 'cloud'), weather(land.weather, land.dark)], onSwitch, onSignal, onPaint });
     stage.replaceChildren(board.el);
     if (!touched) board.hint(0, true);
     board.hintSignal(!used);
@@ -101,6 +110,11 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
           railEvent(game, { ...e, tunnel: e.type === 'arrive' && game.stationColors[e.station] === PASSING }, tall);
         }
         if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: e.streak, level }); if (e.ok) cheer(e); else { lost(); if (before >= 5) fx('broken', { level }); } }
+        else if (e.type === 'paint') {
+          const { speed, signal } = game.def;
+          const flow = signal ? signal.slow + (1 - signal.slow) * game.signal.flow : 1;
+          fx('paintSpray', { speed: speed * flow });
+        }
         else if (e.type === 'swap') { board.swap(); fx('swap', { level }); }
         else if (e.type === 'turn') { if (e.close) close(e.switch); }
         else if (e.type === 'spawn') { fx('depart'); if (e.train.last) { fx('last'); hud.say('Atención', '¡Último tren!', true); } else if (game.queue.length === 3) drive(true); }

@@ -22,7 +22,7 @@ export function createMixer(ctx) {
   return { trains: channel(.8, .1), nature: channel(.9, .04), fx: channel(0.9, 0.12), music: channel(0.55, 0.25) };
 }
 const noises = new WeakMap();
-function noise(ctx) {
+export function noise(ctx) {
   if (!noises.has(ctx)) {
     const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

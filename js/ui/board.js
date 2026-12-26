@@ -151,7 +151,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
     const view = trainView(game, geo, train), since = train.was ? train.run - train.mark : 9;
     layer.trains.prepend(view.el);
     trains.set(train.id, { ...view, puffAt: 0, color: train.color });
-    if (since < LENGTH) { const v = trains.get(train.id); v.old = trainView(game, geo, train, train.was); v.splashed = since > SHED; layer.unpainted.prepend(v.old.el); layer.painted.prepend(v.el); }
+    if (since < LENGTH) { const v = trains.get(train.id); v.old = trainView(game, geo, train, train.was); v.splashed = since > SHED - 0.08; layer.unpainted.prepend(v.old.el); layer.painted.prepend(v.el); }
     return trains.get(train.id);
   }
   /** Humo: nace chico en la chimenea, sale hacia donde ella apunta y se deshace subiendo. */
@@ -283,6 +283,10 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
       }
       for (const train of game.trains) {
         const v = trains.get(train.id) ?? makeTrain(train);
+        if (train.paint && train.route.at(-1) === shopDef.edge && train.d >= shopDef.at - SHED && !v.entered) {
+          v.entered = true;
+          onPaint('paintGate', train);
+        }
         if (v.color !== train.color) { // recién pintado: el dibujo que había queda detrás y uno nuevo asoma por delante
           v.old = { el: v.el, draw: v.draw };
           Object.assign(v, trainView(game, geo, train), { color: train.color });
@@ -292,7 +296,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onPaint
         if (v.old) {
           v.old.draw();
           // La pintura salta justo cuando asoma la punta.
-          if (!v.splashed && train.run - train.mark > SHED - 0.08) { v.splashed = true; splash(train.color); onPaint(); }
+          if (!v.splashed && train.run - train.mark > SHED - 0.08) { v.splashed = true; splash(train.color); onPaint('paint', train); }
           if (train.run - train.mark > LENGTH) { v.old.el.remove(); v.old = null; layer.trains.prepend(v.el); }
         }
         const still = game.signal?.hold > 0 && behindSignal(game, train), hidden = shop && Math.abs(head.x - shop.at.x) < SHED && Math.abs(head.y - shop.at.y) < SHED;
