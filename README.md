@@ -1,6 +1,6 @@
 # cambiaTREN!
 
-Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Hay tres modos, Normal, Difícil y Experto, y cada uno es una torre de 15 niveles propios que se sube siempre desde el primero, con 5 vidas para toda la subida. El tren negro está en todos los niveles y no va a una estación: cruza otro túnel. Los aciertos seguidos forman una racha que pasa de nivel en nivel, y salvar un tren a último momento es un «¡Justo!»: solo se celebran, no cambian la dificultad. Quedan guardados los récords de cada nivel (la torre marca un corazón dorado si salió limpio o los corazones perdidos) y, por modo, la mejor subida completa: la que perdió menos corazones. El gran reto es terminar cada modo sin perder ninguno.
+Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Hay tres modos, Normal, Difícil y Experto, y cada uno es una torre de 15 niveles propios que se sube siempre desde el primero, con 5 vidas para toda la subida. Los modos se abren en orden: Difícil al completar Normal, y Experto al completar Difícil (`openModes` en `js/app/storage.js`); con `?prueba` están todos abiertos. El tren negro está en todos los niveles y no va a una estación: cruza otro túnel. Los aciertos seguidos forman una racha que pasa de nivel en nivel, y salvar un tren a último momento es un «¡Justo!»: solo se celebran, no cambian la dificultad. Quedan guardados los récords de cada nivel (la torre marca un corazón dorado si salió limpio o los corazones perdidos) y, por modo, la mejor subida completa: la que perdió menos corazones. El gran reto es terminar cada modo sin perder ninguno.
 
 | | Normal | Difícil | Experto |
 |---|---|---|---|
@@ -58,6 +58,8 @@ Cada tablero dice qué trae, en casillas `[x, y]`: `shop` el taller, `second` el
 En cada partida nueva toca una versión que no haya salido en las últimas. Para pedir una: `?prueba&version=C`. Con `?prueba` la partida queda visible en `window.partida`.
 
 Cada tablero está programado entero: colores, orden de salida, momentos de calma y de esfuerzo, trenes que se pintan, cambios de estación y rescates. Siempre es igual. Después de tocar un mapa o un número hay que correr `npm run calibrar` y copiar el `program` que entrega.
+
+Los nombres de los niveles son distintos en cada modo: los de Normal están en `MAPS` y los otros en `NAMES`, en `js/engine/levels.js`.
 
 El túnel está siempre en el mismo lugar (a la izquierda, al centro; arriba si la pantalla es vertical) y lo que cambia son las vías.
 
