@@ -33,6 +33,7 @@ export function startApp(root) {
   };
   function play(level, lives = LIVES, streak = 0, bestStreak = 0, face = draw(level)) {
     updateMoment('never');
+    fx('transition');
     for (const [what, count, now] of [['versiones', versionsOf(level).length, face.version], ['climas', skiesOf(level), face.sky]]) saveRecent(what, level, playedVersion(loadRecent(what, level), count, now));
     playLevel(root, {
       level, face, mode, lives, streak, bestStreak, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
@@ -42,6 +43,7 @@ export function startApp(root) {
         music(level, true);
         fx(result.passed ? 'win' : 'lose', { level });
         if (top && !lost) fx('perfect', { level });
+        else if (record) fx('record');
         if (result.passed) fx('arriving'); else updateMoment('away');
         const next = result.passed && !top ? draw(level + 1) : null;
         show(result.passed ? readyView({ level, face: next, mode, lives: result.lives, before, streak: result.streak, best: result.best, onLeave: () => fx('leaving'), onNext: () => play(level + 1, result.lives, result.streak, result.best, next), onMenu: () => menu() })

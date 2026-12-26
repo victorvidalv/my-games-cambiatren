@@ -6,6 +6,17 @@ import { tier } from '../engine/streak.js';
 const SCALE_STEPS = [0, 2, 4, 7, 9, 11, 14]; // notas de acorde: el acierto sube con la racha y vuelve a partir con más brillo
 export const FX = {
   ...TRAIN,
+  transition: (c, o, t) => hiss(c, o, t, .34, .13, 'bandpass', 420, 2400),
+  record: (c, o, t) => {
+    for (let i = 0; i < 3; i++) tone(c, o, 'bell', t + .76 + .08 * i, .32, 84, .058);
+  },
+  clean: (c, o, t) => {
+    for (let i = 0; i < 12; i++) hiss(c, o, t + .55 + i * .047, .12, .09, 'bandpass', 1900 + i * 260);
+  },
+  lastLife: (c, o, t) => {
+    slide(c, o, t + .42, .6, .15, 145, 41);
+    hiss(c, o, t + .48, .8, .11, 'lowpass', 1600, 180);
+  },
   tap: (c, o, t) => slide(c, o, t, 0.07, 0.2, 620, 480),
   switch: (c, o, t, { side = 0 }) => {
     slide(c, o, t, 0.07, 0.4, side ? 520 : 420, side ? 700 : 300, 'triangle');

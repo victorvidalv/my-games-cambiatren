@@ -10,7 +10,7 @@ import { landscape } from '../ui/landscapes.js';
 import { air } from '../ui/scenery.js';
 import { weather } from '../ui/weather.js';
 import { soundscape } from '../audio/scenery.js';
-import { landscapeAudio, fx, music, hush, drive } from '../audio/index.js';
+import { railEvent, landscapeAudio, fx, music, hush, drive } from '../audio/index.js';
 import { milestone } from '../engine/streak.js';
 import { PASSING } from '../engine/levels.js';
 import { createAmbience } from '../audio/train.js';
@@ -26,7 +26,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   const tip = h('p.tip', { role: 'status' });
   const land = landscape(level, face);
   const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
-  const scene = soundscape(land);
+  const scene = soundscape(land, level);
   const ambience = createAmbience(fx, Math.random, scene.animals);
   music(level); hush(false); drive(false);
   root.replaceChildren(view);
@@ -77,6 +77,8 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   function finish(result) {
     landscapeAudio(null);
     drive(false); hush(false); view.classList.remove('breath');
+    if (!result.lives) fx('lastLife');
+    else if (!result.misses) fx('clean');
     if (result.passed) { board.finale(); fx('finale', { level }); hud.say(`Nivel ${level + 1}`, game.misses ? '¡Superado!' : '¡Perfecto!', true); }
     setTimeout(() => { if (!stopped) { stop(); onEnd(result); } }, result.passed ? 1900 : 1500);
   }
@@ -92,9 +94,12 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
     if (!paused) {
-      if (!game.done) landscapeAudio(scene);
+      if (!game.done) landscapeAudio(scene, game, tall);
       const before = game.streak;
       for (const e of step(game, dt)) {
+        if (e.type === 'spawn' || e.type === 'turn' || e.type === 'arrive') {
+          railEvent(game, { ...e, tunnel: e.type === 'arrive' && game.stationColors[e.station] === PASSING }, tall);
+        }
         if (e.type === 'arrive') { board.arrive(e); hud.update(); fx(e.ok ? 'hit' : 'miss', { streak: e.streak, level }); if (e.ok) cheer(e); else { lost(); if (before >= 5) fx('broken', { level }); } }
         else if (e.type === 'swap') { board.swap(); fx('swap', { level }); }
         else if (e.type === 'turn') { if (e.close) close(e.switch); }

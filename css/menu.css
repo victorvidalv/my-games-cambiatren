@@ -82,3 +82,9 @@
 @keyframes confetti { from { transform: translateY(-20px) rotate(0); } to { transform: translate(40px, 105vh) rotate(640deg); } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
 @media (max-height: 460px) { .ready { --land: 44vh; } .ready-text { height: 66%; } .ready h1 { font-size: 50px; } .ready-actions .play { min-width: 200px; min-height: 56px; font-size: 23px; } }
+@media (max-width: 850px) {
+  .menu .sound-buttons { gap: 5px; }
+  .menu .sound-buttons .round-btn { width: 40px; min-height: 40px; }
+  .menu .side { column-gap: 8px; }
+  .menu .side .play { padding-inline: 12px; }
+}

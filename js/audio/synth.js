@@ -19,7 +19,7 @@ export function createMixer(ctx) {
     g.connect(out); g.connect(send).connect(room);
     return g;
   };
-  return { fx: channel(0.9, 0.12), music: channel(0.55, 0.25) };
+  return { trains: channel(.8, .1), nature: channel(.9, .04), fx: channel(0.9, 0.12), music: channel(0.55, 0.25) };
 }
 const noises = new WeakMap();
 function noise(ctx) {

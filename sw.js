@@ -3,7 +3,7 @@
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '020158568a01';
+const VERSION = '9760cb29495a';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -24,14 +24,32 @@ const FILES = [
   'js/audio/fx.js',
   'js/audio/index.js',
   'js/audio/music.js',
+  'js/audio/rails.js',
+  'js/audio/samples/aurora.mp3',
+  'js/audio/samples/autumn.mp3',
   'js/audio/samples/bell.mp3',
+  'js/audio/samples/canyon.mp3',
   'js/audio/samples/cow.mp3',
   'js/audio/samples/engine.mp3',
+  'js/audio/samples/field.mp3',
+  'js/audio/samples/forest.mp3',
+  'js/audio/samples/gull.mp3',
   'js/audio/samples/horse.mp3',
+  'js/audio/samples/ice.mp3',
+  'js/audio/samples/lake.mp3',
+  'js/audio/samples/lava.mp3',
   'js/audio/samples/meadow.mp3',
+  'js/audio/samples/night.mp3',
   'js/audio/samples/rain.mp3',
+  'js/audio/samples/sand.mp3',
   'js/audio/samples/sea.mp3',
   'js/audio/samples/sheep.mp3',
+  'js/audio/samples/sky.mp3',
+  'js/audio/samples/snow.mp3',
+  'js/audio/samples/station.mp3',
+  'js/audio/samples/storm.mp3',
+  'js/audio/samples/village.mp3',
+  'js/audio/samples/vine.mp3',
   'js/audio/scenery.js',
   'js/audio/synth.js',
   'js/audio/themes.js',

@@ -66,3 +66,8 @@ dialog h2 { font-size: 32px; }
 .sound-buttons { display: flex; gap: 8px; justify-content: center; flex: none; }
 .sound-buttons [aria-pressed=false] { color: #8495a3; position: relative; }
 .sound-buttons [aria-pressed=false]::after { content: ""; position: absolute; width: 30px; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(-45deg); }
+.volumes label { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 3.5em; gap: 6px; align-items: center; font-size: 16px; font-weight: 700; }
+.volumes output { text-align: right; font-variant-numeric: tabular-nums; }
+.volumes input { width: 100%; min-width: 0; height: 40px; margin: 0; touch-action: none; accent-color: #087f71; }
+.volumes { max-height: 94dvh; padding: 22px; }
+@media (max-height: 380px) { .volumes { padding: 12px 18px; } .volumes input { height: 32px; } }
