@@ -35,6 +35,26 @@ dialog.lesson { width: min(600px, 94vw); }
 @media (max-height: 460px) { .lesson-frame { width: 62%; margin: 0 auto; } .lesson .note { font-size: 16px; } }
 .shop-lost { display: none; fill: none; stroke: var(--red); stroke-width: .13; stroke-linecap: round; } .shop-sign.lost .shop-lost { display: block; } .shop-sign.lost .shop-drop { display: none; }
 
+/* Desvíos unidos: la barra y el borde turquesa de los dos discos. */
+.couple { pointer-events: none; } .couple path { fill: none; stroke-linecap: round; }
+.couple-shadow { stroke: #0d2133; stroke-width: .3; opacity: .2; transform: translate(.04px, .08px); } .couple-edge { stroke: #fff; stroke-width: .29; } .couple-rod { stroke: #0b8a8c; stroke-width: .18; } .couple-shine { stroke: #7fdcd8; stroke-width: .04; stroke-dasharray: .16 .14; } .couple-flow { stroke: #d6fffb; stroke-width: .22; opacity: 0; }
+.couple-chain, .victim-body, .ghost-body { transform-box: fill-box; transform-origin: center; }
+.couple-chain circle { fill: #0b8a8c; stroke: #fff; stroke-width: .07; } .couple-chain rect { fill: none; stroke: #fff; stroke-width: .06; }
+.switch.coupled .switch-disc { stroke: #0b8a8c; stroke-width: .15; }
+
+/* Rescates: el disco, el anillo que se acorta y quien pide ayuda. */
+.victim { cursor: pointer; outline: none; } .victim-disc { fill: #fff8ec; stroke: #fff; stroke-width: .13; }
+.victim-ring { fill: none; stroke: #e0701a; stroke-width: 11; stroke-dasharray: 100 100; } .victim:focus-visible .victim-disc { stroke: var(--ink); }
+.victim-alert circle { fill: #e0701a; stroke: #fff; stroke-width: .06; } .victim-alert path { fill: none; stroke: #fff; stroke-width: .075; stroke-linecap: round; }
+.victim-alert circle, .victim-alert path { transform-box: view-box; animation: victim-alert .5s ease-in-out infinite alternate; } @keyframes victim-alert { to { transform: scale(1.18); } }
+.cutout * { stroke: #fff !important; fill: #fff !important; stroke-width: .13 !important; stroke-linejoin: round; } .cutout [fill="none"] { fill: none !important; stroke-width: .19 !important; }
+.wave-left, .wave-right { transform-box: view-box; animation: wave-arm .28s ease-in-out infinite alternate; } .wave-left { transform-origin: -.12px 0; } .wave-right { transform-origin: .12px 0; animation-delay: -.14s; } @keyframes wave-arm { from { transform: rotate(-11deg); } to { transform: rotate(13deg); } }
+.nervous { animation: nervous .36s ease-in-out infinite alternate; } @keyframes nervous { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(-.025px); } }
+.victim .graze { animation: none; } .ghost { pointer-events: none; } .puff.spooky { fill: url(#humo-fantasma); }
+.demo-saved { animation: demo-saved 3.6s linear infinite; } @keyframes demo-saved { 0%, 40% { opacity: 1; transform: none; } 50%, 96% { opacity: 0; transform: translateY(-.9px); } 100% { opacity: 1; transform: none; } }
+.lesson .demo-saved ~ g .demo-tap { animation: demo-tap-soon 3.6s ease-out infinite; } @keyframes demo-tap-soon { 0%, 34% { opacity: 0; transform: scale(1); } 35% { opacity: 1; } 50%, 100% { opacity: 0; transform: scale(1.8); } }
+.demo-tap.twice { animation: demo-tap-first 3.5s ease-out infinite; } @keyframes demo-tap-first { 0% { opacity: 1; transform: scale(1); } 20%, 100% { opacity: 0; transform: scale(1.8); } }
+
 /* Estaciones conectadas. */
 .link, .link-ball { pointer-events: none; }
 .link-edge { fill: none; stroke: #fff; stroke-width: .22; } .link-shadow { fill: none; stroke: #0d2133; stroke-width: .24; opacity: .09; } .link-lines { fill: none; stroke: #c9b4f0; stroke-width: .028; stroke-dasharray: .1 .08; } .link-floor { fill: #e6dbfa; stroke: #7a3fd0; stroke-width: .11; } .link-stem { stroke: #7a3fd0; stroke-width: .2; }
@@ -46,4 +66,4 @@ dialog.lesson { width: min(600px, 94vw); }
 @keyframes demo-half { 0% { opacity: 1; } 50% { opacity: 0; } }
 .demo-up { --y: 1.05px; animation: demo-road 7s linear infinite; } .demo-down { --y: 3.05px; animation: demo-road 7s 3.5s linear infinite backwards; }
 @keyframes demo-road { 0% { transform: translate(-1.2px, 2.05px); opacity: 1; } 22% { transform: translate(3.9px, 2.05px); } 32% { transform: translate(6.1px, var(--y)); } 42% { transform: translate(8.2px, var(--y)); opacity: 1; } 43%, 100% { transform: translate(8.2px, var(--y)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .demo-up, .demo-down, .demo-first, .demo-second, .link-disc.soon { animation: none; } .demo-down { display: none; } .demo-up { transform: translate(1.6px, 2.05px); } }
+@media (prefers-reduced-motion: reduce) { .wave-left, .wave-right, .nervous, .victim-alert circle, .victim-alert path, .demo-saved { animation: none; } .demo-up, .demo-down, .demo-first, .demo-second, .link-disc.soon { animation: none; } .demo-down { display: none; } .demo-up { transform: translate(1.6px, 2.05px); } }

@@ -1,51 +1,55 @@
 /**
- * Elige el programa de cada nivel: la espera de los momentos tranquilos (`max`) y el número de programa (`plan`).
- * Solo sirven los justos: que siempre den el tiempo para decidir que promete el nivel (`calm`) y que salgan todos los colores.
- * De esos, gana el que cae más cerca de la curva de dificultad del modo (`marginOf`) y no tiene un momento que castigue de más:
- * la persona para la que está pensado el modo pierde lo que toca (`COST`, trenes en el nivel 1 y en el 15) y quien juega mejor, menos.
- * Las otras versiones de un nivel tienen que costar lo mismo que su A.
- * `npm run calibrar`, o un solo modo: `node tests/calibrar.js normal`. Con un nivel al final, solo ese: `... normal 8`;
- * y con la versión (B a E, ver versions.js), solo esa: `... normal 3 C`.
+ * Elige el programa de cada tablero: la espera de los momentos tranquilos (`max`) y el número de programa (`plan`).
+ * Solo sirven los justos: que siempre den el tiempo para decidir que promete el nivel (`calm`), que salgan todos los colores y, desde el
+ * nivel 4, que nunca pasen más de IDLE segundos sin nada que tocar y que las mecánicas se usen de verdad (`used`).
+ * De esos gana el que cae más cerca de las dos curvas del modo: el margen (`marginOf`) y los trenes que pierde la persona para la que está
+ * pensado (`costOf`). Las tres versiones de un nivel apuntan a lo mismo, así cuestan igual.
+ * `npm run calibrar -- dificil` calcula un modo; con un nivel y una versión, solo esos: `npm run calibrar -- dificil 8 C`.
+ * Escribe una línea por tablero, con el `program` que hay que copiar.
  */
-import { MAPS, MODES, levelDef, marginOf, versionsOf } from '../js/engine/levels.js';
-import { VERSIONS } from '../js/engine/versions.js';
+import { MODES, levelDef, marginOf, versionsOf } from '../js/engine/levels.js';
 import { decisions } from '../js/engine/fair.js';
 import { createGame, finalColor } from '../js/engine/game.js';
-import { margin, playAs, PEOPLE } from './robot.js';
-const WIDE = [1.5, 1.7, 1.9, 2.1, 2.3, 2.5], PLANS = 400, TRY = 14; // WIDE: cuántas veces el mínimo es el máximo
+import { margin, playAs, costOf, idle, PEOPLE, FOR, IDLE } from './robot.js';
+const WIDE = [1.45, 1.7, 1.95, 2.2, 2.45, 2.65], PLANS = 500, TRY = 5, GOOD = 0.1; // WIDE: cuántas veces el mínimo es el máximo
 
-const COST = { normal: ['casual', 0.06, 0.6, 'buena'], dificil: ['buena', 0.05, 0.7, 'experta'], experto: ['experta', 0.03, 0.8, null] };
-const misses = (who, game, n = 300) => { let lost = 0; for (let seed = 1; seed <= n; seed++) lost += playAs(PEOPLE[who], { ...game, seed: seed + 9000 }).misses; return lost / n; };
+/** Las mecánicas del tablero tienen que verse varias veces, no solo estar. */
+const used = ({ queue, def }) => (!def.rescue || queue.filter((t) => t.rescue).length >= 4) && (!def.second || queue.filter((t) => t.paints.some((p) => p.edge === def.second.edge)).length >= 4);
 
-function best(level, mode, version = 0) {
-  const set = (max, plan = 1) => { if (version) VERSIONS[level][version - 1].programs[mode] = [max, plan]; else { MODES[mode].max[level] = max; MODES[mode].plan[level] = plan; } };
-  const { calm, gap: [min] } = levelDef(level, mode, version), want = marginOf(level, mode), found = [];
-  for (const wide of WIDE) {
+function best(level, mode, version) {
+  const board = versionsOf(level, mode)[version], { calm, gap: [min] } = levelDef(level, mode, version), want = marginOf(level, mode), cost = costOf(level, mode), found = [];
+  const measure = (f, games, from) => {
+    board.program = [f.max, f.plan];
+    const dealt = createGame({ level, mode, version, lives: 99 });
+    f.sale = margin(level, mode, games, from, f.plan, version); f.pierde = 0;
+    for (let seed = 1; seed <= games * 3; seed++) f.pierde += playAs(PEOPLE[FOR[mode]], { level, mode, dealt, lives: 99, seed: seed + from }).misses / (games * 3);
+    f.off = Math.abs(Math.log(f.sale / want)) + 0.35 * Math.abs(Math.log((f.pierde + 0.12) / (cost + 0.12)));
+  };
+  const search = (tries, from) => WIDE.forEach((wide) => {
     const max = Math.round(min * wide * 100) / 100;
-    set(max);
-    for (let plan = 1, n = 0; plan <= PLANS && n < TRY; plan++) {
-      const g = createGame({ level, mode, plan, version });
-      if (g.breath < calm || decisions(g).some((d) => d.by - d.from < 0.65) || new Set(g.queue.map(finalColor)).size < g.stationColors.length) continue;
-      n++; found.push({ plan, max, off: Math.abs(margin(level, mode, 40, 1, plan, version) / want - 1) });
+    board.program = [max, 1];
+    for (let plan = from, n = 0; plan <= from + PLANS && n < tries; plan++) {
+      const g = createGame({ level, mode, plan, version }), taps = decisions(g);
+      if (g.breath < calm || taps.some((d) => d.by - d.from < 0.65) || new Set(g.queue.map(finalColor)).size < g.stationColors.filter(Boolean).length) continue;
+      if ((level >= 3 && idle(taps) > IDLE) || !used(g)) continue;
+      n++; const f = { max, plan }; found.push(f); measure(f, 12, 1);
     }
+  });
+  // Los mejores se miden de nuevo con muchas más partidas. Si ninguno queda cerca, se busca más.
+  let top = [];
+  for (const [tries, from] of [[TRY, 1], [TRY * 2, 1000], [TRY * 3, 2000]]) {
+    search(tries, from);
+    top = found.filter((f) => !f.sure).sort((a, b) => a.off - b.off).slice(0, 6).concat(top);
+    for (const f of top) if (!f.sure) { f.sure = true; measure(f, 90, 5000); }
+    if (top.some((f) => f.off < GOOD)) break;
   }
-  const twin = version ? misses(COST[mode][0], { level, mode, dealt: createGame({ level, mode, lives: 99 }) }, 800) : 0;
-  // Los mejores se miden de nuevo con muchas más partidas.
-  for (const f of found.sort((a, b) => a.off - b.off).slice(0, 16)) {
-    set(f.max); f.sale = margin(level, mode, 200, 500, f.plan, version);
-    const [who, from, to, better] = COST[mode], k = level / (MAPS.length - 1), cost = version ? twin : from * (to / from) ** k, game = { level, mode, dealt: createGame({ level, mode, plan: f.plan, lives: 99, version }) };
-    f.pierde = misses(who, game);
-    const spike = better ? Math.max(0, misses(better, game) - cost * 0.35 - 0.04) : 0;
-    f.off = Math.abs(f.sale / want - 1) + Math.abs(Math.log((f.pierde + 0.05) / (cost + 0.05))) * (version ? 0.4 : 0.2) + spike;
-  }
-  const [top] = found.filter((f) => f.sale).sort((a, b) => a.off - b.off);
-  set(top.max, top.plan);
-  return { mode, level: level + 1, version: 'ABCDE'[version], min, max: top.max, plan: top.plan, quiere: want, sale: top.sale, pierde: top.pierde };
+  if (!top.length) return { mode, level: level + 1, version: 'ABC'[version], error: 'ningún programa sirve' };
+  const { max, plan, sale, pierde } = top.sort((a, b) => a.off - b.off)[0];
+  return { mode, level: level + 1, version: 'ABC'[version], program: [max, plan], quiere: +want.toFixed(2), sale: +sale.toFixed(2), cuesta: +cost.toFixed(2), pierde: +pierde.toFixed(2), justos: found.length };
 }
-for (const mode of Object.keys(MODES)) {
-  if (process.argv[2] && process.argv[2] !== mode) continue;
-  const only = Number(process.argv[3]), version = Math.max(0, 'ABCDE'.indexOf(process.argv[4] ?? 'A'));
-  if (version >= versionsOf(only - 1 || 0).length) throw new Error('Ese nivel no tiene esa versión');
-  MAPS.forEach((_, level) => { if (!only || only === level + 1) { const r = best(level, mode, version); if (only) console.log(JSON.stringify(r)); } });
-  if (!only) console.log(`${mode}\n    max: [${MODES[mode].max.join(', ')}],\n    plan: [${MODES[mode].plan.join(', ')}]`);
+const [, , mode, only, letter] = process.argv;
+if (!MODES[mode]) throw new Error(`Falta el modo: ${Object.keys(MODES).join(', ')}`);
+for (let level = 0; level < 15; level++) for (let version = 0; version < 3; version++) {
+  if ((only && level + 1 !== Number(only)) || (letter && 'ABC'[version] !== letter)) continue;
+  console.log(JSON.stringify(best(level, mode, version)));
 }

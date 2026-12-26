@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createGame, step, toggle, finalColor, trainPoint, LIVES } from '../js/engine/game.js';
 import { turnRoom } from '../js/engine/rules.js';
 import { MAPS, MODES, levelDef, versionsOf, PASSING } from '../js/engine/levels.js';
-import { play, climb, PEOPLE } from './robot.js';
+import { play } from './robot.js';
+import { each } from './tableros.js';
 
 const run = (game, seconds) => { const ev = []; for (let t = 0; t < seconds; t += 1 / 60) ev.push(...step(game, 1 / 60)); return ev; };
 
@@ -35,14 +36,14 @@ test('un tren que va pasando sobre el círculo se desvía al tocarlo, hasta que 
   assert.equal(toggle(gone.g, 99), false);
 });
 test('en todos los mapas se puede desviar al menos hasta la mitad del tren, nunca hay dos sobre el mismo círculo, y el taller queda más allá', () => {
-  for (const mode of Object.keys(MODES)) MAPS.forEach((_, level) => versionsOf(level).forEach((_, version) => {
-    const g = createGame({ level, version, mode }), name = `${mode} ${level + 1}${'ABCDE'[version]}`;
+  each(() => true, (v, name) => {
+    const g = createGame(v);
     g.net.switches.forEach((sw, id) => {
       const room = turnRoom(g.net, id);
       assert.ok(room > 1.125, `${name}: ${room}`); assert.ok(room < g.def.gap[0] * g.def.speed, name);
-      for (const { edge } of sw.exits) if (g.def.shop?.edge === edge) assert.ok(g.def.shop.at > room, `taller ${name}: ${g.def.shop.at}`);
+      for (const { edge } of sw.exits) for (const shop of g.def.shops) if (shop.edge === edge) assert.ok(shop.at > room, `taller ${name}: ${shop.at}`);
     });
-  }));
+  });
 });
 test('cada error cuesta una vida; al perder la última se termina y dice qué pasó', () => {
   const game = createGame({ level: 0 }), all = [];
@@ -73,7 +74,7 @@ for (const mode of Object.keys(MODES)) MAPS.forEach((_, i) => {
     const seen = new Set();
     const r = play({ level: i, mode, onStep: (_, ev) => ev.forEach((e) => e.type === 'arrive' && seen.add(e.train.color)) });
     assert.ok(r.passed && r.hits === r.total);
-    assert.equal(seen.size, createGame({ level: i }).net.stations.length);
+    assert.deepEqual([...seen].sort(), createGame({ level: i, mode }).stationColors.filter(Boolean).sort());
   });
   test(`${mode}, nivel ${i + 1}: los trenes nunca se montan uno sobre otro`, () => {
     play({ level: i, mode, dt: 1 / 20, onStep: (game) => {
@@ -84,10 +85,9 @@ for (const mode of Object.keys(MODES)) MAPS.forEach((_, i) => {
 });
 test('son 15 niveles y cada uno trae más trenes y más rápidos', () => {
   assert.equal(MAPS.length, 15);
-  const stations = (l) => l.map.join('').split('o').length;
   for (const mode of Object.keys(MODES)) for (let i = 1; i < MAPS.length; i++) {
     const a = levelDef(i - 1, mode), b = levelDef(i, mode);
-    assert.ok(b.trains > a.trains && b.speed > a.speed && stations(b) >= stations(a), `${mode} ${i + 1}`);
+    assert.ok(b.trains > a.trains && b.speed > a.speed, `${mode} ${i + 1}`);
   }
 });
 test('en el mismo nivel, experto pide más que difícil, y difícil más que normal', () => {
@@ -96,38 +96,30 @@ test('en el mismo nivel, experto pide más que difícil, y difícil más que nor
     assert.ok(a.trains < b.trains && b.trains < c.trains && a.speed < b.speed && b.speed < c.speed && a.gap[0] > b.gap[0] && b.gap[0] > c.gap[0] && a.calm > b.calm && b.calm > c.calm);
   }
 });
+/** Desvíos de cada modo, nivel por nivel: lo que pidió el plan. */
+test('Normal tiene de 2 a 4 desvíos, Difícil de 3 a 5 y Experto de 4 a 6, y nunca bajan al subir', () => {
+  for (const [mode, { switches: [few, many] }] of Object.entries(MODES)) {
+    const n = MAPS.map((_, level) => versionsOf(level, mode).map((_, version) => createGame({ level, mode, version }).switches.length));
+    n.forEach((of, i) => assert.equal(new Set(of).size, 1, `${mode} ${i + 1}: las versiones tienen ${of}`));
+    assert.deepEqual([n[0][0], n.at(-1)[0]], [few, many], mode);
+    n.forEach(([x], i) => assert.ok(!i || x >= n[i - 1][0], `${mode} ${i + 1}`));
+  }
+  assert.deepEqual([2, 3, 4], Object.values(MODES).map((m) => m.switches[0])); assert.deepEqual([4, 5, 6], Object.values(MODES).map((m) => m.switches[1]));
+});
 /** Segundos por toque con los que cada modo se tiene que poder ganar hasta el último nivel. */
 const REST = { normal: 1, dificil: 0.75, experto: 0.55 };
 test('ningún nivel es imposible: a un ritmo de toques razonable se ganan casi todas las partidas', () => {
-  for (const mode of Object.keys(MODES)) for (let i = 0; i < MAPS.length; i++) {
+  each(() => true, (v, name) => {
     let wins = 0;
-    for (let k = 0; k < 20; k++) wins += play({ level: i, mode, rest: REST[mode] * (0.8 + k * 0.01), look: 3, dt: 1 / 30 }).misses < 3;
-    assert.ok(wins >= 17, `${mode} ${i + 1}: ${wins} de 20`);
-  }
+    for (let k = 0; k < 20; k++) wins += play({ ...v, rest: REST[v.mode] * (0.8 + k * 0.01), look: 3, dt: 1 / 30 }).misses < 3;
+    assert.ok(wins >= 17, `${name}: ${wins} de 20`);
+  });
 });
-/** Subidas completas de personas de mentira (ver robot.js): cada modo tiene que costar lo que promete. */
-test('normal se termina, difícil pide jugar bien, experto pide ser experto, y no perder ni un corazón cuesta en todos', () => {
-  const done = {}, runs = (who, mode) => (done[who + mode] ??= Array.from({ length: 300 }, (_, i) => climb(PEOPLE[who], mode, i + 500)));
-  const rate = (who, mode, ok) => runs(who, mode).filter(ok).length / 300;
-  const top = (r) => r.top, clean = (r) => r.top && r.lives === LIVES;
-  const between = (x, a, b, what) => assert.ok(x >= a && x <= b, `${what}: ${x.toFixed(2)}`);
-  between(rate('casual', 'normal', top), 0.55, 0.92, 'normal, jugador tranquilo termina');
-  between(rate('buena', 'normal', top), 0.9, 1, 'normal, buen jugador termina');
-  between(rate('casual', 'dificil', top), 0, 0.12, 'difícil, jugador tranquilo termina');
-  between(rate('buena', 'dificil', top), 0.7, 0.98, 'difícil, buen jugador termina');
-  between(rate('buena', 'experto', top), 0, 0.1, 'experto, buen jugador termina');
-  between(rate('experta', 'experto', top), 0.7, 0.98, 'experto, jugador experto termina');
-  // La subida perfecta es el gran reto de cada modo.
-  between(rate('casual', 'normal', clean), 0, 0.1, 'normal, jugador tranquilo sin perder un corazón');
-  between(rate('buena', 'dificil', clean), 0, 0.15, 'difícil, buen jugador sin perder un corazón');
-  between(rate('experta', 'experto', clean), 0, 0.15, 'experto, jugador experto sin perder un corazón');
-});
-
 test('el tren negro está en los 15 niveles y su destino no es una estación más', async () => {
   for (const mode of Object.keys(MODES)) for (let level = 0; level < MAPS.length; level++) {
     const g = createGame({ level, mode });
     assert.equal(g.stationColors.filter((c) => c === PASSING).length, 1);
-    assert.equal(new Set(g.stationColors).size, g.net.stations.length);
+    const open = g.stationColors.filter(Boolean); assert.equal(new Set(open).size, open.length);
     assert.ok(g.queue.some((t) => finalColor(t) === PASSING), `${mode} ${level + 1} sin tren negro`);
   }
 });

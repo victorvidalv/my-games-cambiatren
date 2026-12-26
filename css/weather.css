@@ -1,8 +1,8 @@
-/* El clima (js/ui/weather.js). Va y viene despacio: `comes` lo trae y se lo lleva. */
-.weather { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+/* El clima (js/ui/weather.js). Solo se dibuja el que toca (`on`): entra y se va despacio, y después queda oculto para no gastar. */
+.weather { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; opacity: 0; visibility: hidden; transition: opacity 4s ease-in-out, visibility 0s 4s; }
+.weather.on { opacity: 1; visibility: visible; transition: opacity 4s ease-in-out, visibility 0s; } .weather:not(.on) * { animation-play-state: paused !important; } .weather.on * { animation-play-state: running; }
+.sky { display: contents; }
 .weather > * { position: absolute; }
-.rain, .storm { animation: comes 46s ease-in-out infinite; } .snowfall, .blizzard { animation: comes 60s ease-in-out infinite; }
-@keyframes comes { 0% { opacity: 0; } 7%, 66% { opacity: 1; } 78%, 100% { opacity: 0; } }
 .tint { inset: 0; background: #2b4a663d; } .storm .tint { background: #22384f40; }
 .sheet { inset: -260px; background-repeat: repeat; will-change: transform; }
 
@@ -29,7 +29,7 @@
 @keyframes gust { 0%, 35% { transform: translateX(55%); } 80%, 100% { transform: translateX(-55%); } }
 
 /* Niebla y viento de arena: bancos anchos que cruzan despacio, siempre bajo las vías. Cada lámina avanza justo un azulejo. */
-.fog, .sand { --bank: #ffffff8c; --thin: #ffffff4d; animation: comes 60s ease-in-out infinite; } .sand { --bank: #c08a4e73; --thin: #c08a4e40; }
+.fog, .sand { --bank: #ffffff8c; --thin: #ffffff4d; } .sand { --bank: #c08a4e73; --thin: #c08a4e40; }
 .fog { background: #eef4f73d; } .sand { background: #c98f5226; }
 .fog.dim { --bank: #a9bbd838; --thin: #a9bbd81f; background: #8fa3c41f; }
 .bank { inset: 0 -900px 0 0; background-size: 900px 620px; will-change: transform; animation: bank 38s linear infinite;

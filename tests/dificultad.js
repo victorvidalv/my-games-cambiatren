@@ -1,6 +1,6 @@
-/** Mide la dificultad con personas de mentira (ver robot.js): `npm run dificultad`. */
+/** Mide la dificultad con personas de mentira (ver robot.js): `npm run dificultad`, o con un modo: `npm run dificultad -- experto`. Cada nivel es el promedio de sus tres versiones. */
 import { MAPS, MODES, levelDef } from '../js/engine/levels.js';
-import { LIVES } from '../js/engine/game.js';
+import { createGame, LIVES } from '../js/engine/game.js';
 import { playAs, climb, PEOPLE } from './robot.js';
 const GAMES = 60, CLIMBS = 100;
 const people = Object.entries(PEOPLE), cell = (x, n = 9) => String(x).padStart(n);
@@ -10,9 +10,10 @@ for (const [mode, { label }] of Object.entries(MODES)) {
   console.log('nivel       trenes  veloc.  dura ', people.map(([p]) => cell(p)).join(''));
   MAPS.forEach((l, level) => {
     let time = 0;
+    const dealt = [0, 1, 2].map((version) => createGame({ level, mode, version, lives: 99 }));
     const lost = people.map(([, who]) => {
       let n = 0;
-      for (let seed = 1; seed <= GAMES; seed++) { const r = playAs(who, { level, mode, seed, lives: 99 }); n += r.misses; time = r.time; }
+      for (let seed = 1; seed <= GAMES; seed++) { const version = seed % 3, r = playAs(who, { level, mode, version, seed, lives: 99, dealt: dealt[version] }); n += r.misses; time = r.time; }
       return cell((n / GAMES).toFixed(2));
     });
     const def = levelDef(level, mode);

@@ -19,9 +19,13 @@ export function saveClimb(mode, lost) {
   if (before === null || lost < before) write({ ...all, cima: { ...all.cima, [mode]: lost } });
   return before;
 }
-/** Lo último que salió en cada nivel (ver pickVersion). `what`: 'versiones' o 'climas'. Quien ya había jugado un nivel antes de que hubiera versiones conoce la primera. */
-export const loadRecent = (what, level) => { const all = read(); return all[what]?.[level] ?? (['normal', 'dificil', 'experto'].some((m) => all[m]?.[level]) ? [0] : []); };
-export const saveRecent = (what, level, recent) => { const all = read(); write({ ...all, [what]: { ...all[what], [level]: recent } }); };
+/**
+ * Lo último que salió en cada nivel de cada modo (ver pickVersion). `what`: 'versiones' o 'climas'. Los de Normal se guardan sin el
+ * nombre del modo, como cuando los tres compartían tableros; quien ya había jugado un nivel de Normal conoce su primera versión.
+ */
+const shelf = (what, mode) => (mode === 'normal' ? what : `${what}-${mode}`);
+export const loadRecent = (what, mode, level) => { const all = read(); return all[shelf(what, mode)]?.[level] ?? (mode === 'normal' && all.normal?.[level] ? [0] : []); };
+export const saveRecent = (what, mode, level, recent) => { const all = read(), key = shelf(what, mode); write({ ...all, [key]: { ...all[key], [level]: recent } }); };
 /** Novedades que ya se explicaron en este aparato. */
 export const seenLesson = (name) => !!read().visto?.[name];
 export const markLesson = (name) => { const all = read(); write({ ...all, visto: { ...all.visto, [name]: true } }); };

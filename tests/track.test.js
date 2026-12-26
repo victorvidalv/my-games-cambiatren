@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMap, pointAt } from '../js/engine/track.js';
-import { MAPS, COLORS, versionsOf } from '../js/engine/levels.js';
+import { COLORS } from '../js/engine/levels.js';
+import { BOARDS } from './tableros.js';
 
 const near = (a, b, msg) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-6, msg);
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -18,14 +19,13 @@ test('rechaza vías cortadas, sueltas y mapas sin túnel', () => {
   assert.throws(() => parseMap(['.──o']), /túnel/);
 });
 
-MAPS.flatMap((_, i) => versionsOf(i).map((level, v) => ({ level, i, v }))).forEach(({ level, i, v }) => {
-  const net = parseMap(level.map);
-  const name = `mapa ${i + 1}${'ABCDE'[v]} (${level.name})`;
+BOARDS.forEach(({ board, name }) => {
+  const net = parseMap(board.map), closed = board.turns?.length ?? 0; // de las que se turnan, una está cerrada y no tiene color
   test(`${name}: se llega a cada estación por un camino único`, () => {
     assert.equal(new Set(net.reach).size, net.stations.length);
     assert.equal(net.reach.length, net.stations.length);
     assert.equal(net.switches.length, net.stations.length - 1);
-    assert.ok(net.stations.length <= 5 && COLORS.length === 5, 'cinco colores como máximo');
+    assert.ok(net.stations.length - closed <= 5 && COLORS.length === 5, 'cinco colores como máximo');
     for (const s of net.stations) {
       let edge = net.edges[net.root];
       while (edge.to.type === 'switch') edge = net.edges[net.switches[edge.to.id].exits.find((e) => e.reach.includes(s.id)).edge];

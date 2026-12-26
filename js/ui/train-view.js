@@ -3,7 +3,7 @@ import { s, calm } from './dom.js';
 import { bake, baked, sprite } from './sprites.js';
 import { PAINT } from './paint.js';
 import { trainPoint } from '../engine/game.js';
-import { PASSING } from '../engine/levels.js';
+import { COLORS, PASSING } from '../engine/levels.js';
 import { MOUTH } from './tunnels.js';
 
 const SIZE = 1.3;
@@ -59,7 +59,7 @@ export const loco = (color) => { const { body, wheels, rods } = parts(color); re
 const quick = (color) => (baked(`${color}-rods`) ? s('g.loco', { transform: 'scale(.01)' }, sprite(`${color}-body`), parts(color).wheels, sprite(`${color}-rods`)) : loco(color));
 export async function bakeTrains() {
   await bake('shadow', shadow());
-  for (const color of Object.keys(PAINT)) {
+  for (const color of COLORS) {
     const { body, rods } = parts(color), needs = [`chapa-${color}`, `muro-${color}`, 'vidrio'];
     await bake(`${color}-body`, body, needs);
     await bake(`${color}-rods`, rods, needs);
@@ -90,8 +90,8 @@ export function trainView(game, geo, train, color = train.color) {
       face += Math.max(-0.25, Math.min(0.25, toward - face));
       // Al entrar a la estación se achica, para quedar oculto bajo ella.
       const edge = game.net.edges[train.route.at(-1)], left = edge.length - train.d + (AXLES[0] + AXLES[1]) / 2;
-      const to = edge.to.type === 'station' ? game.stationColors[edge.to.id] : null, through = to === PASSING;
-      const k = SIZE * (to && !through ? Math.min(1, Math.max(0, 0.3 + left / 0.85)) : 1);
+      const home = edge.to.type === 'station', through = home && game.stationColors[edge.to.id] === PASSING;
+      const k = SIZE * (home && !through ? Math.min(1, Math.max(0, 0.3 + left / 0.85)) : 1);
       el.setAttribute('transform', `translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${((angle * 180) / Math.PI + (passing && !calm() ? Math.sin(train.run * 5) * 1.6 : 0)).toFixed(1)}) scale(${k.toFixed(3)} ${(k * face).toFixed(3)})`);
       // La sombra cae siempre hacia el mismo lado de la pantalla, aunque el tren gire o mire al revés.
       if (k) dim.setAttribute('transform', `translate(${((SHADE.x * cos + SHADE.y * sin) / k).toFixed(3)} ${((SHADE.y * cos - SHADE.x * sin) / (k * (face || 1))).toFixed(3)})`);

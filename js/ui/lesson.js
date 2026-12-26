@@ -1,8 +1,9 @@
 /** Explica una novedad la primera vez que aparece: un dibujo que la muestra funcionando y dos frases. */
 import { h, s } from './dom.js';
 import { loco } from './train-view.js';
-import { paintShop, signalPost, barrier, link } from './yard.js';
-import { station } from './buildings.js';
+import { paintShop, signalPost, barrier, link, coupling } from './yard.js';
+import { victim, ghost } from './rescue.js';
+import { station, stationFor } from './buildings.js';
 import { SIGNAL } from '../engine/levels.js';
 
 /** Vía completa sobre una línea de puntos `[x, y]`: balasto, durmientes cada cuarto de casilla y dos rieles. */
@@ -37,17 +38,40 @@ const LESSONS = {
       place(4.5, 0.72, s('g.demo-signal', {}, post.el, s('circle.demo-red', { cy: -0.19, r: 0.135 }), s('circle.demo-off', { cy: 0.19, r: 0.135 }))), place(4.5, 0.72, s('circle.demo-tap', { r: 0.6 }))),
       text: [`Tócalo y por ${SIGNAL.hold} segundos no sale ningún tren del túnel. Los que ya salieron van más lento.`, `Partes con un uso y recuperas otro cada ${SIGNAL.refill} trenes. ¡Guárdalo para el momento justo!`] };
   },
-  swap: () => {
-    const a = { x: 8.2, y: 1.15 }, b = { x: 8.2, y: 3.15 }, joined = link(a, b, { x: 5.4, y: 2.15 });
-    const roads = track(flat(-1, 3.9, 2.15), ...[1.15, 3.15].map((y) => [...bend(3.9, 2.15, 6.1, y), ...flat(6.1, 8.2, y).slice(1)]));
-    const home = (c, first, second) => place(c.x, c.y, [s('g.demo-first', {}, station(first)), s('g.demo-second', {}, station(second))]);
-    const needle = (y) => [s('path.needle', { d: `M-.4 0Q0 0 .24 ${y * 0.8}` }), s('path.needle-tip', { d: 'M.13 0-.09-.17V.17z', transform: `translate(.27 ${y * 0.9}) rotate(${Math.sign(y) * 45})` })];
-    return { title: 'Estaciones conectadas', art: s('svg.lesson-art', { viewBox: '0 0 10 4.3', role: 'img', 'aria-label': 'Entra un tren rojo y las dos estaciones se cambian el color' }, joined.plate, roads,
-      s('g.demo-up', {}, loco('rojo')), s('g.demo-down', {}, loco('rojo')), place(3.9, 2.15, [s('circle.switch-disc', { r: 0.6 }), s('g.demo-first', {}, needle(-0.3)), s('g.demo-second', {}, needle(0.3))]),
-      home(a, 'rojo', 'amarillo'), home(b, 'amarillo', 'rojo'), joined.badge),
-      text: ['Estas dos estaciones están unidas. Cada vez que entra un tren a una, se cambian los colores entre ellas.', 'Mira dónde quedó el color antes de mover el desvío.'] };
+  second: () => {
+    const [one, two] = [paintShop(), paintShop()], home = station('azul');
+    one.show('amarillo'); two.show('azul');
+    return { title: 'Doble taller', art: picture('Un tren rojo sale amarillo del primer taller y azul del segundo', half('antes', -2, 4), half('entre', 2, 2.7), half('despues', 4.7, 8), rail(1.5),
+      s('g', { 'clip-path': 'url(#antes)' }, big('rojo', 'demo-in')), s('g', { 'clip-path': 'url(#entre)' }, big('amarillo', 'demo-in')), s('g', { 'clip-path': 'url(#despues)' }, big('azul', 'demo-out')), place(2, 1.5, one.el), place(4.7, 1.5, two.el), place(7.1, 1.4, home)),
+      text: ['Ahora hay dos talleres, y un tren puede pasar por los dos.', 'Sigue el color que se ve hasta el taller siguiente: su letrero avisa con cuál va a salir.'] };
   },
+  rescue: () => {
+    const who = victim('boy');
+    who.left(0.7);
+    return { title: '¡Alguien en la vía!', art: picture('Un toque salva a un niño que está en la vía antes de que llegue el tren', rail(1.6), big('verde', 'demo-in'), place(4.6, 1.6, s('g.demo-saved', {}, who.el)), place(4.6, 1.6, s('circle.demo-tap', { r: 0.68 })), place(7.2, 1.25, s('g', { transform: 'scale(1.5)' }, ghost()))),
+      text: ['A veces una persona o un animal queda en la vía. Tócalo antes de que llegue el tren y se pone a salvo.', 'Si no alcanzas, un fantasma se sube al tren, y cuando llegue pierdes una vida.'] };
+  },
+  link: () => {
+    const [a, b] = [{ x: 2.6, y: 1.35 }, { x: 6.4, y: 2.95 }], rod = coupling(a, b, []);
+    const fork = ({ x, y }, ends) => [flat(-1, x, y), ...ends.map((to) => [...bend(x, y, x + 2, to), ...flat(x + 2, 11, to).slice(1)])], roads = track(...fork(a, [0.55, 1.75]), ...fork(b, [2.6, 3.75]));
+    const needle = (k) => [s('path.needle', { d: `M-.4 0Q0 0 .3 ${k * 0.22}` }), s('path.needle-tip', { d: 'M.13 0-.09-.17V.17z', transform: `translate(.32 ${k * 0.24}) rotate(${k * 35})` })];
+    const disc = ({ x, y }, k) => place(x, y, s('g.switch.coupled', {}, s('circle.switch-disc', { r: 0.6 }), s('g.demo-first', {}, needle(k)), s('g.demo-second', {}, needle(-k))));
+    return { title: 'Desvíos unidos', art: s('svg.lesson-art', { viewBox: '0 0 10 4.3', role: 'img', 'aria-label': 'Se toca un desvío y el otro también cambia' }, roads, rod.el, disc(a, -1), disc(b, 1), place(a.x, a.y, s('circle.demo-tap.twice', { r: 0.6 }))),
+      text: ['Estos dos desvíos están unidos por una barra: tocas uno y se mueven los dos.', 'Mira qué tren llega primero a cada uno antes de tocar.'] };
+  },
+  turn: () => swapping(['rojo', null], 'Estaciones que se turnan', 'Entra un tren rojo a la estación roja: se cierra y se abre la otra', ['Estas dos son la misma estación: una abierta y la otra cerrada. Cada vez que entra un tren, se turnan.', 'A la cerrada no se puede entrar. Mira cuál quedó abierta antes de mover el desvío.']),
+  swap: () => swapping(['rojo', 'amarillo'], 'Estaciones conectadas', 'Entra un tren rojo y las dos estaciones se cambian el color', ['Estas dos estaciones están unidas. Cada vez que entra un tren a una, se cambian los colores entre ellas.', 'Mira dónde quedó el color antes de mover el desvío.']),
 };
+/** Dos estaciones que cambian con cada tren: `colors` son los de arriba y abajo al empezar. */
+function swapping([up, down], title, label, text) {
+  const a = { x: 8.2, y: 1.15 }, b = { x: 8.2, y: 3.15 }, joined = link(a, b, { x: 5.4, y: 2.15 }, !down);
+  const roads = track(flat(-1, 3.9, 2.15), ...[1.15, 3.15].map((y) => [...bend(3.9, 2.15, 6.1, y), ...flat(6.1, 8.2, y).slice(1)]));
+  const home = (c, first, second) => place(c.x, c.y, [s('g.demo-first', {}, stationFor(first)), s('g.demo-second', {}, stationFor(second))]);
+  const needle = (y) => [s('path.needle', { d: `M-.4 0Q0 0 .24 ${y * 0.8}` }), s('path.needle-tip', { d: 'M.13 0-.09-.17V.17z', transform: `translate(.27 ${y * 0.9}) rotate(${Math.sign(y) * 45})` })];
+  return { title, art: s('svg.lesson-art', { viewBox: '0 0 10 4.3', role: 'img', 'aria-label': label }, joined.plate, roads,
+    s('g.demo-up', {}, loco('rojo')), s('g.demo-down', {}, loco('rojo')), place(3.9, 2.15, [s('circle.switch-disc', { r: 0.6 }), s('g.demo-first', {}, needle(-0.3)), s('g.demo-second', {}, needle(0.3))]),
+    home(a, up, down), home(b, down, up), joined.badge), text };
+}
 
 export function lessonDialog(root, kind, onClose) {
   const { title, art, text } = LESSONS[kind]();
@@ -56,4 +80,5 @@ export function lessonDialog(root, kind, onClose) {
   el.addEventListener('cancel', (e) => { e.preventDefault(); go.click(); });
   root.append(el);
   el.showModal();
+  go.focus();
 }

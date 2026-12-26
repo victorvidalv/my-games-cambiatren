@@ -3,7 +3,7 @@ import { readyView, overView } from '../ui/ready.js';
 import { loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, loadRecent, saveRecent } from './storage.js';
 import { playLevel } from './play.js';
 import { MAPS, MODES, versionsOf } from '../engine/levels.js';
-import { skiesOf } from '../ui/landscapes.js';
+import { SKIES } from '../ui/landscapes.js';
 import { pickVersion, playedVersion } from '../engine/versions.js';
 import { LIVES } from '../engine/game.js';
 import { fx, music } from '../audio/index.js';
@@ -26,15 +26,15 @@ export function startApp(root) {
   };
   const isNew = () => Object.keys(MODES).every((m) => !loadRecords(m)[0]);
   /** Lo que toca en un nivel: su versión y su clima, distintos de los últimos. Con ?prueba&version=B se puede pedir una versión. */
-  const asked = new URLSearchParams(location.search), want = asked.has('prueba') ? 'ABCDE'.indexOf(asked.get('version') || '-') : -1;
+  const asked = new URLSearchParams(location.search), want = asked.has('prueba') ? 'ABC'.indexOf(asked.get('version') || '-') : -1;
   const draw = (level) => {
-    const count = versionsOf(level).length;
-    return { version: want >= 0 ? Math.min(want, count - 1) : pickVersion(loadRecent('versiones', level), count, Math.random), sky: pickVersion(loadRecent('climas', level), skiesOf(level), Math.random) };
+    const count = versionsOf(level, mode).length;
+    return { mode, version: want >= 0 ? Math.min(want, count - 1) : pickVersion(loadRecent('versiones', mode, level), count, Math.random), sky: pickVersion(loadRecent('climas', mode, level), SKIES, Math.random) };
   };
   function play(level, lives = LIVES, streak = 0, bestStreak = 0, face = draw(level)) {
     updateMoment('never');
     fx('transition');
-    for (const [what, count, now] of [['versiones', versionsOf(level).length, face.version], ['climas', skiesOf(level), face.sky]]) saveRecent(what, level, playedVersion(loadRecent(what, level), count, now));
+    for (const [what, count, now] of [['versiones', versionsOf(level, mode).length, face.version], ['climas', SKIES, face.sky]]) saveRecent(what, mode, level, playedVersion(loadRecent(what, mode, level), count, now));
     playLevel(root, {
       level, face, mode, lives, streak, bestStreak, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
       onEnd: (result) => {
