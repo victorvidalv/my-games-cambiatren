@@ -34,3 +34,16 @@ test('las versiones y los climas vistos van por modo, y los de Normal de antes s
   assert.deepEqual(loadRecent('versiones', 'experto', 0), [2]); assert.deepEqual(loadRecent('versiones', 'normal', 0), [1, 0]);
   assert.deepEqual(loadRecent('climas', 'experto', 0), []);
 });
+test('los modos se abren en orden: Difícil al completar Normal y Experto al completar Difícil, contando lo ya completado antes', async () => {
+  const { openModes } = await import('../js/app/storage.js'), order = ['normal', 'dificil', 'experto'], old = box.get('cambiavia.subida');
+  const open = (saved) => { box.set('cambiavia.subida', JSON.stringify(saved)); return openModes(order, 14).join(); };
+  const won = { 14: { trains: 28, passed: true } };
+  assert.equal(open({}), 'normal');
+  assert.equal(open({ normal: { 13: { trains: 26, passed: true }, 14: { trains: 20, passed: false } } }), 'normal', 'llegar al 15 no basta');
+  assert.equal(open({ normal: won }), 'normal,dificil', 'terminado antes de contar corazones');
+  assert.equal(open({ cima: { normal: 0 } }), 'normal,dificil');
+  assert.equal(open({ cima: { normal: 2, dificil: 4 } }), 'normal,dificil,experto');
+  assert.equal(open({ dificil: { 5: { trains: 9, passed: true } } }), 'normal', 'haberlo jugado sin completar Normal no lo abre');
+  assert.equal(open({ dificil: won }), 'normal,dificil,experto', 'lo ya completado sigue abierto');
+  box.set('cambiavia.subida', old);
+});

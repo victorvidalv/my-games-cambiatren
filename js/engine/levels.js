@@ -4,7 +4,7 @@ import { EXPERTO } from './boards-experto.js';
 
 /**
  * La torre: 15 niveles por modo, y cada modo tiene los suyos. Aquí están los de Normal (la versión A; las otras, en versions.js);
- * los de Difícil y Experto, en boards-dificil.js y boards-experto.js. El lugar de cada piso (`name`) es el mismo en los tres.
+ * los de Difícil y Experto, en boards-dificil.js y boards-experto.js. El lugar de cada piso es el mismo en los tres, con otra cara y otro nombre (ver `nameOf`).
  * El túnel está siempre en el mismo lugar (a la izquierda, al centro): lo que cambia son las vías.
  * Los mapas se dibujan con texto (ver js/engine/track.js).
  */
@@ -222,6 +222,13 @@ export function tension(k, trains) {
   return low + (top - low) * (p < 0.75 ? p / 0.75 : Math.max(0, (1 - p) / 0.25));
 }
 
+/** Cómo se llama cada piso en Difícil y en Experto, del 1 al 15. Son otras caras del mismo lugar; los de Normal están en MAPS. */
+const NAMES = {
+  dificil: ['Costa', 'Colina', 'Parral', 'Aldea', 'Arboleda', 'Lago', 'Dunas', 'Hojarasca', 'Quebrada', 'Ventisquero', 'Témpano', 'Cráter', 'Medianoche', 'Boreal', 'Nubes'],
+  experto: ['Marea', 'Estepa', 'Vendimia', 'Villa', 'Selva', 'Pantano', 'Espejismo', 'Vendaval', 'Abismo', 'Avalancha', 'Iceberg', 'Erupción', 'Eclipse', 'Tormenta solar', 'Cosmos'],
+};
+export const nameOf = (level, mode = 'normal') => NAMES[mode]?.[level] ?? MAPS[level].name;
+
 /** Las tres versiones de un nivel (A, B y C) en un modo. */
 const BOARDS = { normal: MAPS.map((map, level) => [map, ...VERSIONS[level]]), dificil: DIFICIL, experto: EXPERTO };
 export const versionsOf = (level, mode = 'normal') => BOARDS[mode][level];
@@ -230,7 +237,7 @@ export function levelDef(level, mode = 'normal', version = 0) {
   const m = MODES[mode], last = MAPS.length - 1, board = versionsOf(level, mode)[version], [max, plan] = board.program;
   const at = ([from, to]) => from + ((to - from) * level) / last;
   const share = SHOP.share[0] + ((SHOP.share[1] - SHOP.share[0]) * (level - SHOP.from)) / (last - SHOP.from);
-  return { name: MAPS[level].name, map: board.map, mode, version, shop: !!board.shop && { ...SHOP, share, spot: board.shop },
+  return { name: nameOf(level, mode), map: board.map, mode, version, shop: !!board.shop && { ...SHOP, share, spot: board.shop },
     second: !!board.second && { ...SHOP, ...SECOND, spot: board.second }, swap: !!board.swap && { spot: board.swap }, turns: board.turns ?? [], link: board.link ?? null,
     rescue: !!board.rescue && { ...RESCUE, spots: board.rescue }, signal: (mode === 'normal' ? level >= SIGNAL.from : !!board.signal) && SIGNAL,
     trains: Math.round(at(m.trains)), speed: at(m.speed), calm: at(m.calm), gap: [at(m.min), max], plan };

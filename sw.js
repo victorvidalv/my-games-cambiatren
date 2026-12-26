@@ -3,7 +3,7 @@
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = 'dcdfa3611e0e';
+const VERSION = 'c03ef6b88362';
 const FILES = [
   './',
   'manifest.webmanifest',

@@ -7,8 +7,8 @@ const people = Object.entries(PEOPLE), cell = (x, n = 9) => String(x).padStart(n
 for (const [mode, { label }] of Object.entries(MODES)) {
   if (process.argv[2] && process.argv[2] !== mode) continue;
   console.log(`\n${label}: vidas que se pierden en promedio en cada nivel`);
-  console.log('nivel       trenes  veloc.  dura ', people.map(([p]) => cell(p)).join(''));
-  MAPS.forEach((l, level) => {
+  console.log('nivel            trenes  veloc.  dura ', people.map(([p]) => cell(p)).join(''));
+  MAPS.forEach((_, level) => {
     let time = 0;
     const dealt = [0, 1, 2].map((version) => createGame({ level, mode, version, lives: 99 }));
     const lost = people.map(([, who]) => {
@@ -17,7 +17,7 @@ for (const [mode, { label }] of Object.entries(MODES)) {
       return cell((n / GAMES).toFixed(2));
     });
     const def = levelDef(level, mode);
-    console.log(`${level + 1} ${l.name}`.padEnd(12), cell(def.trains, 5), cell(def.speed.toFixed(2), 7), cell(`${Math.round(time)}s`, 6), lost.join(''));
+    console.log(`${level + 1} ${def.name}`.padEnd(17), cell(def.trains, 5), cell(def.speed.toFixed(2), 7), cell(`${Math.round(time)}s`, 6), lost.join(''));
   });
   for (const [name, who] of people) for (const signal of [false, true]) {
     const all = Array.from({ length: CLIMBS }, (_, i) => climb(who, mode, i + 1, signal)), reach = all.map((r) => r.reached).sort((a, b) => a - b);

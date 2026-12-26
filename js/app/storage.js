@@ -13,6 +13,10 @@ export const loadMode = () => read().elegido ?? 'normal';
 export const saveMode = (mode) => write({ ...read(), elegido: mode });
 /** Mejor subida completa de un modo: cuántos corazones se perdieron. `null` si todavía no se termina con cuenta de corazones. */
 export const loadClimb = (mode) => read().cima?.[mode] ?? null;
+/** ¿Ya se terminó la torre de ese modo alguna vez? Vale también lo que se terminó en versiones anteriores del juego. */
+const completed = (mode, last) => loadClimb(mode) !== null || !!loadRecords(mode)[last]?.passed;
+/** Los modos se abren en orden: cada uno, al completar el anterior. El que ya se completó sigue abierto. `order`: del primero al último; `last`: el último nivel, desde 0. */
+export const openModes = (order, last) => order.filter((mode, i) => !i || completed(order[i - 1], last) || completed(mode, last));
 /** Guarda una subida completa. Devuelve la mejor de antes (o null). */
 export function saveClimb(mode, lost) {
   const all = read(), before = all.cima?.[mode] ?? null;

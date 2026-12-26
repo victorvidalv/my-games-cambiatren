@@ -19,6 +19,7 @@
 .modes label > span { display: grid; place-items: center; min-height: 64px; border-radius: 16px; font-size: 20px; font-weight: 700; transition: background .15s; align-content: center; gap: 3px; }
 .modes b { font-weight: inherit; line-height: 1.1; } .modes small { line-height: 15px; } .modes :checked + span small { color: #c6d3de; } .modes .mini-hearts { display: flex; min-height: 0; }
 .modes :checked + span { background: linear-gradient(#2e4a66, #1d3146 58%); box-shadow: inset 0 1.5px 0 #6b8aa8; color: #fff; } .modes :focus-visible + span { outline: 3px solid var(--ink); }
+.modes :disabled { cursor: default; } .modes :disabled + span { color: #5b6d7d; } .modes b .icon { width: .85em; height: .85em; margin-right: .22em; vertical-align: -.06em; }
 .mode-note { text-align: center; color: #3d5265; font-size: 18px; font-weight: 600; margin-top: 8px; }
 
 .version { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 600; line-height: 1; color: #5c7d4a; pointer-events: none; }
@@ -34,7 +35,7 @@
 .floor-art { flex: none; height: 92%; max-height: 3.1em; width: auto; opacity: .3; } .floor.seen .floor-art { opacity: 1; }
 .floor.seen { color: var(--ink); } .floor.dark { color: #fff; }
 .floor b { flex: none; width: 1.5em; font-size: 1.25em; font-weight: 800; } .floor-name { flex: 1; font-weight: 700; }
-.floor-trains { font-weight: 700; font-variant-numeric: tabular-nums; }
+.floor-trains { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .floor-done { display: grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: #1f7f3f; color: #fff; } .floor-done .icon { width: .95em; height: .95em; stroke-width: 3.6; }
 .floor-hearts { display: flex; gap: .12em; } .floor-hearts svg { width: 1.35em; height: 1.35em; overflow: visible; fill: #fff; stroke: #1d3146; stroke-width: 2.4; stroke-linejoin: round; } .floor-hearts .floor-crack { fill: none; stroke: var(--red); stroke-width: 3.2; }
 .floor-hearts.gold svg { fill: #ffc91f; stroke: #8a5a00; }

@@ -22,14 +22,17 @@ const vignette = ({ props }) => s('svg.floor-art', { viewBox: '-1.5 -.72 3 1.16'
 /** Lo mejor de cada modo: los corazones con que se terminó o, si no, hasta qué nivel se llegó. */
 const status = ({ lost, reached }) => (lost !== null ? climbHearts(lost) : h('small', {}, !reached ? 'Sin jugar' : `Nivel ${reached}`));
 
+/** Un modo cerrado dice cuál hay que completar para abrirlo. */
+const before = (id) => { const all = Object.keys(MODES); return MODES[all[all.indexOf(id) - 1]].label; };
+
 /** Los niveles superados antes de contar corazones llevan un visto hasta que se vuelven a jugar. La torre se lee de abajo hacia arriba: el nivel 1 está abajo (el orden lo da css/menu.css). */
-export function menuView(mode, records, climbs, { onPlay, onMode }) {
+export function menuView(mode, records, climbs, open, { onPlay, onMode }) {
   const { pace, trains: [from, to], switches: [few, many] } = MODES[mode];
   const best = Math.max(-1, ...Object.keys(records).map(Number));
-  const floor = (level, i) => {
-    const land = LANDSCAPES[i], got = records[i], { trains } = levelDef(i, mode);
+  const floor = (_, i) => {
+    const land = LANDSCAPES[i], got = records[i], { name, trains } = levelDef(i, mode);
     return h('li', { style: `--floor:${i};${got ? `--wall:${land.ground}` : ''}`, class: `floor${got ? ' seen' : ''}${i === best ? ' best' : ''}${got && land.dark ? ' dark' : ''}` },
-      h('b.num', {}, i + 1), h('span.floor-name', {}, level.name), vignette(land),
+      h('b.num', {}, i + 1), h('span.floor-name', {}, name), vignette(land),
       got && (got.passed ? got.lost !== undefined ? levelHearts(got.lost) : h('span.floor-done', { role: 'img', 'aria-label': 'Superado' }, icons.check()) : h('span.floor-trains', {}, `${Math.min(got.trains, trains)} de ${trains} trenes`)));
   };
   return h('section.menu', { style: `background:${heaven(LANDSCAPES[HOME])}` },
@@ -38,7 +41,8 @@ export function menuView(mode, records, climbs, { onPlay, onMode }) {
       h('div.menu-title', {}, h('h1.title-paper', {}, 'cambia', h('span.title-red', {}, 'TREN!')), h('p', {}, 'Cada tren a la estación de su color, y el negro a su túnel. Tienes 5 vidas para subir los 15 niveles.')),
       h('div.mode-box', {},
         h('div.modes', { role: 'radiogroup', 'aria-label': 'Dificultad' }, Object.entries(MODES).map(([id, m]) =>
-          h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, on: { change: () => onMode(id) } }), h('span', {}, h('b', {}, m.label), status(climbs[id]))))),
+          h('label', {}, h('input', { type: 'radio', name: 'modo', value: id, checked: id === mode, disabled: !open.includes(id), on: { change: () => onMode(id) } }),
+            h('span', {}, h('b', {}, !open.includes(id) && icons.lock(), m.label), open.includes(id) ? status(climbs[id]) : h('small', {}, `Pasa ${before(id)}`))))),
         h('p.mode-note', {}, `De ${from} a ${to} trenes, ${pace}, y de ${few} a ${many} desvíos`)),
       h('button.btn.solid.play', { on: { click: onPlay } }, 'Jugar'),
       soundButtons()),
