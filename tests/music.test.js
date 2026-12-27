@@ -176,3 +176,46 @@ test('el cambio de lugar descarta cargas antiguas y la pausa corta también las 
   player.stop();
   assert.ok(sources.every(s => s.until <= .15));
 });
+
+test('las dos interpretaciones de cada nivel están en la copia sin conexión', async () => {
+  const { passage } = await import('../js/audio/music.js');
+  const { readFileSync, statSync } = await import('node:fs');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  THEMES.forEach((_, id) => {
+    const name = 'js/audio/music/' + id + '.mp3';
+    assert.ok(sw.includes(name));
+    const first = passage(id, 0), repeat = passage(id, 1), alt = passage(id, 2);
+    assert.equal(first.duration, (INTRO + FORM) * first.bar);
+    assert.equal(repeat.duration, FORM * first.bar);
+    assert.ok(alt.offset > first.offset + first.duration);
+    assert.deepEqual(repeat, passage(id, 3));
+    assert.deepEqual(alt, passage(id, 5));
+    // MP3 a 80 kbit/s. Detecta cortes antes de que termine la segunda toma.
+    assert.ok(statSync(new URL('../' + name, import.meta.url)).size >= (alt.offset + alt.duration) * 10000);
+  });
+});
+
+test('solo arranca el último tema solicitado y cambiar volumen no lo reinicia', async t => {
+  const { createPlayer } = await import('../js/audio/music.js');
+  const starts = [], stops = [], pending = [];
+  t.mock.method(globalThis, 'fetch', url => new Promise(resolve => {
+    pending.push(() => resolve({ ok: true, arrayBuffer: async () => url.pathname }));
+  }));
+  const c = {
+    currentTime: 0, decodeAudioData: async name => ({ name, duration: 90 }),
+    createGain: () => ({ gain: { setTargetAtTime() {} }, connect() {}, disconnect() {} }),
+    createBufferSource: () => ({
+      connect() {}, start() { starts.push(this.buffer.name); }, stop() { stops.push(this.buffer.name); },
+    }),
+  };
+  const player = createPlayer(c, {});
+  player.play(1);
+  player.play(5);
+  pending.reverse().forEach(finish => finish());
+  await new Promise(resolve => setImmediate(resolve));
+  player.play(5);
+  player.play(null);
+  assert.equal(starts.length, 1);
+  assert.ok(starts[0].endsWith('/5.mp3'));
+  assert.deepEqual(stops, starts);
+});

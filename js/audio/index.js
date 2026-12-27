@@ -7,7 +7,7 @@ import { TRAIN } from './train.js';
 import { FX } from './fx.js';
 
 const KEY = 'cambiavia.sonido', OPEN = 18000;
-let rails, scenery = null, arrival = null;
+let rails, priority, scenery = null, arrival = null;
 
 // Si se pulsa ¡Vamos! enseguida, la descarga de vapor no tapa la salida.
 function fadeArrival() {
@@ -21,7 +21,7 @@ try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { 
 
 function apply() {
   if (!ctx) return;
-  player.play(prefs.music ? theme : null);
+  player.play(prefs.music && prefs.musicLevel > 0 ? theme : null);
   const t = ctx.currentTime;
   mix.music.gain.setTargetAtTime((soft ? .2 : .55) * prefs.musicLevel / 80, t, .1);
   mix.trains.gain.setTargetAtTime(prefs.fx ? prefs.trains / 100 : 0, t, .04);
@@ -50,6 +50,12 @@ export function landscapeAudio(scene, game, tall) {
 export function fx(name, options = {}) {
   if (!prefs.fx || ctx?.state !== 'running') return;
   if (name === 'depart' && scenery.play('engine')) return;
+  if (['rescueCall', 'last', 'ghostEnter', 'miss'].includes(name)) {
+    const t = ctx.currentTime, g = priority.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(.72, t, .025);
+    g.setTargetAtTime(1, t + .48, .24);
+  }
   if (name === 'rescueCall') {
     if (options.who) scenery.call(options.who, options.pan);
     scenery.duck();
@@ -87,7 +93,8 @@ function unlock() {
       rails = createRails(ctx, mix.trains);
       // La música pasa por un velo que se cierra con el semáforo en rojo y se abre en verde.
       veil = ctx.createBiquadFilter(); veil.type = 'lowpass'; veil.frequency.value = OPEN; swell = ctx.createGain();
-      veil.connect(swell).connect(mix.music);
+      priority = ctx.createGain();
+      veil.connect(swell).connect(priority).connect(mix.music);
       player = createPlayer(ctx, veil);
       apply();
     }

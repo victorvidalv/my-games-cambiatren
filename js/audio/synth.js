@@ -5,21 +5,48 @@ export function createMixer(ctx) {
   const master = ctx.createGain();
   master.gain.value = 0.8; // Margen para transitorios cuando coinciden varios avisos.
   out.connect(master).connect(ctx.destination);
-  const room = ctx.createConvolver();
-  const length = Math.floor(ctx.sampleRate * (globalThis.matchMedia?.('(pointer: coarse)').matches ? .65 : 1.3)), impulse = ctx.createBuffer(2, length, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = impulse.getChannelData(ch);
-    for (let i = 0; i < length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
+  const mobile = globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const room = mobile ? ctx.createGain() : ctx.createConvolver();
+  if (mobile) {
+    // Reflexiones cortas y asimétricas. Una sola cadena para toda la mezcla.
+    const warm = ctx.createBiquadFilter();
+    warm.frequency.value = 3900;
+    room.connect(warm);
+    for (const [time, pan] of [[.029, -.68], [.047, .68]]) {
+      const delay = ctx.createDelay(.05), feedback = ctx.createGain();
+      delay.delayTime.value = time;
+      feedback.gain.value = .32;
+      warm.connect(delay).connect(feedback).connect(delay);
+      if (ctx.createStereoPanner) {
+        const side = ctx.createStereoPanner();
+        side.pan.value = pan;
+        feedback.connect(side).connect(out);
+      } else feedback.connect(out);
+    }
+  } else {
+    const length = Math.floor(ctx.sampleRate * 1.3), impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;
+    }
+    room.buffer = impulse;
+    room.connect(out);
   }
-  room.buffer = impulse;
-  room.connect(out);
-  const channel = (level, wet) => {
+  const channel = (level, wet, train = false) => {
     const g = ctx.createGain(), send = ctx.createGain();
     g.gain.value = level; send.gain.value = wet;
-    g.connect(out); g.connect(send).connect(room);
+    if (mobile && train) {
+      const body = ctx.createBiquadFilter();
+      body.type = 'peaking';
+      body.frequency.value = 680;
+      body.Q.value = .75;
+      body.gain.value = 1.6;
+      g.connect(body).connect(out);
+    } else g.connect(out);
+    g.connect(send).connect(room);
     return g;
   };
-  return { trains: channel(.8, .1), nature: channel(.9, .04), fx: channel(0.9, 0.12), music: channel(0.55, 0.25) };
+  return { trains: channel(.8, .1, true), nature: channel(.9, .04), fx: channel(0.9, 0.12), music: channel(0.55, 0.25) };
 }
 const noises = new WeakMap();
 export function noise(ctx) {

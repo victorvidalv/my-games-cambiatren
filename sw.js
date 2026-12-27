@@ -3,7 +3,7 @@
  * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = 'bf756e3e4e1b';
+const VERSION = '8c1c4fe59ef6';
 const FILES = [
   './',
   'manifest.webmanifest',
@@ -25,6 +25,21 @@ const FILES = [
   'js/audio/index.js',
   'js/audio/mechanics.js',
   'js/audio/music.js',
+  'js/audio/music/0.mp3',
+  'js/audio/music/1.mp3',
+  'js/audio/music/10.mp3',
+  'js/audio/music/11.mp3',
+  'js/audio/music/12.mp3',
+  'js/audio/music/13.mp3',
+  'js/audio/music/14.mp3',
+  'js/audio/music/2.mp3',
+  'js/audio/music/3.mp3',
+  'js/audio/music/4.mp3',
+  'js/audio/music/5.mp3',
+  'js/audio/music/6.mp3',
+  'js/audio/music/7.mp3',
+  'js/audio/music/8.mp3',
+  'js/audio/music/9.mp3',
   'js/audio/rails.js',
   'js/audio/samples/ash.mp3',
   'js/audio/samples/aurora.mp3',

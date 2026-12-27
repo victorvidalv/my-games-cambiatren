@@ -112,4 +112,12 @@ Cada partida combina un fondo del lugar con sus tres climas. El cielo despejado 
 
 El juego prepara hasta dos muestras a la vez y conserva las del paisaje actual. Si dos intervalos consecutivos de un segundo quedan por debajo de 32 cuadros por segundo, reduce partículas y movimiento decorativo hasta el final de ese nivel. Los avisos, los trenes y los controles permanecen activos.
 
-En pantallas táctiles de alta densidad se dibujan menos partículas, una sola capa móvil de nubes y rayos solares estáticos. En equipos táctiles la reverberación dura 0,65 segundos. La pausa y las explicaciones detienen el ciclo de dibujo y las animaciones CSS del tablero.
+En pantallas táctiles de alta densidad se dibujan menos partículas, una sola capa móvil de nubes y rayos solares estáticos. La pausa y las explicaciones detienen el ciclo de dibujo y las animaciones CSS del tablero.
+
+### Música prerenderizada en la versión 2.4
+
+Los 15 archivos de `js/audio/music/` ocupan unos 10,7 MB y se guardan con el resto del juego para jugar sin conexión. El reproductor decodifica solo el tema en uso. Cada archivo tiene la introducción, una vuelta y otra con cambio de solista. El reloj de audio programa las entradas, los ecos y la batería de los últimos trenes. Si falla la lectura, la partitura sigue disponible para tocarla en vivo.
+
+En equipos táctiles dos reflejos estéreo cortos sustituyen la reverberación por convolución. Los avisos urgentes reducen brevemente la música, independientemente de la acción del semáforo y de los controles de volumen.
+
+Para regenerar las grabaciones después de editar las partituras, se necesitan Python con Playwright, Chromium y FFmpeg. Inicia `npm start` y ejecuta `python3 herramientas/musica.py` desde la raíz en otra terminal. Luego ejecuta `npm run version-pwa` y `node --test tests/music.test.js tests/pwa.test.js`. Si Chromium está en otra ruta, indica el ejecutable en `CHROMIUM`.
