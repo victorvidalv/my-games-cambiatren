@@ -69,6 +69,8 @@ Hay diez colores además del negro. En cada nivel se sortean cuatro (`js/engine/
 
 Los que se parecen no van juntos (`ALIKE`): los de un tablero se distinguen al menos tanto como los cuatro de antes (rojo, azul, amarillo y verde), también con daltonismo rojo-verde. Lo mide `tests/colores.test.js`. Tampoco sale un color que se confunda con algo del tablero: turquesa con la barra de los desvíos unidos, morado con el marco de las estaciones conectadas, ni celeste o turquesa con la estación cerrada.
 
+Los colores de la vía también cambian: hay siete combinaciones de balasto, durmientes y rieles (`js/ui/track-paint.js`), todas apagadas para que resalten los trenes y las estaciones. En cada nivel se sortea una, distinta de la anterior, entre las que no se pierden en el suelo de ese paisaje. Lo mide `tests/vias.test.js`.
+
 ## Clima
 
 Hay quince climas y el cielo despejado: sol, lluvia, tormenta, granizo, arcoíris, nubes que pasan, viento con hojas, pétalos, nieve, ventisca, niebla, viento de arena, ceniza, estrellas fugaces y aurora. Cada partida pasa por tres, sorteados entre los que calzan con el lugar (`skiesOf` en `js/ui/landscapes.js`). Quedan siempre por debajo de las vías, así no tiñen ni tapan los trenes, los desvíos ni la gente. El sonido los acompaña.

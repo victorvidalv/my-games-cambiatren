@@ -4,6 +4,7 @@ import { geometry } from './board-geometry.js';
 import { DIRS, pointAt } from '../engine/track.js';
 import { scenery } from './scenery.js';
 import { PAINT, saidOf } from './paint.js';
+import { trackStyle } from './track-paint.js';
 import { stationFor } from './buildings.js';
 import { startTunnel, passTunnel, MOUTH } from './tunnels.js';
 import { PASSING } from '../engine/levels.js';
@@ -24,7 +25,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onSave,
   const geo = geometry(net, tall);
   const layer = { smoke: s('g'), trains: s('g'), through: s('g'), ghosts: s('g'), victims: s('g'), effects: s('g') };
 
-  const track = s('g', { 'aria-hidden': 'true' });
+  const track = s('g', { 'aria-hidden': 'true', style: trackStyle(land.track) });
   const all = (fn) => net.edges.map(fn).join('');
   // La vía completa, de abajo hacia arriba: sombra, balasto con piedritas, durmientes y rieles con su brillo.
   const lines = all(geo.line), wood = all(geo.sleepers), steel = all(geo.rails);
