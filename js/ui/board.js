@@ -77,7 +77,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onSave,
       pass = { x: x - dx * MOUTH, y: y - dy * MOUTH, out: { x: -dx, y: -dy }, back: art.back, lamp: art.lamp, hide: `M${box[0]} ${box[1]}h${box[2]}v${box[3]}h${-box[2]}z` };
       return { el, body: art.front };
     }
-    const body = stationFor(color);
+    const body = stationFor(color, land.house);
     const el = s('g.station', { role: 'img', 'aria-label': nameOf(color) }, body);
     put(el, geo.flip(st));
     return { el, body };
@@ -173,10 +173,10 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onSave,
   const trains = new Map(), leaving = new Set(), victims = new Map();
   function makeTrain(train) {
     // Al girar el aparato puede haber un tren a medio pintar: se retoma con los dos dibujos.
-    const view = trainView(game, geo, train), since = train.was ? train.run - train.mark : 9;
+    const view = trainView(game, geo, train, train.color, land.loco), since = train.was ? train.run - train.mark : 9;
     layer.trains.prepend(view.el);
     trains.set(train.id, { ...view, puffAt: 0, color: train.color });
-    if (since < LENGTH) { const v = trains.get(train.id); v.old = trainView(game, geo, train, train.was); v.splashed = since > SHED - 0.08; shops[train.shop].unpainted.prepend(v.old.el); shops[train.shop].painted.prepend(v.el); }
+    if (since < LENGTH) { const v = trains.get(train.id); v.old = trainView(game, geo, train, train.was, land.loco); v.splashed = since > SHED - 0.08; shops[train.shop].unpainted.prepend(v.old.el); shops[train.shop].painted.prepend(v.el); }
     return trains.get(train.id);
   }
   /** Quien está en la vía aparece de un salto. Al irse el tren por otro camino, se baja solo. */
@@ -317,7 +317,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onSave,
       for (const [id, other] of ends) {
         const st = stations[id], color = game.stationColors[id], c = geo.flip(net.stations[other]), to = geo.flip(net.stations[id]);
         const turn = () => {
-          const body = stationFor(color);
+          const body = stationFor(color, land.house);
           st.el.replaceChildren(body); st.body = body;
           st.el.setAttribute('aria-label', nameOf(color));
           if (!calm()) body.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.12)', offset: 0.7 }, { transform: 'scaleX(1)' }], { duration: 230, easing: 'ease-out' });
@@ -363,7 +363,7 @@ export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onSave,
         }
         if (v.color !== train.color) { // recién pintado: el dibujo que había queda detrás y uno nuevo asoma por delante
           v.old = { el: v.el, draw: v.draw };
-          Object.assign(v, trainView(game, geo, train), { color: train.color });
+          Object.assign(v, trainView(game, geo, train, train.color, land.loco), { color: train.color });
           v.splashed = false; shops[train.shop].unpainted.prepend(v.old.el); shops[train.shop].painted.prepend(v.el);
         }
         const head = v.draw(), dark = train.color === PASSING;

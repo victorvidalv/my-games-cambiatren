@@ -1,4 +1,7 @@
 /** Récords guardados: por modo y nivel, cuántos trenes se llevaron bien, si se pasó y con cuántos corazones perdidos (la mejor vez). */
+import { AWARDS, earned, progress, prizes, totalTrains } from '../engine/awards.js';
+import { better, dayOf } from '../engine/daily.js';
+
 const KEY = 'cambiavia.subida';
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 /** Los modos cambiaron de nombre: los récords viejos se pasan una sola vez. */
@@ -40,4 +43,44 @@ export function saveResult(mode, level, { hits, passed, misses }) {
   if (passed) levels[level].lost = Math.min(old?.lost ?? Infinity, misses);
   write(all);
   return hits > (old?.trains ?? 0) || (passed && !old?.passed);
+}
+
+/** Corazones perdidos al pasar cada nivel subiendo desde el 1: se guarda la mejor vez. Con esto se miden los logros «hasta el nivel 10 con una vida perdida». */
+export function saveReach(mode, level, lost) {
+  const all = read(), best = all.tramo?.[mode]?.[level] ?? Infinity;
+  if (lost < best) write({ ...all, tramo: { ...all.tramo, [mode]: { ...all.tramo?.[mode], [level]: lost } } });
+}
+/** Suma lo que se hizo en un nivel, pasado o no. `deeds` viene de js/app/play.js. */
+export function saveDeeds({ hits, best, passed }, deeds, day = dayOf()) {
+  const all = read(), s = all.suma ?? {}, mark = (box, names) => ({ ...box, ...Object.fromEntries(names.map((n) => [n, true])) });
+  write({ ...all, suma: {
+    trenes: totalTrains(all) + hits,
+    racha: Math.max(s.racha ?? 0, best),
+    justos: (s.justos ?? 0) + deeds.close,
+    rescates: (s.rescates ?? 0) + deeds.saved.length,
+    salvados: mark(s.salvados, deeds.saved),
+    climas: passed ? mark(s.climas, deeds.skies.map((kind) => kind ?? 'clear')) : s.climas ?? {},
+    sinSemaforo: (s.sinSemaforo ?? 0) + (passed && deeds.signal && !deeds.braked ? 1 : 0),
+    dias: s.dias?.ultimo === day ? s.dias : { n: (s.dias?.n ?? 0) + 1, ultimo: day },
+  } });
+}
+/** Entrega los logros que ya se cumplieron y todavía no se habían dado. Devuelve los nuevos. */
+export function grantAwards(day = dayOf()) {
+  const all = read(), won = earned(all);
+  if (won.length) write({ ...all, logros: { ...all.logros, ...Object.fromEntries(won.map((a) => [a.id, day])) } });
+  return won;
+}
+/** Cómo va cada logro, para la pantalla: [{ ...logro, now, day }]. `day` es cuándo se ganó. */
+export const loadAwards = () => { const all = read(); return AWARDS.map((a) => ({ ...a, now: progress(a, all), day: all.logros?.[a.id] ?? null })); };
+/** Los diseños desbloqueados de un tipo, y de esos, los que todavía no han salido en una partida. */
+export const loadPrizes = (kind) => { const all = read(), won = prizes(all, kind); return { won, fresh: won.filter((name) => !all.estrenos?.[`${kind}-${name}`]) }; };
+export function markShown(list) {
+  const all = read();
+  write({ ...all, estrenos: { ...all.estrenos, ...Object.fromEntries(list.map(([kind, name]) => [`${kind}-${name}`, true])) } });
+}
+/** Viajes del día, por modo y fecha: queda el mejor. */
+export const loadTrips = () => read().diario ?? {};
+export function saveTrip(mode, day, trip) {
+  const all = read(), old = all.diario?.[mode]?.[day];
+  if (better(trip, old)) write({ ...all, diario: { ...all.diario, [mode]: { ...all.diario?.[mode], [day]: trip } } });
 }

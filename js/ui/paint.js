@@ -10,6 +10,8 @@ export const PAINT = {
   turquesa: { fill: '#0cd3d3', dark: '#068b90', light: '#7ff0ee' },
   celeste: { fill: '#4aa9fa', dark: '#1f6fb5', light: '#93cdff' },
   cafe: { fill: '#6f4520', dark: '#472a10', light: '#a3713f' },
+  lima: { fill: '#a8d80b', dark: '#6b8c00', light: '#d3f25c' },
+  lila: { fill: '#ad80ff', dark: '#6f43c2', light: '#d9c4ff' },
   cerrada: { fill: '#a9b4bc', dark: '#6f7d87', light: '#c8d0d6' }, // no es un color: la estación que espera su turno (ver `turns` en levels.js)
   negro: { fill: '#1c2126', dark: '#000000', light: '#55606a' },
 };

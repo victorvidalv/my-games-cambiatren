@@ -10,7 +10,7 @@ test('lo que se mueve en el tablero no usa máscaras ni filtros', () => {
 });
 test('las locomotoras del tablero se pintan como imágenes y no pieza por pieza', () => {
   const view = readFileSync(new URL('../js/ui/train-view.js', import.meta.url), 'utf8');
-  assert.match(view, /drawing = quick\(color\)/);
+  assert.match(view, /drawing = quick\(color, design\)/);
   assert.match(readFileSync(new URL('../js/main.js', import.meta.url), 'utf8'), /bakeTrains\(\)/);
 });
 test('el semáforo no frena el paisaje, y su anillo no comparte capa con las estaciones', () => {

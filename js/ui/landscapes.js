@@ -154,8 +154,8 @@ function skiesFor(level, land, seed) {
   for (const kind of shuffle(skiesOf(level, land), createRng(seed * 7919 + level))) if (out.length < SKIES && !SAME.some((group) => group.includes(kind) && group.some((k) => out.includes(k)))) out.push(kind);
   return out;
 }
-/** El paisaje de un nivel con la cara que toca: `mode` y `version` (ver versions.js) dan el lugar, y `sky`, la semilla de sus climas. `skies` son los tres, en orden. `track` son los colores de la vía (ver track-paint.js). */
-export function landscape(level, { mode = 'normal', version = 0, sky = 0, track } = {}) {
+/** El paisaje de un nivel con la cara que toca: `mode` y `version` (ver versions.js) dan el lugar, y `sky`, la semilla de sus climas. `skies` son los tres, en orden. `track` son los colores de la vía (ver track-paint.js); `loco` y `house`, los diseños de los trenes y de las estaciones. */
+export function landscape(level, { mode = 'normal', version = 0, sky = 0, track, loco, house } = {}) {
   const land = FACES[level][MODES.indexOf(mode) * 3 + version], skies = skiesFor(level, land, sky);
-  return { ...land, weather: skies[0], skies, track };
+  return { ...land, weather: skies[0], skies, track, loco, house };
 }
