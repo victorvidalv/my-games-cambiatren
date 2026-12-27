@@ -28,6 +28,12 @@ Cada nivel parte con una cuenta regresiva de 5 segundos sobre el túnel de salid
 
 HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app, funciona sin internet y se actualiza sola, bajando nada más que los archivos que cambiaron: busca versiones nuevas al abrir, al volver a la app y cada media hora, y cambia en el menú, nunca en medio de una partida (`js/app/update.js`).
 
+## Instalar y girar
+
+El inicio ofrece instalar el juego (`js/app/install.js` y `js/ui/install.js`). En Android abre la ventana de instalar del navegador; si no la hay, y siempre en iPhone y iPad, muestra los pasos según el aparato, el navegador y la versión. En iPhone y iPad la app instalada no ve lo guardado en Safari: empieza de cero, y la guía lo avisa.
+
+En celulares se juega en vertical: acostado, un aviso tapa todo y la partida queda en pausa. Instalado en Android además se fija solo. La posición es `WANT`, en `js/ui/turn.js`. En tablets y computadores se juega como sea.
+
 ```
 npm start            # http://localhost:5180
 npm test             # reglas, mapas y música

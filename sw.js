@@ -3,13 +3,14 @@
  * FILES (cada archivo con la huella de su contenido) y VERSION los escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja por detrás solo lo que cambió, y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '418772a76cb0';
+const VERSION = '7ef44216c9f7';
 const FILES = {
-  './': '11ba9961d3',
+  './': '46d8a93231',
   'manifest.webmanifest': '9e626a959f',
   'css/awards.css': '541a568105',
   'css/base.css': '48fb3a1759',
   'css/game.css': '890f87db14',
+  'css/install.css': 'fc459569db',
   'css/landscapes.css': '4cee0274d5',
   'css/menu.css': '278a06669f',
   'css/weather.css': '75020f7b35',
@@ -18,8 +19,9 @@ const FILES = {
   'iconos/icono-192.png': '5b72042e69',
   'iconos/icono-512.png': '35b0f928fe',
   'iconos/icono-mascara-512.png': '556c456b6b',
-  'js/app/app.js': '6f1a716bfb',
-  'js/app/play.js': '15d23aaab2',
+  'js/app/app.js': '703458c426',
+  'js/app/install.js': '91bb4ca929',
+  'js/app/play.js': 'a9dbaa54da',
   'js/app/storage.js': '642eabab89',
   'js/app/update.js': '48f6590e76',
   'js/audio/fx.js': '84941178b1',
@@ -103,7 +105,7 @@ const FILES = {
   'js/engine/streak.js': '7ffec43174',
   'js/engine/track.js': '5c30bbd085',
   'js/engine/versions.js': 'e47e8612b4',
-  'js/main.js': '0178440d1d',
+  'js/main.js': 'c6bee5fef0',
   'js/ui/alive.js': 'a584eee6bc',
   'js/ui/animals.js': '53b45f34a4',
   'js/ui/awards.js': '5b32f21134',
@@ -115,11 +117,12 @@ const FILES = {
   'js/ui/dom.js': '89c79255d7',
   'js/ui/hearts.js': 'aa3704d0c8',
   'js/ui/hud.js': '6f33297fe3',
-  'js/ui/icons.js': 'dc13d5f6f5',
+  'js/ui/icons.js': '205c153d7f',
+  'js/ui/install.js': '98c7f44dfa',
   'js/ui/landscapes.js': '64897bb3bb',
   'js/ui/lesson.js': '108d1b965f',
   'js/ui/light.js': '2105e161d4',
-  'js/ui/menu.js': '43b859caed',
+  'js/ui/menu.js': '023dcf77ec',
   'js/ui/paint.js': 'bf972f0155',
   'js/ui/props.js': '86c3b892fd',
   'js/ui/ready.js': 'e5f358745f',
@@ -132,9 +135,10 @@ const FILES = {
   'js/ui/track-paint.js': '56b6e63e1d',
   'js/ui/train-view.js': '3f55938d78',
   'js/ui/tunnels.js': 'b5b5346a16',
+  'js/ui/turn.js': 'a79ef1fc1a',
   'js/ui/weather.js': '1059c90911',
   'js/ui/yard.js': '14ac508111',
-  'js/version.js': '6e5b6f4023',
+  'js/version.js': '61efeb21bb',
 };
 
 const PREFIX = 'cambiatren-', CACHE = PREFIX + VERSION, BORN = Date.now();
