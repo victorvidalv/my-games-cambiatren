@@ -6,6 +6,8 @@
  * tunnel: forma del cerro (peak, round, mesa), sus colores y su arco (ver tunnels.js).
  * weather: clima (ver weather.js). farm y animals: la granja y cuántos animales hay (ver animals.js).
  */
+import { createRng, shuffle } from '../engine/rng.js';
+
 export const LANDSCAPES = [
   { ground: '#f4e3b8', layers: ['#fbf1d6', '#a9dfe6', '#86cfdb'], marks: 'wave', water: true, props: { palm: 4, umbrella: 1.2, shell: 2 }, life: ['sea', 'boat'], air: 'gull', weather: 'sun',
     tunnel: { shape: 'round', rock: '#d8bb82', dark: '#bf9f67', cap: '#9cc78a', arch: 'stone' } },
@@ -118,19 +120,41 @@ const facesOf = (level) => {
 const FACES = LANDSCAPES.map((_, level) => facesOf(level));
 
 /**
- * El clima cambia durante la partida: cada nivel pasa por los tres de su lugar (ver weather.js). Lo que se sortea es con cuál parte.
- * Nunca toca las vías ni los trenes. Todos calzan con el lugar y se distinguen de un vistazo (por eso nunca van juntas la lluvia y la
- * tormenta). `null` es cielo despejado, y de noche no hay sol.
+ * El clima cambia durante la partida: cada una pasa por tres, sorteados entre los que calzan con su lugar (ver weather.js). Nunca toca
+ * las vías, los trenes ni la gente. `null` es cielo despejado. De día no hay estrellas fugaces, de noche no hay sol, y donde hay nieve no llueve.
  */
 export const SKIES = 3;
-const PLACE_SKIES = {
-  6: ['sun', 'sand', 'rain'], 7: ['storm', 'sun', 'fog'], 8: ['sun', 'storm', 'sand'], 10: ['blizzard', 'sun', 'fog'], 11: [null, 'storm', 'fog'], 12: [null, 'storm', 'snowfall'], 13: [null, 'snowfall', 'fog'], 14: [null, 'rain', 'fog'],
-};
-function skiesFor(level, land, from) {
-  const cold = land.cold || land.air === 'snow', list = PLACE_SKIES[level] ?? (cold ? ['snowfall', 'sun', 'fog'] : [land.weather === 'storm' ? 'storm' : 'rain', 'sun', 'fog']);
-  return list.map((_, i) => list[(i + from) % SKIES]).map((kind) => (land.dark && kind === 'sun' ? null : kind));
+const PLACE_SKIES = [
+  ['sun', 'rain', 'storm', 'wind', 'clouds', 'rainbow', 'fog'], // playa
+  ['sun', 'rain', 'petals', 'wind', 'clouds', 'rainbow', 'fog'], // pradera
+  ['sun', 'rain', 'storm', 'hail', 'wind', 'clouds', 'rainbow', 'fog'], // viñedo
+  ['sun', 'rain', 'storm', 'petals', 'wind', 'clouds', 'rainbow', 'fog'], // pueblo
+  ['sun', 'rain', 'storm', 'wind', 'clouds', 'rainbow', 'fog'], // bosque
+  ['sun', 'rain', 'storm', 'petals', 'clouds', 'rainbow', 'fog'], // laguna
+  ['sun', 'sand', 'storm', 'clouds', 'rainbow'], // desierto
+  ['sun', 'rain', 'storm', 'hail', 'wind', 'clouds', 'fog'], // otoño
+  ['sun', 'sand', 'storm', 'clouds', 'rainbow', 'fog'], // cañón
+  ['sun', 'snowfall', 'blizzard', 'clouds', 'fog'], // nevado
+  ['sun', 'snowfall', 'blizzard', 'hail', 'clouds', 'fog'], // glaciar
+  ['ash', 'storm', 'fog', null], // volcán
+  ['rain', 'storm', 'snowfall', 'fog', null], // noche
+  ['snowfall', 'blizzard', 'fog', null], // aurora
+  ['sun', 'rain', 'storm', 'hail', 'clouds', 'rainbow', 'fog', null], // cielo
+];
+const COLD = ['sun', 'snowfall', 'blizzard', 'hail', 'clouds', 'fog'], DAY = ['sun', 'clouds', 'rainbow', 'petals'];
+/** Los que se parecen: nunca van en la misma partida. */
+const SAME = [['rain', 'storm', 'hail'], ['snowfall', 'blizzard'], ['wind', 'petals', 'sand'], ['clouds', 'fog']];
+/** Los climas que calzan con un lugar. */
+export function skiesOf(level, land) {
+  const cold = land.cold || land.air === 'snow', list = cold ? [...new Set([...COLD, ...(land.dark ? [null] : [])])] : PLACE_SKIES[level];
+  return land.dark ? [...new Set([...list.filter((kind) => !DAY.includes(kind)), 'meteors', ...(cold || level === 13 ? ['northern'] : []), null])] : list;
 }
-/** El paisaje de un nivel con la cara que toca: `mode` y `version` (ver versions.js) dan el lugar, y `sky`, con qué clima parte. `skies` son los tres, en orden. */
+function skiesFor(level, land, seed) {
+  const out = [];
+  for (const kind of shuffle(skiesOf(level, land), createRng(seed * 7919 + level))) if (out.length < SKIES && !SAME.some((group) => group.includes(kind) && group.some((k) => out.includes(k)))) out.push(kind);
+  return out;
+}
+/** El paisaje de un nivel con la cara que toca: `mode` y `version` (ver versions.js) dan el lugar, y `sky`, la semilla de sus climas. `skies` son los tres, en orden. */
 export function landscape(level, { mode = 'normal', version = 0, sky = 0 } = {}) {
   const land = FACES[level][MODES.indexOf(mode) * 3 + version], skies = skiesFor(level, land, sky);
   return { ...land, weather: skies[0], skies };

@@ -1,7 +1,7 @@
 /** Reglas de una partida. No sabe nada de la pantalla: recibe tiempo y toques, y devuelve avisos. */
 import { createRng, shuffle } from './rng.js';
 import { parseMap, pointAt } from './track.js';
-import { levelDef, levelColors, PASSING, RESCUE, SWAP, tension } from './levels.js';
+import { levelDef, levelColors, COLORS, PASSING, RESCUE, SWAP, tension } from './levels.js';
 import { breath } from './fair.js';
 import { turnRoom } from './rules.js';
 
@@ -112,11 +112,18 @@ function placeRescues(net, def, queue, colors, rng) {
   }
 }
 
+/** Cambia los colores de un tablero ya armado, uno por otro. Nada más se mueve: los trenes salen igual y van a las mismas estaciones. */
+function repaint(board, paints) {
+  const base = levelColors(COLORS.length).filter((c) => c !== PASSING), to = (c) => (paints[base.indexOf(c)] ?? c);
+  board.stationColors = board.stationColors.map(to);
+  board.queue = board.queue.map((t) => ({ ...t, color: to(t.color), final: to(t.final), paints: t.paints.map((p) => ({ ...p, to: to(p.to) })) }));
+}
+
 /** Espera hasta el tren siguiente: la marca la intensidad de ese momento, con una variación chica para que no suene a reloj. */
 const wait = ({ gap: [min, max], trains }, i, rng) => Math.min(max, Math.max(min, (max - (max - min) * tension(i / Math.max(1, trains - 1), trains)) * (0.9 + rng() * 0.2)));
 
-/** Un nivel está programado entero: en el mismo modo es siempre igual. `plan` se pasa a mano solo al calibrar. */
-export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, best = streak, plan, version = 0 }) {
+/** Un nivel está programado entero: en el mismo modo es siempre igual. `plan` se pasa a mano solo al calibrar. `paints`: los cuatro colores que tocan (ver colors.js); solo cambian cómo se ve. */
+export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, best = streak, plan, version = 0, paints }) {
   const def = levelDef(level, mode, version);
   const rng = createRng((plan ?? def.plan) * 104729 + level + version * 1009);
   const net = parseMap(def.map);
@@ -152,6 +159,7 @@ export function createGame({ level, mode = 'normal', lives = LIVES, streak = 0, 
   if (def.rescue) placeRescues(net, def, queue, colors, rng);
   const board = { net, def, stationColors: colors, queue, switches: net.switches.map(() => (rng() < 0.5 ? 0 : 1)) };
   board.breath = breath(board);
+  if (paints) repaint(board, paints);
   // `line` es el reloj de la fila que sale del túnel: con el semáforo en rojo se detiene.
   const signal = def.signal && { hold: 0, count: def.signal.refill, flow: 1 };
   return { level, version, ...board, signal, line: 0, trains: [], flips: net.switches.map(() => ({ at: -9, before: 0 })), streak, best, time: 0, hits: 0, misses: 0, lives, miss: null, done: false };

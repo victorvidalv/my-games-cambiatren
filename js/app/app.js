@@ -3,7 +3,8 @@ import { readyView, overView } from '../ui/ready.js';
 import { loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, openModes, loadRecent, saveRecent } from './storage.js';
 import { playLevel } from './play.js';
 import { MAPS, MODES, versionsOf } from '../engine/levels.js';
-import { SKIES } from '../ui/landscapes.js';
+import { landscape } from '../ui/landscapes.js';
+import { pickColors } from '../engine/colors.js';
 import { pickVersion, playedVersion } from '../engine/versions.js';
 import { LIVES } from '../engine/game.js';
 import { fx, music } from '../audio/index.js';
@@ -29,16 +30,21 @@ export function startApp(root) {
     updateMoment('now');
   };
   const isNew = () => Object.keys(MODES).every((m) => !loadRecords(m)[0]);
-  /** Lo que toca en un nivel: su versión y su clima, distintos de los últimos. Con ?prueba&version=B se puede pedir una versión. */
+  /** Lo que toca en un nivel: su versión, sus colores y sus climas, distintos de los últimos. Con ?prueba&version=B se puede pedir una versión. */
   const want = testing ? 'ABC'.indexOf(asked.get('version') || '-') : -1;
+  let last = { paints: [], weather: undefined };
   const draw = (level) => {
-    const count = versionsOf(level, mode).length;
-    return { mode, version: want >= 0 ? Math.min(want, count - 1) : pickVersion(loadRecent('versiones', mode, level), count, Math.random), sky: pickVersion(loadRecent('climas', mode, level), SKIES, Math.random) };
+    const boards = versionsOf(level, mode), version = want >= 0 ? Math.min(want, boards.length - 1) : pickVersion(loadRecent('versiones', mode, level), boards.length, Math.random);
+    const paints = pickColors(boards[version], last.paints, Math.random), roll = () => Math.floor(Math.random() * 1e9);
+    let sky = roll();
+    for (let i = 0; i < 6 && landscape(level, { mode, version, sky }).weather === last.weather; i++) sky = roll(); // que no parta con el mismo clima que el nivel anterior
+    last = { paints, weather: landscape(level, { mode, version, sky }).weather };
+    return { mode, version, paints, sky };
   };
   function play(level, lives = LIVES, streak = 0, bestStreak = 0, face = draw(level)) {
     updateMoment('never');
     fx('transition');
-    for (const [what, count, now] of [['versiones', versionsOf(level, mode).length, face.version], ['climas', SKIES, face.sky]]) saveRecent(what, mode, level, playedVersion(loadRecent(what, mode, level), count, now));
+    saveRecent('versiones', mode, level, playedVersion(loadRecent('versiones', mode, level), versionsOf(level, mode).length, face.version));
     playLevel(root, {
       level, face, mode, lives, streak, bestStreak, best: loadRecords(mode)[level]?.trains ?? 0, teach: level === 0 && isNew(), onMenu: () => menu(), onRestart: () => play(0),
       onEnd: (result) => {

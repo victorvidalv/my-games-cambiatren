@@ -22,7 +22,7 @@ const isTall = () => innerHeight > innerWidth;
 
 /** `face`: la versión y el clima que tocan (ver versions.js y landscapes.js). */
 export function playLevel(root, { level, face = {}, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
-  const game = createGame({ level, version: face.version, mode, lives, streak, best: bestStreak });
+  const game = createGame({ level, version: face.version, paints: face.paints, mode, lives, streak, best: bestStreak });
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9, look = LOOK; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');

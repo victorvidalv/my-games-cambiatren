@@ -6,7 +6,7 @@ import { createGame, finalColor, trainPoint } from '../js/engine/game.js';
 import { MAPS, MODES, PASSING, levelDef, mechanicsOf, versionsOf } from '../js/engine/levels.js';
 import { pickVersion, playedVersion } from '../js/engine/versions.js';
 import { createRng } from '../js/engine/rng.js';
-import { landscape, SKIES } from '../js/ui/landscapes.js';
+import { landscape, skiesOf, SKIES } from '../js/ui/landscapes.js';
 import { play } from './robot.js';
 import { BOARDS, each } from './tableros.js';
 
@@ -71,15 +71,23 @@ test('con dos versiones se alternan', () => {
   for (let i = 0; i < 6; i++) { const v = pickVersion(recent, 2, rng); recent = playedVersion(recent, 2, v); out.push(v); }
   assert.deepEqual(out, [1, 0, 1, 0, 1, 0]);
 });
-test('en cada partida el clima pasa por tres que se distinguen y calzan con el lugar', () => {
-  const css = readFileSync(new URL('../css/weather.css', import.meta.url), 'utf8');
+test('en cada partida el clima pasa por tres sorteados, que se distinguen y calzan con el lugar', () => {
+  const css = readFileSync(new URL('../css/weather.css', import.meta.url), 'utf8'), never = new Set();
   every(({ mode, level, version }, name) => {
-    const faces = Array.from({ length: SKIES }, (_, sky) => landscape(level, { mode, version, sky })), [{ skies: kinds }] = faces;
-    assert.equal(new Set(kinds).size, 3, name);
-    assert.equal(new Set(faces.map((f) => f.weather)).size, 3, `${name}: siempre parte igual`);
-    for (const f of faces) { assert.deepEqual([...f.skies].sort(), [...kinds].sort()); assert.equal(f.ground, faces[0].ground); }
-    for (const k of kinds) assert.ok(k === null || css.includes(`.${k}`), k);
-    assert.ok(!(kinds.includes('rain') && kinds.includes('storm')) && !(kinds.includes('snowfall') && kinds.includes('blizzard')), 'se parecen demasiado');
-    if (faces[0].dark) assert.ok(!kinds.includes('sun'), 'de noche no hay sol');
+    const faces = Array.from({ length: 60 }, (_, sky) => landscape(level, { mode, version, sky })), land = faces[0], fits = skiesOf(level, land), seen = new Set();
+    for (const { skies, weather, ground } of faces) {
+      assert.equal(new Set(skies).size, SKIES, name); assert.equal(weather, skies[0]); assert.equal(ground, land.ground);
+      for (const k of skies) { assert.ok(fits.includes(k), `${name}: ${k}`); seen.add(k); assert.ok(k === null || css.includes(`.${k}`), k); }
+      for (const two of [['rain', 'storm'], ['rain', 'hail'], ['snowfall', 'blizzard'], ['wind', 'petals']]) assert.ok(!two.every((k) => skies.includes(k)), `${name}: ${two} se parecen demasiado`);
+    }
+    assert.equal(seen.size, fits.length, `${name}: alguno no sale nunca`); assert.ok(fits.length >= 4, `${name}: poca variedad`);
+    if (land.dark) for (const k of ['sun', 'rainbow', 'clouds']) assert.ok(!fits.includes(k), `${name}: de noche no hay ${k}`); else assert.ok(!fits.includes('meteors'));
+    if (land.cold || land.air === 'snow') for (const k of ['rain', 'storm', 'petals', 'sand']) assert.ok(!fits.includes(k), `${name}: con nieve no hay ${k}`);
+    seen.forEach((k) => never.add(k));
   });
+  assert.equal(never.size, 16, 'quince climas y el cielo despejado');
+});
+test('ningún clima pasa por encima de las vías, los trenes ni la gente', () => {
+  const css = readFileSync(new URL('../css/game.css', import.meta.url), 'utf8');
+  assert.match(css, /\.layers > \.sky > \.weather \{ z-index: 2;/); assert.match(css, /\.track-layer, \.rails-layer, \.front-layer, \.spark-layer \{ z-index: 3; \}/);
 });

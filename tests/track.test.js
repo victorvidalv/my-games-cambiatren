@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMap, pointAt } from '../js/engine/track.js';
-import { COLORS } from '../js/engine/levels.js';
 import { BOARDS } from './tableros.js';
 
 const near = (a, b, msg) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-6, msg);
@@ -25,7 +24,7 @@ BOARDS.forEach(({ board, name }) => {
     assert.equal(new Set(net.reach).size, net.stations.length);
     assert.equal(net.reach.length, net.stations.length);
     assert.equal(net.switches.length, net.stations.length - 1);
-    assert.ok(net.stations.length - closed <= 5 && COLORS.length === 5, 'cinco colores como máximo');
+    assert.ok(net.stations.length - closed <= 5, 'cinco colores como máximo');
     for (const s of net.stations) {
       let edge = net.edges[net.root];
       while (edge.to.type === 'switch') edge = net.edges[net.switches[edge.to.id].exits.find((e) => e.reach.includes(s.id)).edge];

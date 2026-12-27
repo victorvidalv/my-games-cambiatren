@@ -63,9 +63,15 @@ Los nombres de los niveles son distintos en cada modo: los de Normal están en `
 
 El túnel está siempre en el mismo lugar (a la izquierda, al centro; arriba si la pantalla es vertical) y lo que cambia son las vías.
 
+## Colores
+
+Hay diez colores además del negro. En cada nivel se sortean cuatro (`js/engine/colors.js`), casi siempre distintos de los del nivel anterior, y nunca se repiten en un tablero. Solo cambia cómo se ve: los trenes salen en el mismo orden y al mismo ritmo, así que la dificultad es la misma.
+
+Los que se parecen no van juntos (`ALIKE`): los de un tablero se distinguen al menos tanto como los cuatro de antes (rojo, azul, amarillo y verde), también con daltonismo rojo-verde. Lo mide `tests/colores.test.js`. Tampoco sale un color que se confunda con algo del tablero: turquesa con la barra de los desvíos unidos, morado con el marco de las estaciones conectadas, ni celeste o turquesa con la estación cerrada.
+
 ## Clima
 
-El clima cambia durante la partida: cada nivel pasa por los tres de su lugar (`skiesFor` en `js/ui/landscapes.js`) y se sortea con cuál parte. Queda siempre por debajo de las vías, así los trenes y sus colores no se tiñen. El sonido lo acompaña.
+Hay quince climas y el cielo despejado: sol, lluvia, tormenta, granizo, arcoíris, nubes que pasan, viento con hojas, pétalos, nieve, ventisca, niebla, viento de arena, ceniza, estrellas fugaces y aurora. Cada partida pasa por tres, sorteados entre los que calzan con el lugar (`skiesOf` en `js/ui/landscapes.js`). Quedan siempre por debajo de las vías, así no tiñen ni tapan los trenes, los desvíos ni la gente. El sonido los acompaña.
 
 ## Dificultad
 
