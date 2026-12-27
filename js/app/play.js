@@ -5,6 +5,7 @@ import { createHud } from '../ui/hud.js';
 import { pauseDialog } from '../ui/dialogs.js';
 import { lessonDialog } from '../ui/lesson.js';
 import { seenLesson, markLesson } from './storage.js';
+import { turned, raiseTurn } from '../ui/turn.js';
 import { h } from '../ui/dom.js';
 import { landscape } from '../ui/landscapes.js';
 import { whoIs, isAnimal } from '../ui/rescue.js';
@@ -125,6 +126,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   // No cambia el reloj, la interacción ni la animación de los trenes.
   let elapsed = 0, frames = 0, slow = 0;
   let frameId;
+  const onTurn = () => { if (turned()) { pause(); raiseTurn(); } };
   function suspendBoard(on) {
     paused = on;
     stage.classList.toggle('resting', on);
@@ -132,6 +134,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (!on && !stopped) {
       last = performance.now();
       frameId = requestAnimationFrame(frame);
+      onTurn(); // con el celular acostado no se sigue, aunque la pausa o la explicación se cierren con «atrás»
     }
   }
   function frame(now) {
@@ -193,7 +196,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     music(level, true);
     pauseDialog(root, {
       leave,
-      onResume: () => { suspendBoard(false); music(level); },
+      onResume: () => { music(level); suspendBoard(false); },
       onRestart: () => { stop(); onRestart(); }, onMenu: () => { stop(); onMenu(); },
     });
   }
@@ -203,9 +206,9 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     landscapeAudio(null);
     cancelAnimationFrame(frameId);
     stopped = true; hush(false); drive(false);
-    removeEventListener('resize', mount); removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onHide);
+    removeEventListener('resize', mount); removeEventListener('resize', onTurn); removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onHide);
   }
-  addEventListener('resize', mount); addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onHide);
+  addEventListener('resize', mount); addEventListener('resize', onTurn); addEventListener('keydown', onKey); document.addEventListener('visibilitychange', onHide);
 
   mount();
   if (teach) say('Toca un desvío para cambiar la vía');
@@ -219,6 +222,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     lessonDialog(root, lesson, () => { markLesson(lesson); teachNext(); });
   };
   teachNext();
+  onTurn(); // pudo girarse justo mientras partía el tren de la pantalla anterior
   // Con ?prueba en la dirección, los programas de prueba pueden mirar la partida.
   if (new URLSearchParams(location.search).has('prueba')) window.partida = game;
 }

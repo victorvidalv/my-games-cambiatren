@@ -26,7 +26,7 @@ const status = ({ lost, reached }) => (lost !== null ? climbHearts(lost) : h('sm
 const before = (id) => { const all = Object.keys(MODES); return MODES[all[all.indexOf(id) - 1]].label; };
 
 /** Los niveles superados antes de contar corazones llevan un visto hasta que se vuelven a jugar. La torre se lee de abajo hacia arriba: el nivel 1 está abajo (el orden lo da css/menu.css). */
-export function menuView(mode, records, climbs, open, { onPlay, onMode, onLevel, onDaily, onAwards, today, awards }) {
+export function menuView(mode, records, climbs, open, { onPlay, onMode, onLevel, onDaily, onAwards, today, awards, install }) {
   const { pace, trains: [from, to], switches: [few, many] } = MODES[mode];
   const best = Math.max(-1, ...Object.keys(records).map(Number));
   const floor = (_, i) => {
@@ -50,5 +50,6 @@ export function menuView(mode, records, climbs, open, { onPlay, onMode, onLevel,
       h('div.extras', {}, h('button.btn.soft', { on: { click: onDaily } }, icons.calendar(), h('span', {}, 'Viaje del día'), today && h('i.extra-done', { role: 'img', 'aria-label': 'Completado hoy' }, icons.check())),
         h('button.btn.soft', { on: { click: onAwards } }, icons.medal(), h('span', {}, 'Logros'), h('small.num', {}, `${awards.won} de ${awards.total}`)))),
     h('div.tower', {}, roof(), h('ol', { 'aria-label': 'Récords por nivel', reversed: true }, MAPS.map(floor))),
+    install,
     h('small.version', { 'aria-label': `Versión ${VERSION}` }, VERSION));
 }
