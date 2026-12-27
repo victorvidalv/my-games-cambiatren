@@ -68,3 +68,8 @@
   .hud { gap: 12px; padding-right: 20px; justify-content: space-between; } .hud-title { flex: 0 1 auto; min-width: 0; } .hud b { font-size: 17px; } .hud .hud-title b { font-size: 16px; }
   .hud-trains { min-width: 72px; flex: none; white-space: nowrap; }
 }
+
+/* Solo decoración. Conserva la lámina principal del clima y todas las señales. */
+.light-scenery .life-layer * { animation-play-state: paused !important; }
+.light-scenery .air i:nth-child(even), .light-scenery .weather .far,
+.light-scenery .weather .splash { display: none; }

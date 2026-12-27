@@ -54,35 +54,64 @@ export const THEMES = [
     chords: { a: [0, 4, 5, 3], b: [3, 4, 2, 5] }, bass: '0.00.04.', comp: '..x..x.x', beat: 'k.hhs.hhk.khs.hh',
     a: ['7.9be--b', 'd.b8.b.8', 'c.9c.e.c', 'c.ac7...'], end: 'b.9be...', b: ['a-c.e.ca', 'b-d.b.8b', 'b-d.b.9b', 'c.c.9...'] },
 ];
+// Respuesta a la primera frase. El cuarto compás resuelve en «end».
+const ANSWERS = [
+  ['9-bcba.9', 'c-.ba.79', '8-b.d-b.'], // Playa
+  ['b-97.9b.', 'd-b.8-67', '9--bc.97'], // Pradera
+  ['9-7.4.79', 'a-c.e-ca', 'b-.97-89'], // Viñedo
+  ['b.9-789b', 'c.9-7.89', 'a-8.c-a.'], // Pueblo
+  ['9--b.97.', '8.a-d-a8', '7-a.c-b.'], // Bosque
+  ['9--.b-cd', 'c--.a-89', 'b-9.7-9.'], // Laguna
+  ['b-98.7.9', 'a-8.5.68', '9-87.4.7'], // Desierto
+  ['9-.7b-cb', 'c-a.7-89', 'a-86.8.a'], // Otoño
+  ['7--9b-ab', '9-7.4-79', 'c--e.9bc'], // Cañón
+  ['9.b-e-b9', '7.9-c-97', 'a-c.7.9a'], // Nevado
+  ['b--.9-78', '9-b.d--b', 'a--.8-68'], // Glaciar
+  ['7.9-b.47', '9.b-e-db', 'c-9.7-89'], // Volcán
+  ['b--.9.78', 'a-8.6-8a', '9--.7.9c'], // Noche
+  ['9-b.e--d', 'c-8.a--b', 'c-9.7--9'], // Aurora
+  ['b-e.9-7b', 'd-b.8-9b', 'c-e.c-97'], // Cielo
+];
 /** Cuánto hay que subir o bajar cada timbre para que la melodía se escuche siempre sobre la base. */
 const SING = { bell: 0.95, marimba: 1.35, pluck: 1.6, accordion: 1.6, piano: 1.35, reed: 1.35, brass: 1.5, pizz: 2, flute: 1.3, whistle: 1 };
 export const INTRO = 2, FORM = 16;
 export const pitch = ({ root, scale }, degree) => root + scale[((degree % 7) + 7) % 7] + 12 * Math.floor(degree / 7);
 
 const read = (bar) => [...bar].flatMap((c, slot) => (c === '.' || c === '-' ? [] : [{ slot, degree: parseInt(c, 15), len: 1 + bar.slice(slot + 1).match(/^-*/)[0].length }]));
-/** Compás de la forma A A' B A': qué melodía suena y sobre qué acorde. */
+/** Compás de la forma A A' B A: qué melodía suena y sobre qué acorde. */
 export function bar(id, at) {
   const { chords, a, b, end } = THEMES[id], part = Math.floor(at / 4), k = at % 4, bridge = part === 2;
   if (part !== 0 && !bridge && k === 3) return { chord: 0, notes: read(end), bridge };
-  return { chord: (bridge ? chords.b : chords.a)[k], notes: read((bridge ? b : a)[k]), bridge };
+  const phrase = bridge ? b : part === 1 ? ANSWERS[id] : a;
+  return { chord: (bridge ? chords.b : chords.a)[k], notes: read(phrase[k]), bridge };
 }
 /** Notas de un compás. Parte la base sola, entra la melodía y en cada vuelta cambia algo para que no canse. */
 export function barNotes(id, index) {
   const theme = THEMES[id], at = index < INTRO ? index : (index - INTRO) % FORM, turn = index < INTRO ? -1 : Math.floor((index - INTRO) / FORM);
   const { chord, notes, bridge } = bar(id, at), low = chord > 3 ? -1 : 0, out = [];
   const time = (slot) => slot + (slot % 2 === 1 ? theme.swing : 0);
-  const add = (part, voice, slot, degree, len, gain, octave = 0) => out.push({ part, voice, slot: time(slot), len, gain: gain * theme.level, midi: pitch(theme, degree) + (octave - 1) * 12 });
+  const add = (part, voice, slot, degree, len, gain, octave = 0, delay = 0) => out.push({ part, voice, slot: time(slot) + delay, len, gain: gain * theme.level, midi: pitch(theme, degree) + (octave - 1) * 12 });
   [...theme.bass].forEach((c, slot) => { if (c !== '.') add('bass', 'bass', slot, chord + Number(c), 1.4, slot ? 0.2 : 0.26, chord > 4 ? -1 : 0); });
-  [...theme.comp].forEach((c, slot) => { if (c === 'x') for (const k of [0, 2, 4]) add('comp', theme.chordVoice, slot, 7 + chord + k, 0.8, 0.058, low); });
+  // Inversiones cercanas al centro del registro. En el puente se arpegian
+  // las mismas tres voces y se deja respirar el instrumento solista.
+  const open = bridge || turn < 0 || (at >= 4 && at < 8);
+  [...theme.comp].forEach((c, slot) => {
+    if (c !== 'x') return;
+    for (const [i, k] of [0, 2, 4].entries()) {
+      const degree = chord + k;
+      const delay = (open ? .27 : .038) * i;
+      add('comp', theme.chordVoice, slot, 7 + degree, .8, (open ? .055 : .047) * (1 - i * .1), degree > 5 ? -1 : 0, delay);
+    }
+  });
   if (turn >= 0) {
     // En el puente y cada tercera vuelta canta el otro instrumento.
     const voice = bridge !== (turn % 3 === 2) ? theme.second : theme.lead;
-    for (const n of notes) add('lead', voice, n.slot, n.degree, n.len * 0.92, (n.slot % 4 === 0 ? 0.18 : 0.155) * SING[voice]);
+    for (const n of notes) add('lead', voice, n.slot, n.degree, n.len * .94, (n.slot % 4 === 0 ? .17 : .137) * (at % 4 === 3 ? .92 : 1) * SING[voice]);
     // Desde la segunda vuelta, un eco suave contesta en los huecos de la melodía.
     if (turn % 2 === 1 && at % 4 === 3) [2, 4, 7].forEach((k, i) => add('echo', theme.second, 5 + i, 7 + chord + k, 0.8, 0.07, low));
   }
   const step = 8 / theme.beat.length;
-  [...theme.beat].forEach((c, i) => { if (c !== '.') out.push({ part: 'drum', voice: c, slot: step === 1 ? time(i) : i * step, len: 1, gain: 0.12 * theme.level }); });
+  [...theme.beat].forEach((c, i) => { if (c !== '.') out.push({ part: 'drum', voice: c, slot: step === 1 ? time(i) : i * step, len: 1, gain: (bridge ? .078 : .098) * theme.level }); });
   // Un redoble corto de madera anuncia cada frase nueva.
   if (at % 8 === 7) for (const slot of [6, 6.5, 7, 7.5]) out.push({ part: 'drum', voice: 'w', slot, len: 1, gain: (0.05 + (slot - 6) * 0.04) * theme.level });
   return out;

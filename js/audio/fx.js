@@ -8,6 +8,10 @@ const SCALE_STEPS = [0, 2, 4, 7, 9, 11, 14]; // notas de acorde: el acierto sube
 export const FX = {
   ...TRAIN,
   ...MECHANICS, // los sonidos de cada mecánica, en mechanics.js
+  count: (c, o, t, { level = 0, go = false } = {}) => {
+    if (go) tone(c, o, 'marimba', t, .25, pitch(THEMES[level], 7), .105);
+    else slide(c, o, t, .065, .085, 790, 410, 'triangle');
+  },
   transition: (c, o, t) => hiss(c, o, t, .34, .13, 'bandpass', 420, 2400),
   record: (c, o, t) => {
     for (let i = 0; i < 3; i++) tone(c, o, 'bell', t + .76 + .08 * i, .32, 84, .058);

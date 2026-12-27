@@ -10,6 +10,7 @@ import { landscape } from '../ui/landscapes.js';
 import { whoIs, isAnimal } from '../ui/rescue.js';
 import { air } from '../ui/scenery.js';
 import { climate } from '../ui/weather.js';
+import { panAt } from '../audio/rails.js';
 import { soundscape } from '../audio/scenery.js';
 import { railEvent, landscapeAudio, fx, music, hush, drive } from '../audio/index.js';
 import { milestone } from '../engine/streak.js';
@@ -43,7 +44,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
       if (entered.has(`${train.id} ${shop}`)) return;
       entered.add(`${train.id} ${shop}`);
     }
-    fx(name === 'paint' && shop ? 'paintSecond' : name, { level });
+    fx(name === 'paint' && shop ? 'paintSecond' : name, { level, shop });
   }
   function mount() {
     if (tall === isTall()) return;
@@ -115,13 +116,27 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     const kind = sky.at(game.line / total);
     if (kind !== undefined) scene.change(kind);
   }
+  // Dos ventanas lentas seguidas: aligerar el fondo hasta terminar el nivel.
+  // No cambia el reloj, la interacción ni la animación de los trenes.
+  let elapsed = 0, frames = 0, slow = 0;
   function frame(now) {
     if (stopped) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    if (!paused && slow < 2 && now > last && now - last < 500) {
+      elapsed += now - last;
+      frames++;
+      if (elapsed >= 1000) {
+        slow = frames * 1000 < elapsed * 32 ? slow + 1 : 0;
+        if (slow === 2) stage.classList.add('light-scenery');
+        elapsed = frames = 0;
+      }
+    }
     last = now;
     if (!paused && look > 0) {
       // Cuenta regresiva: el paisaje se mueve y los desvíos se pueden ir acomodando, pero el reloj de la partida no parte.
+      const before = Math.ceil(look);
       look -= dt;
+      if (before !== Math.ceil(look)) fx('count', { level, go: look <= 0 });
       landscapeAudio(scene, game, tall);
       board.count(Math.ceil(Math.max(0, look)));
     } else if (!paused) {
@@ -138,8 +153,11 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
           const flow = signal ? signal.slow + (1 - signal.slow) * game.signal.flow : 1;
           fx('paintSpray', { speed: speed * flow, shop: e.shop });
         }
-        else if (e.type === 'swap') { board.swap(e.pair); fx('swap', { level }); }
-        else if (e.type === 'help') { const who = whoIs(land, e.train.id); fx('rescueCall', { who: isAnimal(who) ? who : null }); }
+        else if (e.type === 'swap') { board.swap(e.pair); fx('swap', { level, turn: game.def.pairs.some(p => p.pair === e.pair && p.kind === 'turn') }); }
+        else if (e.type === 'help') {
+          const who = whoIs(land, e.train.id), [x, y] = game.def.rescue.spots[e.spot];
+          fx('rescueCall', { who: isAnimal(who) ? who : null, pan: panAt(game, { x, y }, tall) });
+        }
         else if (e.type === 'leave') board.rescued(e.train.id, 'leave');
         else if (e.type === 'ghost') { board.rescued(e.train.id, 'ghost'); fx('ghostEnter'); }
         else if (e.type === 'turn') { if (e.close) close(e.switch); }

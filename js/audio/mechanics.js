@@ -10,10 +10,11 @@ import { TRAIN } from './train.js';
 /* ---- 1. TALLER DE PINTURA: paintGate (entra), paintSpray (se pinta), paint (asoma el color nuevo) ---- */
 const shop = {
   /** El pestillo se engancha al entrar la locomotora al taller. */
-  paintGate: (c, o, t) => {
-    slide(c, o, t, .09, .19, 230, 76, 'triangle');
+  paintGate: (c, o, t, { shop = 0 } = {}) => {
+    const ratio = shop ? 1.26 : 1;
+    slide(c, o, t, .09, .19, 230 * ratio, 76 * ratio, 'triangle');
     hiss(c, o, t, .07, .24, 'bandpass', 1700, 750);
-    slide(c, o, t + .055, .075, .12, 580, 185, 'triangle');
+    slide(c, o, t + .055, .075, .12, 580 * ratio, 185 * ratio, 'triangle');
     hiss(c, o, t + .055, .06, .17, 'highpass', 3200);
   },
   /** La boquilla barre el tren al cambiar de color en el centro. */
@@ -54,7 +55,14 @@ const signal = {
 /* ---- 3. ESTACIONES CONECTADAS Y LAS QUE SE TURNAN: swap ---- */
 const stations = {
   /** Las conectadas se cambian el color: dos notas que se cruzan. */
-  swap: (c, o, t, { level = 0 }) => {
+  swap: (c, o, t, { level = 0, turn = false }) => {
+    if (turn) { // Baja una persiana, se destraba la otra y abre el andén.
+      slide(c, o, t, .13, .16, 290, 75, 'triangle');
+      hiss(c, o, t + .03, .21, .14, 'bandpass', 2400, 740);
+      slide(c, o, t + .21, .055, .16, 640, 240, 'triangle');
+      tone(c, o, 'bell', t + .26, .24, pitch(THEMES[level], 11), .12);
+      return;
+    }
     hiss(c, o, t + 0.1, 0.22, 0.1, 'bandpass', 1500, 2900);
     [[4, 7], [7, 4]].forEach((pair, i) => pair.forEach((d) => tone(c, o, i ? 'bell' : 'marimba', t + 0.12 + i * 0.16, 0.22, pitch(THEMES[level], d) + 12, 0.09)));
   },

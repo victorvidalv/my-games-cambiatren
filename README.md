@@ -105,3 +105,9 @@ Todos en `js/audio/mechanics.js`.
 | Doble taller | `paintSecond` |
 | Rescate | `rescueCall`, `rescueSaved`, `ghostEnter`, `ghostArrive` |
 | Desvíos unidos | `linkedSwitch` |
+
+### Audio y fluidez en la versión 2.3
+
+Cada partida combina un fondo del lugar con sus tres climas. El cielo despejado deja solo el lugar. La niebla costera tiene una bocina lejana y la del interior usa viento filtrado. Los rescates se oyen hacia el lado correspondiente del tablero. La música de cada nivel tiene una segunda frase y un puente con arpegios.
+
+El juego prepara hasta dos muestras a la vez y conserva las del paisaje actual. Si dos intervalos consecutivos de un segundo quedan por debajo de 32 cuadros por segundo, reduce partículas y movimiento decorativo hasta el final de ese nivel. Los avisos, los trenes y los controles permanecen activos.

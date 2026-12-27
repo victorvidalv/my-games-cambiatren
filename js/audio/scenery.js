@@ -1,53 +1,107 @@
+import { stereo } from './rails.js';
+
 // Ambientes por nivel. El clima se superpone a menor volumen y cambia durante la partida, igual que en la pantalla.
 const PLACES = ['sea', 'field', 'vine', 'village', 'forest', 'lake', 'sand', 'autumn',
   'canyon', 'snow', 'ice', 'lava', 'night', 'aurora', 'sky'];
-const WEATHER = { storm: 'storm', rain: 'rain', sand: 'sand', snowfall: 'snow', blizzard: 'ice', hail: 'rain', wind: 'autumn', ash: 'sand', northern: 'aurora' };
+const WEATHER = {
+  storm: 'storm', rain: 'rain', sand: 'sandstorm', snowfall: 'flurries', blizzard: 'blizzard',
+  hail: 'hail', wind: 'wind', ash: 'ash', northern: 'northern', sun: 'sun', clouds: 'clouds',
+  petals: 'petals', rainbow: 'rainbow', meteors: 'meteors', fog: 'mist',
+};
+const quiet = new Set(['night', 'sky', 'field', 'owl', 'fog', 'northern', 'hail', 'flurries', 'sun']);
+
+function place(land, level, cold) {
+  if (level === 3 && land.life?.includes('boat')) return 'harbor';
+  if (cold && (level < 9 || land.props?.house)) return 'pines';
+  if ([1, 4, 8].includes(level) && land.life?.includes('ripple')) return 'brook';
+  if (land.dark && [1, 2, 3, 4, 7].includes(level)) return 'owl';
+  if ([2, 3, 5].includes(level) && land.props?.autumnTree) return 'autumn';
+  if (level === 1 && land.marks === 'row') return 'meadow';
+  if (level === 13 && land.life?.includes('ripple')) return 'lake';
+  return PLACES[level];
+}
+
 export function soundscape(land, level) {
   const animals = Object.keys(land.animals ?? {});
-  const bed = PLACES[level];
-  const calm = level === 0 ? 'gull' : null, of = (kind) => { const detail = WEATHER[kind] ?? calm; return detail === bed ? null : detail; };
+  const cold = land.cold || land.air === 'snow', bed = place(land, level, cold);
+  function of(kind) {
+    if (kind === 'fog' && (level === 0 || bed === 'harbor')) return 'fog';
+    if (kind === 'sun') {
+      if (level === 0) return 'gull';
+      if (cold || level === 14) return 'clear';
+    }
+    return WEATHER[kind] ?? null;
+  }
   const skies = land.skies ?? [land.weather];
-  // `others`: los que faltan, para tenerlos cargados antes de que toque.
-  return { bed, animals, detail: of(skies[0]), others: [...new Set(skies.map(of))], change(kind) { this.detail = of(kind); } };
+  const rate = land.dark ? .93 : cold ? .97 : 1;
+  return { bed, rate, animals, detail: of(skies[0]), others: [...new Set(skies.map(of))], change(kind) { this.detail = of(kind); } };
 }
 
 export function createScenery(ctx, output, trains) {
-  const buffers = new Map(), bus = ctx.createGain();
+  const active = new Set(), buffers = new Map(), bus = ctx.createGain();
   bus.connect(output);
   let current = null, background = null, detail = null, sounding = null, voice = null, nextEngine = 0;
 
+  // Dos decodificaciones en paralelo como máximo. Al cambiar de mapa
+  // se descarta la cola anterior y se da prioridad al clima visible.
+  let pendingNames = [], decoding = 0;
+  function pump() {
+    while (decoding < 2 && pendingNames.length) {
+      const name = pendingNames.shift();
+      if (!name || buffers.has(name)) continue;
+      decoding++;
+      load(name).finally(() => { decoding--; pump(); });
+    }
+  }
   async function load(name) {
-    if (buffers.has(name)) return;
-    buffers.set(name, null);
+    const pending = {};
+    buffers.set(name, pending);
     try {
       const response = await fetch(new URL('./samples/' + name + '.mp3', import.meta.url));
       if (!response.ok) throw Error();
-      buffers.set(name, await ctx.decodeAudioData(await response.arrayBuffer()));
+      const data = await response.arrayBuffer();
+      if (buffers.get(name) !== pending) return;
+      const audio = await ctx.decodeAudioData(data);
+      if (buffers.get(name) === pending) buffers.set(name, audio);
     } catch {
-      buffers.delete(name); // Reintentar al cambiar de paisaje. Los efectos sintetizados siguen activos.
+      if (buffers.get(name) === pending) buffers.delete(name); // Reintentar al cambiar de paisaje. Los efectos sintetizados siguen activos.
     }
   }
 
-  function start(name, loop, level = .15) {
+  const ready = name => buffers.get(name)?.duration;
+  const bedGain = scene => scene.detail ? .12 : .16;
+  const trim = name => quiet.has(name) ? .55 : 1;
+  function start(name, loop, level = .15, pan = null) {
     const source = ctx.createBufferSource(), volume = ctx.createGain();
     source.buffer = buffers.get(name);
     source.loop = loop;
-    if (!loop) source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    source.playbackRate.value = loop ? current.rate : .94 + Math.random() * .12;
     volume.gain.value = loop ? 0 : name === 'bell' ? 0.42 : 0.68;
-    if (loop) volume.gain.setTargetAtTime(level * (['night', 'sky', 'field'].includes(name) ? .55 : 1), ctx.currentTime, 0.35);
+    if (loop) volume.gain.setTargetAtTime(level * trim(name), ctx.currentTime, .75);
     if (name === 'station') volume.gain.value = .22;
-    source.connect(volume).connect(name === 'engine' ? trains : bus);
-    source.start();
-    return { source, volume };
+    source.connect(volume).connect(name === 'engine' ? trains : pan === null ? bus : stereo(ctx, output, pan));
+    const track = { source, volume };
+    active.add(track);
+    source.onended = () => {
+      active.delete(track);
+      if (voice === track) voice = null;
+      if (platform === track) platform = null;
+      source.disconnect();
+      volume.disconnect();
+    };
+    source.start(0, loop ? Math.random() * source.buffer.duration : 0);
+    return track;
   }
 
   function stop() {
-    for (const track of [background, detail, voice]) {
-      if (!track) continue;
+    for (const track of active) {
+      if (track === platform) continue;
+      active.delete(track);
       track.volume.gain.setTargetAtTime(0, ctx.currentTime, 0.025);
       track.source.stop(ctx.currentTime + 0.15);
     }
     current = background = detail = sounding = voice = null;
+    pendingNames = [];
     nextEngine = 0;
   }
 
@@ -55,27 +109,29 @@ export function createScenery(ctx, output, trains) {
     if (scene !== current) {
       stop();
       current = scene;
-      for (const name of ['engine', 'station', scene.bed, ...scene.others, ...scene.animals, scene.animals.length && 'bell']) {
-        if (name) load(name);
-      }
+      const needed = new Set([scene.bed, scene.detail, 'engine', ...scene.animals, ...scene.others, scene.animals.length && 'bell', 'station']);
+      for (const name of buffers.keys()) if (!needed.has(name)) buffers.delete(name);
+      pendingNames = [...needed];
+      pump();
     }
-    if (!background && buffers.get(scene.bed)) background = start(scene.bed, true, scene.detail ? .12 : .16);
-    if (detail && sounding !== scene.detail) { // cambió el clima: el sonido de antes se va despacio
+    if (!background && ready(scene.bed)) background = start(scene.bed, true, bedGain(scene));
+    if (sounding === scene.detail || (scene.detail && !ready(scene.detail))) return;
+    if (detail) {
       detail.volume.gain.setTargetAtTime(0, ctx.currentTime, 1.1);
       detail.source.stop(ctx.currentTime + 5);
-      detail = null;
     }
-    if (!detail && buffers.get(scene.detail)) { detail = start(scene.detail, true, .105); sounding = scene.detail; }
+    sounding = scene.detail;
+    detail = sounding ? start(sounding, true, .105) : null;
+    background?.volume.gain.setTargetAtTime(bedGain(scene) * trim(scene.bed), ctx.currentTime, 1);
   }
 
   function play(name) {
-    if (!current || voice || !buffers.get(name)) return false;
+    if (!current || voice || !ready(name)) return false;
     if (name === 'engine') {
       if (ctx.currentTime < nextEngine) return false;
       nextEngine = ctx.currentTime + 15 + Math.random() * 6;
     }
-    const track = voice = start(name, false);
-    track.source.onended = () => { if (voice === track) voice = null; };
+    voice = start(name, false);
     return true;
   }
 
@@ -92,8 +148,8 @@ export function createScenery(ctx, output, trains) {
     return true;
   }
   /** Un animal en la vía llama ya, aunque otro sonido del paisaje esté a medias. */
-  function call(kind) {
-    if (current && buffers.get(kind)) start(kind, false).volume.gain.value = 1;
+  function call(kind, pan = 0) {
+    if (current && ready(kind)) start(kind, false, 0, pan).volume.gain.value = .57;
   }
   let platform;
   function station(on) {
@@ -102,10 +158,7 @@ export function createScenery(ctx, output, trains) {
       platform.source.stop(ctx.currentTime + .2);
       platform = null;
     }
-    if (on && buffers.get('station')) {
-      const track = platform = start('station', false);
-      track.source.onended = () => { if (platform === track) platform = null; };
-    }
+    if (on && ready('station')) platform = start('station', false);
   }
   return { tick, stop, play, animal, call, duck, station };
 }

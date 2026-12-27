@@ -2,7 +2,7 @@
 import { createMixer } from './synth.js';
 import { createPlayer } from './music.js';
 import { createScenery } from './scenery.js';
-import { createRails } from './rails.js';
+import { createRails, stereo } from './rails.js';
 import { TRAIN } from './train.js';
 import { FX } from './fx.js';
 
@@ -50,9 +50,14 @@ export function landscapeAudio(scene, game, tall) {
 export function fx(name, options = {}) {
   if (!prefs.fx || ctx?.state !== 'running') return;
   if (name === 'depart' && scenery.play('engine')) return;
-  if (name === 'rescueCall' && options.who) scenery.call(options.who);
+  if (name === 'rescueCall') {
+    if (options.who) scenery.call(options.who, options.pan);
+    scenery.duck();
+    FX.rescueCall(ctx, stereo(ctx, mix.fx, options.pan ?? 0), ctx.currentTime + .005, options);
+    return;
+  }
   if (name === 'animal') return scenery.animal(options.kind);
-  if (['last', 'miss', 'brake', 'green', 'swap', 'streak', 'close', 'rescueCall', 'ghostEnter'].includes(name)) scenery.duck();
+  if (['last', 'miss', 'brake', 'green', 'swap', 'streak', 'close', 'rescueSaved', 'ghostEnter'].includes(name)) scenery.duck();
   if (name === 'leaving' || name === 'arriving') fadeArrival();
   if (name === 'arriving') {
     arrival = ctx.createGain();

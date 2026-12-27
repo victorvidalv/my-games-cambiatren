@@ -99,3 +99,80 @@ test('el sonido sigue las coordenadas de la vía en horizontal y vertical', asyn
   assert.equal(position(game, train, false), (x / game.net.cols - .5) * 1.6);
   assert.equal(position(game, train, true), (y / game.net.rows - .5) * 1.6);
 });
+
+test('las 135 variantes tienen muestras para cada cielo y el despejado quita la capa de clima', async () => {
+  const { landscape, skiesOf } = await import('../js/ui/landscapes.js');
+  const { soundscape } = await import('../js/audio/scenery.js');
+  const { existsSync } = await import('node:fs');
+  const kinds = new Set(), beds = new Set();
+  for (const mode of ['normal', 'dificil', 'experto']) for (let version = 0; version < 3; version++) {
+    LANDSCAPES.forEach((_, id) => {
+      const land = landscape(id, { mode, version });
+      const skies = skiesOf(id, land), scene = soundscape({ ...land, skies }, id);
+      beds.add(scene.bed);
+      for (const sky of skies) {
+        scene.change(sky);
+        assert.equal(scene.detail === null, sky === null);
+        if (sky) kinds.add(sky);
+        assert.ok(scene.others.includes(scene.detail));
+        assert.notEqual(scene.detail, scene.bed);
+      }
+      for (const name of [scene.bed, ...scene.animals, ...scene.others].filter(Boolean)) {
+        assert.ok(existsSync(new URL('../js/audio/samples/' + name + '.mp3', import.meta.url)), name);
+      }
+    });
+  }
+  assert.equal(kinds.size, 15);
+  for (const bed of ['brook', 'harbor', 'pines', 'owl']) assert.ok(beds.has(bed), bed);
+});
+
+test('cada tema tiene una respuesta musical distinta y cabe en el compás', () => {
+  THEMES.forEach(({ name }, id) => {
+    assert.notDeepEqual(bar(id, 4).notes, bar(id, 0).notes, name);
+    for (let i = 0; i < INTRO + FORM * 3; i++) {
+      for (const n of barNotes(id, i)) assert.ok(n.slot >= 0 && n.slot < 8, name);
+    }
+  });
+});
+
+test('el cambio de lugar descarta cargas antiguas y la pausa corta también las colas del clima', async t => {
+  const { createScenery, soundscape } = await import('../js/audio/scenery.js');
+  const pending = [], sources = [];
+  const gain = () => ({ gain: { setTargetAtTime() {} }, connect() {} });
+  const ctx = {
+    currentTime: 0, createGain: gain,
+    decodeAudioData: async name => ({ name, duration: 14 }),
+    createBufferSource() {
+      const source = {
+        playbackRate: {}, connect(node) { return node; },
+        start() { sources.push(source); }, stop(time) { this.until = time; },
+      };
+      return source;
+    },
+  };
+  t.mock.method(globalThis, 'fetch', url => new Promise(resolve => {
+    const name = url.pathname.split('/').at(-1).split('.')[0];
+    pending.push(() => resolve({ ok: true, arrayBuffer: async () => name }));
+  }));
+  const player = createScenery(ctx, gain(), gain());
+  const old = soundscape({ skies: ['wind', 'storm'] }, 3);
+  const scene = soundscape({ skies: ['rain', 'hail', null] }, 2);
+  player.tick(old);
+  player.tick(scene);
+  assert.equal(pending.length, 2);
+  for (let i = 0; i < 12 && pending.length; i++) {
+    assert.ok(pending.length <= 2);
+    pending.shift()();
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert.equal(pending.length, 0);
+  player.tick(scene);
+  scene.change('hail');
+  player.tick(scene);
+  scene.change(null);
+  player.tick(scene);
+  assert.deepEqual(sources.map(s => s.buffer.name), ['vine', 'rain', 'hail']);
+  assert.equal(sources[1].until, 5);
+  player.stop();
+  assert.ok(sources.every(s => s.until <= .15));
+});
