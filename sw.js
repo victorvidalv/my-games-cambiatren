@@ -1,146 +1,175 @@
 /**
  * Juego sin internet: guarda todos los archivos la primera vez y después abre siempre desde ahí.
- * La lista y la versión las escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
- * Cuando hay una versión nueva se baja entera por detrás y el juego se cambia solo a ella (ver js/app/update.js).
+ * FILES (cada archivo con la huella de su contenido) y VERSION los escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
+ * Cuando hay una versión nueva se baja por detrás solo lo que cambió, y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '8c1c4fe59ef6';
-const FILES = [
-  './',
-  'manifest.webmanifest',
-  'css/base.css',
-  'css/game.css',
-  'css/landscapes.css',
-  'css/menu.css',
-  'css/weather.css',
-  'css/yard.css',
-  'iconos/icono-180.png',
-  'iconos/icono-192.png',
-  'iconos/icono-512.png',
-  'iconos/icono-mascara-512.png',
-  'js/app/app.js',
-  'js/app/play.js',
-  'js/app/storage.js',
-  'js/app/update.js',
-  'js/audio/fx.js',
-  'js/audio/index.js',
-  'js/audio/mechanics.js',
-  'js/audio/music.js',
-  'js/audio/music/0.mp3',
-  'js/audio/music/1.mp3',
-  'js/audio/music/10.mp3',
-  'js/audio/music/11.mp3',
-  'js/audio/music/12.mp3',
-  'js/audio/music/13.mp3',
-  'js/audio/music/14.mp3',
-  'js/audio/music/2.mp3',
-  'js/audio/music/3.mp3',
-  'js/audio/music/4.mp3',
-  'js/audio/music/5.mp3',
-  'js/audio/music/6.mp3',
-  'js/audio/music/7.mp3',
-  'js/audio/music/8.mp3',
-  'js/audio/music/9.mp3',
-  'js/audio/rails.js',
-  'js/audio/samples/ash.mp3',
-  'js/audio/samples/aurora.mp3',
-  'js/audio/samples/autumn.mp3',
-  'js/audio/samples/bell.mp3',
-  'js/audio/samples/blizzard.mp3',
-  'js/audio/samples/brook.mp3',
-  'js/audio/samples/canyon.mp3',
-  'js/audio/samples/clear.mp3',
-  'js/audio/samples/clouds.mp3',
-  'js/audio/samples/cow.mp3',
-  'js/audio/samples/engine.mp3',
-  'js/audio/samples/field.mp3',
-  'js/audio/samples/flurries.mp3',
-  'js/audio/samples/fog.mp3',
-  'js/audio/samples/forest.mp3',
-  'js/audio/samples/gull.mp3',
-  'js/audio/samples/hail.mp3',
-  'js/audio/samples/harbor.mp3',
-  'js/audio/samples/horse.mp3',
-  'js/audio/samples/ice.mp3',
-  'js/audio/samples/lake.mp3',
-  'js/audio/samples/lava.mp3',
-  'js/audio/samples/meadow.mp3',
-  'js/audio/samples/meteors.mp3',
-  'js/audio/samples/mist.mp3',
-  'js/audio/samples/night.mp3',
-  'js/audio/samples/northern.mp3',
-  'js/audio/samples/owl.mp3',
-  'js/audio/samples/petals.mp3',
-  'js/audio/samples/pines.mp3',
-  'js/audio/samples/rain.mp3',
-  'js/audio/samples/rainbow.mp3',
-  'js/audio/samples/sand.mp3',
-  'js/audio/samples/sandstorm.mp3',
-  'js/audio/samples/sea.mp3',
-  'js/audio/samples/sheep.mp3',
-  'js/audio/samples/sky.mp3',
-  'js/audio/samples/snow.mp3',
-  'js/audio/samples/station.mp3',
-  'js/audio/samples/storm.mp3',
-  'js/audio/samples/sun.mp3',
-  'js/audio/samples/village.mp3',
-  'js/audio/samples/vine.mp3',
-  'js/audio/samples/wind.mp3',
-  'js/audio/scenery.js',
-  'js/audio/synth.js',
-  'js/audio/themes.js',
-  'js/audio/train.js',
-  'js/engine/boards-dificil.js',
-  'js/engine/boards-experto.js',
-  'js/engine/colors.js',
-  'js/engine/fair.js',
-  'js/engine/game.js',
-  'js/engine/levels.js',
-  'js/engine/rng.js',
-  'js/engine/rules.js',
-  'js/engine/streak.js',
-  'js/engine/track.js',
-  'js/engine/versions.js',
-  'js/main.js',
-  'js/ui/alive.js',
-  'js/ui/animals.js',
-  'js/ui/board-geometry.js',
-  'js/ui/board.js',
-  'js/ui/buildings.js',
-  'js/ui/dialogs.js',
-  'js/ui/dom.js',
-  'js/ui/hearts.js',
-  'js/ui/hud.js',
-  'js/ui/icons.js',
-  'js/ui/landscapes.js',
-  'js/ui/lesson.js',
-  'js/ui/light.js',
-  'js/ui/menu.js',
-  'js/ui/paint.js',
-  'js/ui/props.js',
-  'js/ui/ready.js',
-  'js/ui/rescue.js',
-  'js/ui/scene.js',
-  'js/ui/scenery.js',
-  'js/ui/sound-buttons.js',
-  'js/ui/sprites.js',
-  'js/ui/terrain.js',
-  'js/ui/train-view.js',
-  'js/ui/tunnels.js',
-  'js/ui/weather.js',
-  'js/ui/yard.js',
-  'js/version.js',
-];
+const VERSION = 'cd5ddb1321bc';
+const FILES = {
+  './': 'f6023ef5b7',
+  'manifest.webmanifest': '9e626a959f',
+  'css/base.css': '48fb3a1759',
+  'css/game.css': '342618c1c2',
+  'css/landscapes.css': '4cee0274d5',
+  'css/menu.css': '278a06669f',
+  'css/weather.css': '75020f7b35',
+  'css/yard.css': 'a3fd8a1ad8',
+  'iconos/icono-180.png': 'c5d7cf0789',
+  'iconos/icono-192.png': '5b72042e69',
+  'iconos/icono-512.png': '35b0f928fe',
+  'iconos/icono-mascara-512.png': '556c456b6b',
+  'js/app/app.js': 'e8adb06e76',
+  'js/app/play.js': '7b587f6164',
+  'js/app/storage.js': 'ca62b47cc2',
+  'js/app/update.js': '48f6590e76',
+  'js/audio/fx.js': 'c2c71b79c4',
+  'js/audio/index.js': 'c79c61e749',
+  'js/audio/mechanics.js': 'ab5a32ea65',
+  'js/audio/music.js': 'a2d67d1a7b',
+  'js/audio/music/0.mp3': '753c0f43af',
+  'js/audio/music/1.mp3': 'c31913b78f',
+  'js/audio/music/10.mp3': 'b9d8bc016b',
+  'js/audio/music/11.mp3': 'ea624f5fd5',
+  'js/audio/music/12.mp3': '0d677b38a7',
+  'js/audio/music/13.mp3': 'c15769db02',
+  'js/audio/music/14.mp3': '1df0dfaa6a',
+  'js/audio/music/2.mp3': 'c1b97d9f40',
+  'js/audio/music/3.mp3': '8a51645942',
+  'js/audio/music/4.mp3': '8b584e6031',
+  'js/audio/music/5.mp3': 'b67b1b9920',
+  'js/audio/music/6.mp3': '03404d58ac',
+  'js/audio/music/7.mp3': '951273cc5c',
+  'js/audio/music/8.mp3': '1c2afc822c',
+  'js/audio/music/9.mp3': '088fc3d5e1',
+  'js/audio/rails.js': 'c0ef82d16f',
+  'js/audio/samples/ash.mp3': '36749920ea',
+  'js/audio/samples/aurora.mp3': 'd048b140a2',
+  'js/audio/samples/autumn.mp3': '9ec149a107',
+  'js/audio/samples/bell.mp3': 'a08a3b2b35',
+  'js/audio/samples/blizzard.mp3': 'a4d4a5f3da',
+  'js/audio/samples/brook.mp3': '51e4fef371',
+  'js/audio/samples/canyon.mp3': 'c94dd9f004',
+  'js/audio/samples/clear.mp3': 'e4e10d97f4',
+  'js/audio/samples/clouds.mp3': '4851ac276f',
+  'js/audio/samples/cow.mp3': '9f00c888cc',
+  'js/audio/samples/engine.mp3': 'c9439e33f7',
+  'js/audio/samples/field.mp3': 'bfdbd26cb0',
+  'js/audio/samples/flurries.mp3': 'f92323eb42',
+  'js/audio/samples/fog.mp3': '784e5ec320',
+  'js/audio/samples/forest.mp3': '94469773d6',
+  'js/audio/samples/gull.mp3': '0451eaa122',
+  'js/audio/samples/hail.mp3': '55631ca5e5',
+  'js/audio/samples/harbor.mp3': 'a53eccf4bd',
+  'js/audio/samples/horse.mp3': '23e7e4c26a',
+  'js/audio/samples/ice.mp3': '938ea93f62',
+  'js/audio/samples/lake.mp3': '1cd180cf80',
+  'js/audio/samples/lava.mp3': 'd201a2052a',
+  'js/audio/samples/meadow.mp3': '35c5464ebc',
+  'js/audio/samples/meteors.mp3': 'b3d0ea2943',
+  'js/audio/samples/mist.mp3': '4f61092b31',
+  'js/audio/samples/night.mp3': 'b95a464a8c',
+  'js/audio/samples/northern.mp3': '27b0ac2cf6',
+  'js/audio/samples/owl.mp3': 'ef9f0ea0e4',
+  'js/audio/samples/petals.mp3': 'fba7b8e7c9',
+  'js/audio/samples/pines.mp3': '718e226924',
+  'js/audio/samples/rain.mp3': '6620713b61',
+  'js/audio/samples/rainbow.mp3': '5f390d7d92',
+  'js/audio/samples/sand.mp3': '66fe73583a',
+  'js/audio/samples/sandstorm.mp3': 'fa51d35c23',
+  'js/audio/samples/sea.mp3': '1fda12dd8e',
+  'js/audio/samples/sheep.mp3': '05296b004c',
+  'js/audio/samples/sky.mp3': '3ea2de6c8d',
+  'js/audio/samples/snow.mp3': 'c59d01b289',
+  'js/audio/samples/station.mp3': 'ad2d56ee6d',
+  'js/audio/samples/storm.mp3': '6a4ce6f3c4',
+  'js/audio/samples/sun.mp3': '7e7f912431',
+  'js/audio/samples/village.mp3': 'c067821eaa',
+  'js/audio/samples/vine.mp3': 'a37c90a7f1',
+  'js/audio/samples/wind.mp3': 'ec6dee18e3',
+  'js/audio/scenery.js': '7b5d06cfbf',
+  'js/audio/synth.js': '20981d3a84',
+  'js/audio/themes.js': 'e33b0a75c3',
+  'js/audio/train.js': '6d2bfeceab',
+  'js/engine/boards-dificil.js': '025510f780',
+  'js/engine/boards-experto.js': 'a76e1db021',
+  'js/engine/colors.js': 'afc054460e',
+  'js/engine/fair.js': '5f29dabbb5',
+  'js/engine/game.js': '565f90c091',
+  'js/engine/levels.js': '8c474f8a82',
+  'js/engine/rng.js': 'baebc30dad',
+  'js/engine/rules.js': '5f8df71270',
+  'js/engine/streak.js': '7ffec43174',
+  'js/engine/track.js': '5c30bbd085',
+  'js/engine/versions.js': 'e47e8612b4',
+  'js/main.js': '0178440d1d',
+  'js/ui/alive.js': 'a584eee6bc',
+  'js/ui/animals.js': '53b45f34a4',
+  'js/ui/board-geometry.js': '84647ce8b1',
+  'js/ui/board.js': '32347510bd',
+  'js/ui/buildings.js': '3b4e54a2e8',
+  'js/ui/dialogs.js': '354a1ae292',
+  'js/ui/dom.js': '89c79255d7',
+  'js/ui/hearts.js': 'aa3704d0c8',
+  'js/ui/hud.js': '6f33297fe3',
+  'js/ui/icons.js': '59f2d738c1',
+  'js/ui/landscapes.js': 'cf63ddbaab',
+  'js/ui/lesson.js': '108d1b965f',
+  'js/ui/light.js': '2105e161d4',
+  'js/ui/menu.js': '3a9cab36cf',
+  'js/ui/paint.js': '6ee555e235',
+  'js/ui/props.js': '86c3b892fd',
+  'js/ui/ready.js': 'bd13b922e5',
+  'js/ui/rescue.js': '622947ff21',
+  'js/ui/scene.js': 'cea839e470',
+  'js/ui/scenery.js': '42da3c444a',
+  'js/ui/sound-buttons.js': '52b65b9105',
+  'js/ui/sprites.js': 'd4e98f55b5',
+  'js/ui/terrain.js': '66b92d96d8',
+  'js/ui/train-view.js': '8b074b488d',
+  'js/ui/tunnels.js': 'b5b5346a16',
+  'js/ui/weather.js': '1059c90911',
+  'js/ui/yard.js': '14ac508111',
+  'js/version.js': 'a72c3fcd75',
+};
 
 const PREFIX = 'cambiatren-', CACHE = PREFIX + VERSION, BORN = Date.now();
-self.addEventListener('install', (e) => e.waitUntil((async () => {
-  const cache = await caches.open(CACHE);
-  // Si falla un solo archivo no se instala nada: nunca queda una versión a medias.
-  // La versión va en la dirección para que ningún servidor intermedio entregue un archivo de la versión anterior.
-  await Promise.all(FILES.map(async (f) => {
-    const answer = await fetch(`${f}?v=${VERSION}`, { cache: 'reload' });
+const AT_ONCE = 8, PATIENCE = 45e3; // descargas a la vez, y cuánto se espera cada una antes de darla por perdida
+
+const stamp = async (data) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', data)).slice(0, 5)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const isRight = async (answer, mark) => await stamp(await answer.clone().arrayBuffer()) === mark;
+
+async function download(f, mark) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
+  try {
+    // La huella va en la dirección para que ningún servidor intermedio entregue el archivo de antes. Si igual llega otro, no se guarda.
+    const answer = await fetch(`${f}?v=${mark}`, { cache: 'reload', signal: stop.signal });
     if (!answer.ok) throw new Error(`${f}: ${answer.status}`);
-    await cache.put(f, answer);
+    if (!await isRight(answer, mark)) throw new Error(`${f}: no es de esta versión`);
+    return answer;
+  } finally { clearTimeout(timer); }
+}
+/** Deja completa la copia de esta versión. Lo que no cambió se copia de lo ya guardado; solo se baja lo distinto. */
+async function fill() {
+  const cache = await caches.open(CACHE), keys = (await caches.keys()).filter((key) => key.startsWith(PREFIX) && key !== CACHE);
+  const others = await Promise.all(keys.map((key) => caches.open(key))), queue = Object.entries(FILES);
+  let failure = null;
+  const one = async ([f, mark]) => {
+    // Si una descarga anterior se cortó, lo que alcanzó a llegar ya está aquí.
+    const own = await cache.match(f);
+    if (own && await isRight(own, mark)) return;
+    for (const other of others) {
+      const kept = await other.match(f);
+      if (kept && await isRight(kept, mark)) return cache.put(f, kept);
+    }
+    await cache.put(f, await download(f, mark));
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    while (queue.length) await one(queue.shift()).catch((error) => { failure = error; });
   }));
+  // Si falla un solo archivo no se instala nada: nunca queda una versión a medias. Lo bajado queda para el próximo intento.
+  if (failure) throw failure;
+}
+self.addEventListener('install', (e) => e.waitUntil((async () => {
+  await fill();
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
