@@ -1,5 +1,6 @@
 /**
- * El clima: sol, lluvia, tormenta, nieve, niebla y viento de arena. Cambia durante la partida y queda siempre por debajo de las vías:
+ * El clima: sol, lluvia, tormenta, granizo, arcoíris, nubes que pasan, viento con hojas, pétalos, nieve, ventisca, niebla, viento de
+ * arena, ceniza, estrellas fugaces y aurora. Cambia durante la partida y queda siempre por debajo de las vías:
  * los trenes y sus colores no se tiñen. Son dos o tres láminas que solo se trasladan (css/weather.css).
  */
 import { h } from './dom.js';
@@ -12,6 +13,14 @@ const PARTS = {
   snowfall: () => [h('span.sheet.far'), h('span.sheet')],
   fog: () => [h('span.bank.far'), h('span.bank')],
   sand: () => [h('span.bank.far'), h('span.bank'), h('span.grit')],
+  hail: () => [h('span.tint'), h('span.sheet.far'), h('span.sheet'), drops(18)],
+  rainbow: () => [h('span.arc'), h('span.sheet')],
+  clouds: () => [h('span.bank.far'), h('span.bank')],
+  wind: () => [h('span.lines'), h('span.sheet.far'), h('span.sheet')],
+  petals: () => [h('span.sheet.far'), h('span.sheet')],
+  ash: () => [h('span.tint'), h('span.sheet.far'), h('span.sheet'), h('span.embers')],
+  meteors: () => [h('span.stars'), ...[[12, 8, 0], [48, -4, 3.1], [70, 14, 5.4], [30, 30, 7.7], [84, 2, 9.6]].map(([x, y, w]) => h('i.meteor', { style: `left:${x}%;top:${y}%;--w:${w}s` }))],
+  northern: () => [h('span.veil'), h('span.veil.two'), h('span.veil.three')],
   blizzard: () => [h('span.sheet.far'), h('span.sheet'), h('span.gust')],
 };
 const weather = (kind, dark) => kind && h(`div.weather.${kind}${dark ? '.dim' : ''}`, { 'aria-hidden': 'true' }, PARTS[kind]().flat());

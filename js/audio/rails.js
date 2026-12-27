@@ -59,7 +59,7 @@ export function createRails(ctx, output) {
         slide(ctx, out, t + delay, .32, gain * .5, 110, 49);
       }
       if (!e.train.last && t >= whistle) {
-        const pitch = { rojo: .9, verde: 1.05, azul: .8, amarillo: 1.15 }[e.train.color] ?? .96;
+        const pitch = { rojo: .9, verde: 1.05, azul: .8, amarillo: 1.15, naranja: 1, rosa: 1.2, morado: .75, turquesa: 1.1, celeste: 1.25, cafe: .85 }[e.train.color] ?? .96;
         TRAIN.toot(ctx, out, t + .06, { pitch, gain: .115 });
         whistle = t + 12;
       }

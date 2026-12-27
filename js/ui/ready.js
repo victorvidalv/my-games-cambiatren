@@ -4,6 +4,7 @@ import { landscape } from './landscapes.js';
 import { air } from './scenery.js';
 import { scene, heaven } from './scene.js';
 import { hearts, lostText } from './hearts.js';
+import { said, saidOf } from './paint.js';
 import { MAPS, COLORS, PASSING, MODES, levelDef, newIn } from '../engine/levels.js';
 import { LIVES } from '../engine/game.js';
 
@@ -35,13 +36,12 @@ function topView({ level, mode, lives, before, opened, best, onMenu }) {
 const NAMES = { shop: 'un taller de pintura', second: 'doble taller', signal: 'un semáforo', swap: 'estaciones conectadas', rescue: 'alguien en la vía', link: 'desvíos unidos' };
 const news = (level, mode) => { const list = newIn(level, mode).map((name) => NAMES[name]); return list.length ? `${list.length > 1 ? `, ${list.slice(0, -1).join(', ')}` : ''} y ${list.at(-1)}` : ''; };
 /** Qué pasó con el tren que costó la última vida. */
-const FEMALE = { rojo: 'roja', amarillo: 'amarilla' };
-const ending = ({ ghost, was, train, station }) => (ghost ? `un fantasma se subió al tren ${train}` : `el tren ${was ? `${was}, pintado de ${train},` : train} entró ${station === PASSING ? 'al túnel del tren negro' : station ? `a la estación ${FEMALE[station] ?? station}` : 'a una estación cerrada'}`);
+const ending = ({ ghost, was, train, station }) => (ghost ? `un fantasma se subió al tren ${said(train)}` : `el tren ${was ? `${said(was)}, pintado de ${said(train)},` : said(train)} entró ${station === PASSING ? 'al túnel del tren negro' : station ? `a la estación ${saidOf(station)}` : 'a una estación cerrada'}`);
 
 /** `face`: la versión y el clima que tocan en el nivel siguiente, para que su pantalla ya muestre ese paisaje. */
 export function readyView({ level, face, mode, lives, before, opened, streak, best, onLeave, onNext, onMenu }) {
   if (level === MAPS.length - 1) return topView({ level, mode, lives, before, opened, best, onMenu });
-  const color = COLORS[(level + 1) % COLORS.length];
+  const color = face.paints[0];
   let leaving = false;
   const view = screen('next', level + 1, color, {
     face,

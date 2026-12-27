@@ -3,7 +3,7 @@ import { h, s, calm } from './dom.js';
 import { geometry } from './board-geometry.js';
 import { DIRS, pointAt } from '../engine/track.js';
 import { scenery } from './scenery.js';
-import { PAINT } from './paint.js';
+import { PAINT, saidOf } from './paint.js';
 import { stationFor } from './buildings.js';
 import { startTunnel, passTunnel, MOUTH } from './tunnels.js';
 import { PASSING } from '../engine/levels.js';
@@ -17,7 +17,7 @@ const PUFF_EVERY = 0.3, PASSING_PUFF = 0.17; // segundos entre bocanadas de humo
 const center = (c) => ({ cx: c.x + 0.05, cy: c.y + 0.09 });
 const put = (el, p, turn) => el.setAttribute('transform', `translate(${p.x.toFixed(3)} ${p.y.toFixed(3)})${turn ? ` rotate(${p.angle.toFixed(1)})` : ''}`);
 
-const nameOf = (color) => (color ? `Estación ${color}` : 'Estación cerrada');
+const nameOf = (color) => (color ? `Estación ${saidOf(color)}` : 'Estación cerrada');
 
 export function createBoard(game, { tall, land, sky, onSwitch, onSignal, onSave, onPaint }) {
   const { net } = game, signalDef = game.def.signal || null, coupled = game.def.link || []; // solo en los niveles que los tienen

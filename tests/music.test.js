@@ -61,9 +61,9 @@ test('el ambiente sigue la fauna y el clima del paisaje', async () => {
   const { landscape } = await import('../js/ui/landscapes.js');
   const { createAmbience } = await import('../js/audio/train.js');
   const plain = ({ bed, detail, animals }) => ({ bed, detail, animals });
-  assert.deepEqual(plain(soundscape(landscape(0, { sky: 1 }), 0)), { bed: 'sea', detail: 'gull', animals: [] });
+  assert.deepEqual(plain(soundscape({ ...landscape(0), skies: ['sun', 'fog', 'clouds'] }, 0)), { bed: 'sea', detail: 'gull', animals: [] });
   assert.equal(soundscape(landscape(1), 1).bed, 'field');
-  const scene = soundscape(landscape(2), 2);
+  const scene = soundscape({ ...landscape(2), skies: ['rain', 'sun', 'wind'] }, 2);
   assert.deepEqual(plain(scene), { bed: 'vine', detail: 'rain', animals: ['sheep'] });
   const calls = [];
   const tick = createAmbience((name, { kind }) => {
@@ -75,11 +75,11 @@ test('el ambiente sigue la fauna y el clima del paisaje', async () => {
 
 test('cada nivel tiene su ambiente y todos los climas se guardan sin conexión', async () => {
   const { soundscape } = await import('../js/audio/scenery.js');
-  const { LANDSCAPES, landscape, SKIES } = await import('../js/ui/landscapes.js');
+  const { LANDSCAPES, landscape } = await import('../js/ui/landscapes.js');
   const { readFileSync } = await import('node:fs');
   const sw = readFileSync('sw.js', 'utf8'), beds = new Set();
   LANDSCAPES.forEach((land, level) => {
-    for (let sky = 0; sky < SKIES; sky++) {
+    for (let sky = 0; sky < 30; sky++) {
       const land = landscape(level, { sky }), scene = soundscape(land, level), { bed, detail } = scene;
       for (const kind of land.skies) { scene.change(kind); assert.ok(scene.others.includes(scene.detail), `${land.name}: ${kind}`); }
       beds.add(bed);

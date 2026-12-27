@@ -24,7 +24,7 @@ export function saveClimb(mode, lost) {
   return before;
 }
 /**
- * Lo último que salió en cada nivel de cada modo (ver pickVersion). `what`: 'versiones' o 'climas'. Los de Normal se guardan sin el
+ * Lo último que salió en cada nivel de cada modo (ver pickVersion). `what`: 'versiones'. Los de Normal se guardan sin el
  * nombre del modo, como cuando los tres compartían tableros; quien ya había jugado un nivel de Normal conoce su primera versión.
  */
 const shelf = (what, mode) => (mode === 'normal' ? what : `${what}-${mode}`);

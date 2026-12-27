@@ -1,6 +1,7 @@
 import { VERSIONS } from './versions.js';
 import { DIFICIL } from './boards-dificil.js';
 import { EXPERTO } from './boards-experto.js';
+export { COLORS, PASSING, levelColors } from './colors.js';
 
 /**
  * La torre: 15 niveles por modo, y cada modo tiene los suyos. Aquí están los de Normal (la versión A; las otras, en versions.js);
@@ -248,7 +249,3 @@ export const mechanicsOf = (def) => [def.shop && !def.second && 'shop', def.seco
 export const newIn = (level, mode) => { const at = (l) => mechanicsOf(levelDef(l, mode)); return at(level).filter((name) => !Array.from({ length: level }, (_, l) => at(l)).flat().includes(name)); };
 /** Margen que le toca a cada nivel: baja siempre en la misma proporción. */
 export const marginOf = (level, mode) => { const [from, to] = MODES[mode].margin; return from * (to / from) ** (level / (MAPS.length - 1)); };
-/** Cinco colores y no más, para reconocerlos al tiro. El negro está en todos los niveles: no va a una estación, cruza otro túnel. */
-export const COLORS = ['rojo', 'azul', 'amarillo', 'verde', 'negro'];
-export const PASSING = 'negro';
-export const levelColors = (count) => [...COLORS.filter((c) => c !== PASSING).slice(0, count - 1), PASSING];

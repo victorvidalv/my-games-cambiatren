@@ -1,7 +1,7 @@
 // Ambientes por nivel. El clima se superpone a menor volumen y cambia durante la partida, igual que en la pantalla.
 const PLACES = ['sea', 'field', 'vine', 'village', 'forest', 'lake', 'sand', 'autumn',
   'canyon', 'snow', 'ice', 'lava', 'night', 'aurora', 'sky'];
-const WEATHER = { storm: 'storm', rain: 'rain', sand: 'sand', snowfall: 'snow', blizzard: 'ice' };
+const WEATHER = { storm: 'storm', rain: 'rain', sand: 'sand', snowfall: 'snow', blizzard: 'ice', hail: 'rain', wind: 'autumn', ash: 'sand', northern: 'aurora' };
 export function soundscape(land, level) {
   const animals = Object.keys(land.animals ?? {});
   const bed = PLACES[level];
