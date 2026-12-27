@@ -1,0 +1,37 @@
+/* Logros: la pantalla, el aviso al ganar uno, y el viaje del día. */
+.medal { --metal: #cd8246; --metal-dark: #8a4a1c; --metal-light: #f0b98a; position: relative; flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: #fff; background: radial-gradient(circle at 34% 28%, var(--metal-light), var(--metal) 62%); box-shadow: inset 0 0 0 3px var(--metal-light), inset 0 0 0 5px var(--metal-dark), 0 3px 0 var(--metal-dark), 0 6px 9px -3px #0d213366; }
+.medal .icon { width: 25px; height: 25px; stroke: #fff; filter: drop-shadow(0 1px 0 var(--metal-dark)); }
+.medal.plata { --metal: #8d9fae; --metal-dark: #55687a; --metal-light: #dfe8ee; }
+.medal.oro { --metal: #e2a91c; --metal-dark: #8f6110; --metal-light: #ffe48a; }
+.medal.off { --metal: #c4ced6; --metal-dark: #9dabb6; --metal-light: #e6edf1; box-shadow: inset 0 0 0 3px var(--metal-light), inset 0 0 0 5px var(--metal-dark); } .medal.off .icon { stroke: #71818e; filter: none; }
+
+.awards { height: 100%; display: flex; flex-direction: column; }
+.awards-top { flex: none; display: flex; align-items: center; gap: clamp(12px, 3vw, 24px); padding: max(12px, calc(env(safe-area-inset-top) + 6px)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); max-width: 1100px; width: 100%; margin: 0 auto; }
+.awards-top h1 { flex: 1; font-size: clamp(32px, 6vw, 54px); letter-spacing: -.02em; line-height: 1; } .awards-top .btn.play { width: 50px; min-height: 50px; padding: 0; border-radius: 50%; }
+.awards-count { display: grid; text-align: right; line-height: 1.2; } .awards-count b { font-size: 21px; font-weight: 800; }
+.awards-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; padding: 0 max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); outline: none; }
+.awards-list > * { max-width: 1068px; margin: 0 auto; } .awards-note { font-weight: 600; color: #3d5265; }
+.awards-list h2 { display: flex; align-items: baseline; justify-content: space-between; font-size: 23px; margin: 20px 2px 9px; } .awards-list h2 small { color: #3d5265; font-size: 15px; }
+.awards ul, .won ul { list-style: none; margin: 0; padding: 0; } .awards ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+.award { display: flex; align-items: center; gap: 13px; min-height: 84px; padding: 11px 13px; border-radius: 20px; background: #ffffffb8; text-align: left; }
+.award.won { background: linear-gradient(#fff, #f6f9fb); box-shadow: 0 4px 0 #b9c7d1, 0 11px 15px -8px #0d213352; }
+.award-text { flex: 1; min-width: 0; } .award-text b { display: block; font-size: 18px; font-weight: 800; line-height: 1.15; } .award-text p { font-size: 15px; line-height: 1.25; margin-top: 2px; color: #3d5265; }
+.award-bar { display: flex; align-items: center; gap: 9px; margin-top: 6px; } .award-bar .bar { flex: 1; margin: 0; } .award-bar small { white-space: nowrap; }
+.prize { flex: none; width: 78px; display: grid; justify-items: center; text-align: center; } .prize small { font-size: 12px; line-height: 1.12; }
+.prize-art { display: block; width: 66px; height: 48px; overflow: visible; } .award:not(.won) .prize-art { filter: grayscale(.75); opacity: .6; } .award:not(.won) .color .prize-art { filter: none; opacity: .75; }
+
+.won ul { min-height: 0; overflow-y: auto; touch-action: pan-y; display: grid; grid-auto-rows: max-content; gap: 9px; outline: none; padding: 2px 2px 8px; }
+.won { padding: 24px 22px; }
+.won-notice { position: absolute; z-index: 5; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 13px; width: max-content; max-width: min(520px, calc(100vw - 24px)); padding: 9px 18px 9px 11px; border-radius: 24px; background: linear-gradient(#fff, #fff6da); color: var(--ink); text-align: left; box-shadow: inset 0 0 0 3px #f0b400, 0 5px 0 #b98f00, 0 16px 22px -8px #0d213380; animation: won-in .6s 1s var(--spring) backwards; }
+.won-notice > span:not(.medal) { min-width: 0; } .won-notice b { display: block; font-size: 19px; font-weight: 800; line-height: 1.15; } .won-notice small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; } .won-notice em { font-style: normal; font-weight: 800; color: #8a5a00; } .won-notice .prize-art { flex: none; }
+@keyframes won-in { from { transform: translateY(140%); } }
+
+.extras { grid-column: 1 / -1; display: flex; gap: 10px; } .extras .btn { flex: 1 1 0; gap: 8px; padding: 0 12px; background: linear-gradient(#fff, #eef3f6); } .extras .icon { flex: none; width: 22px; height: 22px; }
+.extra-done { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1f7f3f; color: #fff; } .extras .extra-done .icon { width: 14px; height: 14px; stroke-width: 4; }
+.floor { position: relative; } .floor-go { position: absolute; inset: 0; } .floor-go:active { background: #ffffff59; } .floor-go:focus-visible { outline-offset: -3px; z-index: 1; }
+
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; justify-items: center; align-items: center; max-width: 330px; width: 100%; margin: 4px auto 0; } .calendar-month { grid-column: 1 / -1; font-size: 18px; }
+.day { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: #5a6d7c; } .day .icon { width: 19px; height: 19px; stroke-width: 3.6; }
+.day.ok { background: #1f7f3f; color: #fff; } .day.gold { background: #ffc91f; color: #6b4600; } .day.today { box-shadow: 0 0 0 2.5px var(--ink); color: var(--ink); } .day.ok.today { color: #fff; } .day.gold.today { color: #6b4600; }
+@media (max-width: 480px) { .menu .mode-note { font-size: 13.5px; letter-spacing: -.01em; } .menu .side { row-gap: 11px; } .extras .btn { min-height: 44px; } .extras .btn { padding: 0 8px; gap: 6px; font-size: 16px; } .award { gap: 10px; padding: 10px; } .won-notice b { font-size: 17px; } .won-notice { width: calc(100vw - 24px); } .won-notice > span:not(.medal) { flex: 1; } }
+@media (max-height: 460px) { .extras .btn { min-height: 40px; font-size: 16px; } .menu .mode-note { display: none; } .calendar { max-width: 420px; gap: 1px; } .day { width: 24px; height: 24px; font-size: 13px; } .day .icon { width: 14px; height: 14px; } .won-notice { padding-block: 5px; } .won-notice .medal { width: 42px; height: 42px; } .won-notice b { font-size: 17px; } }

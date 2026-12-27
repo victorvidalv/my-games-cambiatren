@@ -1,6 +1,6 @@
 # cambiaTREN!
 
-Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Hay tres modos, Normal, Difícil y Experto, y cada uno es una torre de 15 niveles propios que se sube siempre desde el primero, con 5 vidas para toda la subida. Los modos se abren en orden: Difícil al completar Normal, y Experto al completar Difícil (`openModes` en `js/app/storage.js`); con `?prueba` están todos abiertos. El tren negro está en todos los niveles y no va a una estación: cruza otro túnel. Los aciertos seguidos forman una racha que pasa de nivel en nivel, y salvar un tren a último momento es un «¡Justo!»: solo se celebran, no cambian la dificultad. Quedan guardados los récords de cada nivel (la torre marca un corazón dorado si salió limpio o los corazones perdidos) y, por modo, la mejor subida completa: la que perdió menos corazones. El gran reto es terminar cada modo sin perder ninguno.
+Juego de atención: los trenes salen de un túnel y avanzan solos. Toca los desvíos para que cada uno llegue a la estación de su color. Hay tres modos, Normal, Difícil y Experto, y cada uno es una torre de 15 niveles propios que se sube siempre desde el primero, con 5 vidas para toda la subida. Se puede practicar suelto un nivel ya superado tocándolo en la torre, y cada día hay un viaje de tres niveles. Los logros desbloquean diseños. Los modos se abren en orden: Difícil al completar Normal, y Experto al completar Difícil (`openModes` en `js/app/storage.js`); con `?prueba` están todos abiertos. El tren negro está en todos los niveles y no va a una estación: cruza otro túnel. Los aciertos seguidos forman una racha que pasa de nivel en nivel, y salvar un tren a último momento es un «¡Justo!»: solo se celebran, no cambian la dificultad. Quedan guardados los récords de cada nivel (la torre marca un corazón dorado si salió limpio o los corazones perdidos) y, por modo, la mejor subida completa: la que perdió menos corazones. El gran reto es terminar cada modo sin perder ninguno.
 
 | | Normal | Difícil | Experto |
 |---|---|---|---|
@@ -65,11 +65,21 @@ El túnel está siempre en el mismo lugar (a la izquierda, al centro; arriba si 
 
 ## Colores
 
-Hay diez colores además del negro. En cada nivel se sortean cuatro (`js/engine/colors.js`), casi siempre distintos de los del nivel anterior, y nunca se repiten en un tablero. Solo cambia cómo se ve: los trenes salen en el mismo orden y al mismo ritmo, así que la dificultad es la misma.
+Hay diez colores además del negro, y dos más (lima y lila) que se desbloquean con logros. En cada nivel se sortean cuatro (`js/engine/colors.js`), casi siempre distintos de los del nivel anterior, y nunca se repiten en un tablero. Solo cambia cómo se ve: los trenes salen en el mismo orden y al mismo ritmo, así que la dificultad es la misma.
 
 Los que se parecen no van juntos (`ALIKE`): los de un tablero se distinguen al menos tanto como los cuatro de antes (rojo, azul, amarillo y verde), también con daltonismo rojo-verde. Lo mide `tests/colores.test.js`. Tampoco sale un color que se confunda con algo del tablero: turquesa con la barra de los desvíos unidos, morado con el marco de las estaciones conectadas, ni celeste o turquesa con la estación cerrada.
 
-Los colores de la vía también cambian: hay siete combinaciones de balasto, durmientes y rieles (`js/ui/track-paint.js`), todas apagadas para que resalten los trenes y las estaciones. En cada nivel se sortea una, distinta de la anterior, entre las que no se pierden en el suelo de ese paisaje. Lo mide `tests/vias.test.js`.
+Los colores de la vía también cambian: hay siete combinaciones, y seis más que se desbloquean, de balasto, durmientes y rieles (`js/ui/track-paint.js`), todas apagadas para que resalten los trenes y las estaciones. En cada nivel se sortea una, distinta de la anterior, entre las que no se pierden en el suelo de ese paisaje. Lo mide `tests/vias.test.js`.
+
+## Logros
+
+Son 46, en `js/engine/awards.js`: qué hay que hacer, qué medalla dan y qué premio. Veinte desbloquean un diseño: seis vías (`TRACKS` en `js/ui/track-paint.js`), seis locomotoras (`LOCOS` en `js/ui/train-view.js`), seis estaciones (`HOUSES` en `js/ui/buildings.js`) y dos colores (`EXTRA` en `js/engine/colors.js`). En cada nivel se sortea un diseño entre los de siempre y los desbloqueados; uno recién ganado sale primero. Nunca cambian la dificultad, y la locomotora y la estación siguen siendo enteras de su color.
+
+Cada logro se calcula con lo guardado en el aparato, así que quien ya jugaba recibe los que se pueden comprobar. Lo que se cuenta en cada nivel está en `saveDeeds` (`js/app/storage.js`). Para ver un diseño: `?prueba&via=nieve&tren=real&estacion=gala`.
+
+## Viaje del día
+
+Tres niveles del modo elegido, uno de cada tercio de la torre, con 5 vidas para los tres. Salen de la fecha (`js/engine/daily.js`), así que a todos les tocan los mismos sin necesitar servidor. No cuenta como subida ni cambia los récords de la torre. Queda el mejor resultado de cada día.
 
 ## Clima
 

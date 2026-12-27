@@ -1,7 +1,7 @@
 /** Los colores de un tablero: se distinguen al tiro, también con daltonismo, nunca se repiten y no cambian nada del juego. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALIKE, COLORS, PASSING, combos, pickColors } from '../js/engine/colors.js';
+import { ALIKE, COLORS, EXTRA, PASSING, combos, pickColors } from '../js/engine/colors.js';
 import { createGame, step, toggle } from '../js/engine/game.js';
 import { createRng } from '../js/engine/rng.js';
 import { PAINT, said, saidOf } from '../js/ui/paint.js';
@@ -12,10 +12,11 @@ import { BOARDS, each } from './tableros.js';
 const pairs = (list) => list.flatMap((a, i) => list.slice(i + 1).map((b) => [a, b]));
 const least = (set, sight) => Math.min(...pairs(set).map(([a, b]) => apart(PAINT[a].fill, PAINT[b].fill, sight)));
 
-test('son diez colores más el negro, y todos salen', () => {
-  assert.equal(new Set(COLORS).size, 11); assert.equal(COLORS.at(-1), PASSING);
+test('son diez colores más el negro y dos que se desbloquean, y todos salen', () => {
+  assert.equal(new Set(COLORS).size, 13); assert.equal(COLORS.at(-1), PASSING);
   for (const c of COLORS) assert.ok(PAINT[c], c);
-  assert.equal(new Set(combos({}).flat()).size, 10);
+  assert.equal(new Set(combos({}, []).flat()).size, 10); assert.equal(new Set(combos({}).flat()).size, 12);
+  for (const c of EXTRA) assert.ok(!combos({}, []).flat().includes(c), `${c} no sale sin desbloquearlo`);
 });
 test('los que van juntos se distinguen al menos tanto como los cuatro de siempre, también con daltonismo', () => {
   const old = ['rojo', 'azul', 'amarillo', 'verde', PASSING], common = least(old, 'comun'), blind = Math.min(least(old, 'protanopia'), least(old, 'deuteranopia'));
@@ -28,7 +29,7 @@ test('los que van juntos se distinguen al menos tanto como los cuatro de siempre
 test('ningún tablero usa un color que se confunda con algo que hay en él', () => {
   for (const { board, name } of BOARDS) {
     const all = combos(board), used = new Set(all.flat());
-    assert.ok(all.length >= 10, `${name}: ${all.length} combinaciones`);
+    assert.ok(combos(board, []).length >= 10, `${name}: ${all.length} combinaciones`);
     if (board.turns?.length) for (const set of all) for (const c of set) assert.ok(apart(PAINT[c].fill, PAINT.cerrada.fill, 'comun') > 25, `${name}: ${c} se parece a la estación cerrada`);
     if (board.link) assert.ok(!used.has('turquesa'), name);
     if (board.swap || board.turns?.length) assert.ok(!used.has('morado'), name);
@@ -54,6 +55,9 @@ test('cambiar los colores no cambia nada más: mismos momentos, mismos toques y 
     assert.equal(b.misses, 0, name);
   });
   assert.ok(toggle(createGame({ level: 0 }), 0));
+});
+test('un color recién desbloqueado sale apenas puede', () => {
+  for (const c of EXTRA) assert.ok(pickColors({}, [], createRng(2), [c], [c]).includes(c));
 });
 test('los nombres se dicen bien', () => {
   assert.deepEqual(['rojo', 'cafe', 'rosa'].map(said), ['rojo', 'café', 'rosa']);

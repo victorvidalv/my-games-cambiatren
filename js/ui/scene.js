@@ -45,5 +45,5 @@ export function scene(land, seed, color, x) {
     s('path', { d: sleepers, stroke: '#7b6350', 'stroke-width': 10 }), s('path', { d: sleepers, stroke: '#a88b70', 'stroke-width': 3, transform: 'translate(0 -3)' }),
     s('path', { d: `M0 3H${W}`, stroke: '#1a2a38', 'stroke-width': 4, opacity: 0.45 }), s('path', { d: `M0 0H${W}`, stroke: '#45566a', 'stroke-width': 6 }), s('path', { d: `M0-1.500H${W}`, stroke: '#e4ecf1', 'stroke-width': 1.8 }),
     s('g.scene-train', {}, s('ellipse', { cx: x + 6, cy: 1, rx: 165, ry: 11, fill: 'url(#sombra)' }), s('g', { transform: `translate(${x} ${-42 * SCALE - 3}) scale(${SCALE * 100})` },
-      [0, 1, 2].map((i) => s('circle.scene-puff', { cx: 0.25, cy: -0.5, r: 0.1, style: `animation-delay:${i * 0.7}s` })), loco(color))));
+      [0, 1, 2].map((i) => s('circle.scene-puff', { cx: 0.25, cy: -0.5, r: 0.1, style: `animation-delay:${i * 0.7}s` })), loco(color, land.loco))));
 }

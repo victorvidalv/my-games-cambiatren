@@ -16,6 +16,11 @@ export const FX = {
   record: (c, o, t) => {
     for (let i = 0; i < 3; i++) tone(c, o, 'bell', t + .76 + .08 * i, .32, 84, .058);
   },
+  /** Logro desbloqueado: dos campanas que suben y un brillo. Suena después del final del nivel. */
+  award: (c, o, t) => {
+    [72, 79, 84, 88].forEach((note, i) => tone(c, o, 'bell', t + 1.5 + i * 0.1, 0.7, note, 0.13));
+    hiss(c, o, t + 1.8, 0.8, 0.07, 'highpass', 5200, 8200);
+  },
   clean: (c, o, t) => {
     for (let i = 0; i < 12; i++) hiss(c, o, t + .55 + i * .047, .12, .09, 'bandpass', 1900 + i * 260);
   },

@@ -9,6 +9,7 @@ import { h } from '../ui/dom.js';
 import { landscape } from '../ui/landscapes.js';
 import { whoIs, isAnimal } from '../ui/rescue.js';
 import { air } from '../ui/scenery.js';
+import { bakeTrains } from '../ui/train-view.js';
 import { climate } from '../ui/weather.js';
 import { panAt } from '../audio/rails.js';
 import { soundscape } from '../audio/scenery.js';
@@ -21,14 +22,17 @@ import { createAmbience } from '../audio/train.js';
 const LOOK = 5;
 const isTall = () => innerHeight > innerWidth;
 
-/** `face`: la versión y el clima que tocan (ver versions.js y landscapes.js). */
-export function playLevel(root, { level, face = {}, mode, lives, best, streak = 0, bestStreak = streak, teach, onEnd, onRestart, onMenu }) {
+/** `face`: la versión y el clima que tocan (ver versions.js y landscapes.js). `leave`: qué pasa si se sale, para decirlo en la pausa. `onEnd` recibe el resultado y lo que se hizo, para los logros. */
+export function playLevel(root, { level, face = {}, mode, lives, best, streak = 0, bestStreak = streak, teach, leave, onEnd, onRestart, onMenu }) {
   const game = createGame({ level, version: face.version, paints: face.paints, mode, lives, streak, best: bestStreak });
   let paused = false, stopped = false, last = 0, tall, board, touched = !teach, used = true, closeAt = -9, look = LOOK; // `used`: ya probó el semáforo
   const hud = createHud(game, { best, onPause: pause });
   const stage = h('div.stage');
   const tip = h('p.tip', { role: 'status' });
   const land = landscape(level, { ...face, mode });
+  /** Lo que cuenta para los logros (ver saveDeeds en storage.js). */
+  const deeds = { close: 0, saved: [], signal: !!game.signal, braked: false, skies: land.skies };
+  bakeTrains(game.stationColors.filter(Boolean), land.loco).catch(() => { /* sin imágenes se usan los dibujos */ });
   const view = h('section.game.enter', { style: `background:${land.ground}` }, stage, hud.el, tip);
   const scene = soundscape(land, level), sky = climate(land);
   const ambience = createAmbience(fx, Math.random, scene.animals);
@@ -67,6 +71,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   /** Tocaron a quien estaba en la vía del tren `id`. */
   function onSave(id) {
     if (paused || !save(game, id)) return;
+    deeds.saved.push(whoIs(land, id));
     board.rescued(id, 'saved'); fx('rescueSaved', { level });
   }
   function onSignal() {
@@ -77,7 +82,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (!done && game.signal.hold > 0) return;
     board.signal(done);
     if (done && !used) { used = true; board.hintSignal(false); }
-    if (done === 'stop') { fx('brake'); breath(true); } else if (done === 'go') breath(false); else fx('refuse');
+    if (done === 'stop') { deeds.braked = true; fx('brake'); breath(true); } else if (done === 'go') breath(false); else fx('refuse');
   }
   /** Semáforo en rojo: música apagada y bordes fríos. En verde todo vuelve con un golpe de vapor. */
   function breath(on) {
@@ -92,7 +97,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   /** Un «¡Justo!» de vez en cuando emociona; uno tras otro cansa. */
   function close(id) {
     if (game.time - closeAt < 3) return;
-    closeAt = game.time;
+    closeAt = game.time; deeds.close++;
     board.close(id); fx('close', { level });
   }
   function finish(result) {
@@ -101,7 +106,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     if (!result.lives) fx('lastLife');
     else if (!result.misses) fx('clean');
     if (result.passed) { board.finale(); fx('finale', { level }); hud.say(`Nivel ${level + 1}`, game.misses ? '¡Superado!' : '¡Perfecto!', true); }
-    setTimeout(() => { if (!stopped) { stop(); onEnd(result); } }, result.passed ? 1900 : 1500);
+    setTimeout(() => { if (!stopped) { stop(); onEnd(result, deeds); } }, result.passed ? 1900 : 1500);
   }
   /** Vida perdida: el borde se tiñe, el corazón se rompe y la barra de arriba dice cuántas quedan (ahí no tapa ninguna vía). */
   function lost() {
@@ -187,7 +192,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
     landscapeAudio(null);
     music(level, true);
     pauseDialog(root, {
-      level,
+      leave,
       onResume: () => { suspendBoard(false); music(level); },
       onRestart: () => { stop(); onRestart(); }, onMenu: () => { stop(); onMenu(); },
     });
