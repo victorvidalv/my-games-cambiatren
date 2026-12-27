@@ -6,7 +6,7 @@ export function createMixer(ctx) {
   master.gain.value = 0.8; // Margen para transitorios cuando coinciden varios avisos.
   out.connect(master).connect(ctx.destination);
   const room = ctx.createConvolver();
-  const length = Math.floor(ctx.sampleRate * 1.3), impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  const length = Math.floor(ctx.sampleRate * (globalThis.matchMedia?.('(pointer: coarse)').matches ? .65 : 1.3)), impulse = ctx.createBuffer(2, length, ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = impulse.getChannelData(ch);
     for (let i = 0; i < length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 4;

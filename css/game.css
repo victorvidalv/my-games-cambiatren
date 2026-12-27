@@ -73,3 +73,4 @@
 .light-scenery .life-layer * { animation-play-state: paused !important; }
 .light-scenery .air i:nth-child(even), .light-scenery .weather .far,
 .light-scenery .weather .splash { display: none; }
+.stage.resting .layers * { animation-play-state: paused !important; }

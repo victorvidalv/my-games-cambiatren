@@ -83,3 +83,24 @@
 .wander { animation: wander 26s ease-in-out var(--w) infinite; } .graze { transform-origin: 0 40% !important; animation: graze 9s ease-in-out var(--w) infinite; }
 @keyframes wander { 0%, 24% { transform: none; } 38%, 58% { transform: translateX(.38px); } 72%, 100% { transform: none; } }
 @keyframes graze { 0%, 30% { transform: none; } 42%, 74% { transform: translate(.02px, .1px) rotate(34deg); } 48%, 60% { transform: translate(.02px, .1px) rotate(29deg); } 86%, 100% { transform: none; } }
+
+/* Pantallas táctiles densas. Un solo banco en movimiento y rayos recortados
+   a la esquina visible, sin girar una textura más grande que la pantalla. */
+@media (pointer: coarse) and (min-resolution: 2dppx) {
+  .weather .bank.far, .weather .sheet.far, .weather .splash:nth-child(even),
+  .layers .air i:nth-child(even), .layers .air .shade { display: none; }
+  .weather .bank {
+    right: -450px;
+    background-size: 450px 310px;
+    background-position: 0 20px, 210px 125px, 80px 210px;
+    animation-name: mobile-bank;
+  }
+  .weather .sun-rays {
+    width: 90vmax; height: 90vmax; right: 0; top: 0; border-radius: 0;
+    background: repeating-conic-gradient(at top right, #fffbe06b 0 9deg, #fffbe000 13deg 26deg, #fffbe06b 30deg);
+    mask: radial-gradient(circle at top right, #000 5%, #0000 65%);
+    animation: none;
+  }
+  .layers .life-layer .sparkle, .layers .life-layer .beam { animation: none; opacity: .24; }
+}
+@keyframes mobile-bank { from { transform: translateX(-450px); } to { transform: none; } }

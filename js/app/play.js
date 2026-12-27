@@ -119,6 +119,16 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   // Dos ventanas lentas seguidas: aligerar el fondo hasta terminar el nivel.
   // No cambia el reloj, la interacción ni la animación de los trenes.
   let elapsed = 0, frames = 0, slow = 0;
+  let frameId;
+  function suspendBoard(on) {
+    paused = on;
+    stage.classList.toggle('resting', on);
+    cancelAnimationFrame(frameId);
+    if (!on && !stopped) {
+      last = performance.now();
+      frameId = requestAnimationFrame(frame);
+    }
+  }
   function frame(now) {
     if (stopped) return;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -169,16 +179,16 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
       if (!game.done) ambience(game.time);
       board.draw(dt);
     }
-    requestAnimationFrame(frame);
+    if (!paused && !stopped) frameId = requestAnimationFrame(frame);
   }
   function pause() {
     if (paused || stopped || game.done) return;
-    paused = true;
+    suspendBoard(true);
     landscapeAudio(null);
     music(level, true);
     pauseDialog(root, {
       level,
-      onResume: () => { paused = false; music(level); },
+      onResume: () => { suspendBoard(false); music(level); },
       onRestart: () => { stop(); onRestart(); }, onMenu: () => { stop(); onMenu(); },
     });
   }
@@ -186,6 +196,7 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   const onHide = () => { if (document.hidden) pause(); };
   function stop() {
     landscapeAudio(null);
+    cancelAnimationFrame(frameId);
     stopped = true; hush(false); drive(false);
     removeEventListener('resize', mount); removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onHide);
   }
@@ -197,13 +208,12 @@ export function playLevel(root, { level, face = {}, mode, lives, best, streak = 
   const { def } = game, news = mechanicsOf(def).flatMap((name) => (name === 'second' ? ['shop', 'second'] : name === 'swap' ? [def.swap && 'swap', def.turns.length && 'turn'] : [name])).filter((name) => name && !seenLesson(name));
   const teachNext = () => {
     const lesson = news.shift();
-    paused = !!lesson;
+    suspendBoard(!!lesson);
     if (!lesson) return;
     if (lesson === 'signal') { used = false; board.hintSignal(true); }
     lessonDialog(root, lesson, () => { markLesson(lesson); teachNext(); });
   };
   teachNext();
-  requestAnimationFrame((t) => { last = t; frame(t); });
   // Con ?prueba en la dirección, los programas de prueba pueden mirar la partida.
   if (new URLSearchParams(location.search).has('prueba')) window.partida = game;
 }
