@@ -3,10 +3,10 @@
  * FILES (cada archivo con la huella de su contenido) y VERSION los escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja por detrás solo lo que cambió, y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = 'df46528f455d';
+const VERSION = 'd273833b1e1b';
 const FILES = {
-  './': 'f714bf99af',
-  'manifest.webmanifest': '9e626a959f',
+  './': '1a15a6dc2c',
+  'manifest.webmanifest': 'd241c7714a',
   'css/awards.css': '541a568105',
   'css/base.css': '48fb3a1759',
   'css/game.css': '11469d7e81',
@@ -16,10 +16,10 @@ const FILES = {
   'css/phone.css': '7bd3116ac6',
   'css/weather.css': '75020f7b35',
   'css/yard.css': 'a3fd8a1ad8',
-  'iconos/icono-180.png': 'c5d7cf0789',
-  'iconos/icono-192.png': '5b72042e69',
-  'iconos/icono-512.png': '35b0f928fe',
-  'iconos/icono-mascara-512.png': '556c456b6b',
+  'iconos/tren-frente-180.png': '350fff1f9c',
+  'iconos/tren-frente-192.png': '795d916513',
+  'iconos/tren-frente-512.png': '4a3d04db10',
+  'iconos/tren-frente-mascara-512.png': '3a6e71bc7c',
   'js/app/app.js': '973a56169e',
   'js/app/install.js': 'cecb38a7f4',
   'js/app/play.js': 'a9dbaa54da',
