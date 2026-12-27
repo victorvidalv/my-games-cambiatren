@@ -3,12 +3,12 @@
  * FILES (cada archivo con la huella de su contenido) y VERSION los escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja por detrás solo lo que cambió, y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = 'cd5ddb1321bc';
+const VERSION = 'c8717f12aa06';
 const FILES = {
   './': 'f6023ef5b7',
   'manifest.webmanifest': '9e626a959f',
   'css/base.css': '48fb3a1759',
-  'css/game.css': '342618c1c2',
+  'css/game.css': '890f87db14',
   'css/landscapes.css': '4cee0274d5',
   'css/menu.css': '278a06669f',
   'css/weather.css': '75020f7b35',
@@ -17,7 +17,7 @@ const FILES = {
   'iconos/icono-192.png': '5b72042e69',
   'iconos/icono-512.png': '35b0f928fe',
   'iconos/icono-mascara-512.png': '556c456b6b',
-  'js/app/app.js': 'e8adb06e76',
+  'js/app/app.js': 'b5cad4740e',
   'js/app/play.js': '7b587f6164',
   'js/app/storage.js': 'ca62b47cc2',
   'js/app/update.js': '48f6590e76',
@@ -104,14 +104,14 @@ const FILES = {
   'js/ui/alive.js': 'a584eee6bc',
   'js/ui/animals.js': '53b45f34a4',
   'js/ui/board-geometry.js': '84647ce8b1',
-  'js/ui/board.js': '32347510bd',
+  'js/ui/board.js': 'd3c8fc3d86',
   'js/ui/buildings.js': '3b4e54a2e8',
   'js/ui/dialogs.js': '354a1ae292',
   'js/ui/dom.js': '89c79255d7',
   'js/ui/hearts.js': 'aa3704d0c8',
   'js/ui/hud.js': '6f33297fe3',
   'js/ui/icons.js': '59f2d738c1',
-  'js/ui/landscapes.js': 'cf63ddbaab',
+  'js/ui/landscapes.js': 'd973cab9e6',
   'js/ui/lesson.js': '108d1b965f',
   'js/ui/light.js': '2105e161d4',
   'js/ui/menu.js': '3a9cab36cf',
@@ -124,11 +124,12 @@ const FILES = {
   'js/ui/sound-buttons.js': '52b65b9105',
   'js/ui/sprites.js': 'd4e98f55b5',
   'js/ui/terrain.js': '66b92d96d8',
+  'js/ui/track-paint.js': '9313eb4888',
   'js/ui/train-view.js': '8b074b488d',
   'js/ui/tunnels.js': 'b5b5346a16',
   'js/ui/weather.js': '1059c90911',
   'js/ui/yard.js': '14ac508111',
-  'js/version.js': 'a72c3fcd75',
+  'js/version.js': '666af04810',
 };
 
 const PREFIX = 'cambiatren-', CACHE = PREFIX + VERSION, BORN = Date.now();

@@ -30,12 +30,13 @@
 .ground-layer::after { content: ""; position: absolute; inset: -90px 0 0; opacity: .36; background-size: 220px 220px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .14 0 0 0 0 .2 0 0 0 1.5 -.72'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.32'/%3E%3C/svg%3E"); }
 .board { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; }
 .ripple { fill: none; stroke: #fff; stroke-width: .12; transform-box: fill-box; transform-origin: center; }
-/* La vía. Todo esto vive en una capa que no cambia (.track-layer). */
-.bed, .bed-edge, .bed-shadow { fill: none; stroke: #cfd8de; stroke-width: .62; stroke-linecap: round; stroke-linejoin: round; }
-.bed-edge { stroke: #a3b0ba; stroke-width: .71; } .bed-shadow { stroke: #0d2133; stroke-width: .74; opacity: .17; transform: translate(.045px, .085px); }
-.gravel { fill: none; stroke: #aab7c0; stroke-width: .05; stroke-linecap: round; stroke-dasharray: .001 .13 .001 .19 .001 .09; } .gravel.up { stroke: #eff4f7; stroke-width: .042; stroke-dasharray: .001 .17 .001 .11 .001 .21; }
-.sleepers { stroke: #94775d; stroke-width: .1; } .sleepers-shadow { stroke: #46372b; stroke-width: .11; opacity: .5; transform: translate(.018px, .03px); } .sleepers-shine { stroke: #b99c80; stroke-width: .026; transform: translate(-.008px, -.026px); }
-.rails, .rails-shadow, .rails-shine { fill: none; stroke: #45566a; stroke-width: .066; } .rails-shadow { stroke: #1a2a38; stroke-width: .07; opacity: .32; transform: translate(.02px, .04px); } .rails-shine { stroke: #e4ecf1; stroke-width: .021; transform: translate(-.009px, -.013px); }
+/* La vía. Todo esto vive en una capa que no cambia (.track-layer). Los colores de cada nivel vienen de js/ui/track-paint.js; estos son los de los dibujos que explican. */
+:root { --bed: #cfd8de; --edge: #a3b0ba; --grit: #aab7c0; --glint: #eff4f7; --tie: #94775d; --tie-shine: #b99c80; --rail: #45566a; }
+.bed, .bed-edge, .bed-shadow { fill: none; stroke: var(--bed); stroke-width: .62; stroke-linecap: round; stroke-linejoin: round; }
+.bed-edge { stroke: var(--edge); stroke-width: .71; } .bed-shadow { stroke: #0d2133; stroke-width: .74; opacity: .17; transform: translate(.045px, .085px); }
+.gravel { fill: none; stroke: var(--grit); stroke-width: .05; stroke-linecap: round; stroke-dasharray: .001 .13 .001 .19 .001 .09; } .gravel.up { stroke: var(--glint); stroke-width: .042; stroke-dasharray: .001 .17 .001 .11 .001 .21; }
+.sleepers { stroke: var(--tie); stroke-width: .1; } .sleepers-shadow { stroke: #46372b; stroke-width: .11; opacity: .5; transform: translate(.018px, .03px); } .sleepers-shine { stroke: var(--tie-shine); stroke-width: .026; transform: translate(-.008px, -.026px); }
+.rails, .rails-shadow, .rails-shine { fill: none; stroke: var(--rail); stroke-width: .066; } .rails-shadow { stroke: #1a2a38; stroke-width: .07; opacity: .32; transform: translate(.02px, .04px); } .rails-shine { stroke: #e4ecf1; stroke-width: .021; transform: translate(-.009px, -.013px); }
 .train-shadow path, .train-shadow image { opacity: .22; }
 .switch { cursor: pointer; outline: none; }
 .switch-body, .station-body, .puff, .spark { transform-box: fill-box; transform-origin: center; }

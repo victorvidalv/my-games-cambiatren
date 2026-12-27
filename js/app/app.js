@@ -4,6 +4,7 @@ import { loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, open
 import { playLevel } from './play.js';
 import { MAPS, MODES, versionsOf } from '../engine/levels.js';
 import { landscape } from '../ui/landscapes.js';
+import { pickTrack } from '../ui/track-paint.js';
 import { pickColors } from '../engine/colors.js';
 import { pickVersion, playedVersion } from '../engine/versions.js';
 import { LIVES } from '../engine/game.js';
@@ -30,16 +31,17 @@ export function startApp(root) {
     updateMoment('now');
   };
   const isNew = () => Object.keys(MODES).every((m) => !loadRecords(m)[0]);
-  /** Lo que toca en un nivel: su versión, sus colores y sus climas, distintos de los últimos. Con ?prueba&version=B se puede pedir una versión. */
+  /** Lo que toca en un nivel: su versión, sus colores, sus climas y los colores de la vía, distintos de los últimos. Con ?prueba&version=B se puede pedir una versión. */
   const want = testing ? 'ABC'.indexOf(asked.get('version') || '-') : -1;
-  let last = { paints: [], weather: undefined };
+  let last = { paints: [], weather: undefined, track: undefined };
   const draw = (level) => {
     const boards = versionsOf(level, mode), version = want >= 0 ? Math.min(want, boards.length - 1) : pickVersion(loadRecent('versiones', mode, level), boards.length, Math.random);
     const paints = pickColors(boards[version], last.paints, Math.random), roll = () => Math.floor(Math.random() * 1e9);
     let sky = roll();
     for (let i = 0; i < 6 && landscape(level, { mode, version, sky }).weather === last.weather; i++) sky = roll(); // que no parta con el mismo clima que el nivel anterior
-    last = { paints, weather: landscape(level, { mode, version, sky }).weather };
-    return { mode, version, paints, sky };
+    const land = landscape(level, { mode, version, sky }), track = pickTrack(land, last.track, Math.random);
+    last = { paints, weather: land.weather, track };
+    return { mode, version, paints, sky, track };
   };
   function play(level, lives = LIVES, streak = 0, bestStreak = 0, face = draw(level)) {
     updateMoment('never');
