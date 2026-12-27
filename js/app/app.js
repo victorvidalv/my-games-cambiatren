@@ -4,7 +4,7 @@ import { awardsView, wonDialog, wonNotice } from '../ui/awards.js';
 import { dailyDialog, shareButton, shareText, resultText } from '../ui/daily.js';
 import { installButton } from '../ui/install.js';
 import { practiceDialog } from '../ui/dialogs.js';
-import { loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, openModes, loadRecent, saveRecent, saveReach, saveDeeds, grantAwards, loadAwards, loadPrizes, markShown, loadTrips, saveTrip } from './storage.js';
+import { hasPlayed, loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, openModes, loadRecent, saveRecent, saveReach, saveDeeds, grantAwards, loadAwards, loadPrizes, markShown, loadTrips, saveTrip } from './storage.js';
 import { playLevel } from './play.js';
 import { MAPS, MODES, levelDef, nameOf, versionsOf } from '../engine/levels.js';
 import { landscape } from '../ui/landscapes.js';
@@ -31,7 +31,7 @@ export function startApp(root) {
   let mode = loadMode();
   if (!open().includes(mode)) mode = open().at(-1);
   const show = (view) => { view.classList.add('enter'); root.replaceChildren(view); root.querySelector('.btn.play').focus({ preventScroll: true }); };
-  const install = installButton(root, () => Object.keys(MODES).some((m) => Object.keys(loadRecords(m)).length));
+  const install = installButton(root, hasPlayed);
   const menu = (enter = true) => {
     music(0, true);
     const climbs = Object.fromEntries(Object.keys(MODES).map((m) => [m, { lost: loadClimb(m), reached: Math.max(0, ...Object.keys(loadRecords(m)).map((l) => Number(l) + 1)) }]));

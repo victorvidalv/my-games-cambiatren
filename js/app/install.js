@@ -27,11 +27,13 @@ export const guide = () => guideFor(navigator.userAgent, navigator.maxTouchPoint
 /** ¿Ya se abrió como app? */
 export const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 
-let offer = null, done = false, changed = () => {};
+let offer = null, done = false;
+const watchers = [];
+const changed = () => watchers.forEach((fn) => fn());
 /** ¿Corresponde ofrecer la instalación? En un computador, solo si el navegador la ofrece. */
 export const canInstall = () => !done && !installed() && !!(offer || guide());
 /** Avisa cuando cambia lo que responde `canInstall`. */
-export const onInstallChange = (fn) => { changed = fn; };
+export const onInstallChange = (fn) => { watchers.push(fn); };
 /** Abre la ventana de instalar del navegador. Devuelve false si no hay: entonces toca explicar cómo se hace. */
 export async function askInstall() {
   if (!offer) return false;

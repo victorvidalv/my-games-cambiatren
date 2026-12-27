@@ -32,7 +32,7 @@ HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app, f
 
 El inicio ofrece instalar el juego (`js/app/install.js` y `js/ui/install.js`). En Android abre la ventana de instalar del navegador; si no la hay, y siempre en iPhone y iPad, muestra los pasos según el aparato, el navegador y la versión. En iPhone y iPad la app instalada no ve lo guardado en Safari: empieza de cero, y la guía lo avisa.
 
-En celulares se juega en vertical: acostado, un aviso tapa todo y la partida queda en pausa. Instalado en Android además se fija solo. La posición es `WANT`, en `js/ui/turn.js`. En tablets y computadores se juega como sea.
+En celulares se juega en horizontal: derecho, un aviso tapa todo y la partida queda en pausa. Instalado en Android además se fija solo. La posición es `WANT`, en `js/ui/turn.js`. En tablets y computadores se juega como sea.
 
 ```
 npm start            # http://localhost:5180
