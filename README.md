@@ -38,6 +38,7 @@ En celulares se juega en horizontal: derecho, un aviso tapa todo y la partida qu
 npm start            # http://localhost:5180
 npm test             # reglas, mapas y música
 npm run version-pwa  # después de cambiar el juego: actualiza la copia para jugar sin internet
+npm run iconos tren-frente  # hace los iconos de la app a partir de herramientas/icono.svg
 npm run dificultad   # mide qué tan difícil es cada nivel, con jugadores simulados
 npm run calibrar -- experto       # elige el programa de salida de cada tablero de un modo; con nivel y versión, solo ese: experto 13 C
 ```
