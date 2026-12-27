@@ -12,6 +12,8 @@ try {
   if (old && !localStorage.getItem(KEY)) write(Object.fromEntries(Object.entries(old).map(([k, v]) => (k === 'elegido' ? [k, RENAMED[v] ?? 'normal'] : [RENAMED[k] ?? k, v]))));
 } catch { /* sin récords viejos */ }
 export const loadRecords = (mode) => read()[mode] ?? {};
+/** ¿Hay algún nivel jugado? */
+export const hasPlayed = () => ['normal', 'dificil', 'experto'].some((mode) => Object.keys(loadRecords(mode)).length);
 export const loadMode = () => read().elegido ?? 'normal';
 export const saveMode = (mode) => write({ ...read(), elegido: mode });
 /** Mejor subida completa de un modo: cuántos corazones se perdieron. `null` si todavía no se termina con cuenta de corazones. */

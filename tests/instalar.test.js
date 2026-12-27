@@ -23,12 +23,12 @@ test('la guía para instalar calza con el aparato, el navegador y la versión', 
   for (const [ua, touch, system, way] of cases) assert.deepEqual(guideFor(ua, touch), { system, way }, ua);
   assert.equal(guideFor(MAC, 0), null);
 });
-test('el aviso de girar sale solo en un celular acostado', () => {
+test('el aviso de girar sale solo en un celular derecho', () => {
   const at = (width, height, type, touch = true, device = { width: 393, height: 852 }) => isTurned({ touch, screen: { ...device, type }, view: { width, height } });
-  assert.equal(at(852, 393, 'landscape-primary'), true);
-  assert.equal(at(852, 393, undefined), true, 'iPhone antiguo, que no informa su posición');
-  assert.equal(at(393, 852, 'portrait-primary'), false);
-  assert.equal(at(393, 380, 'portrait-primary'), false, 'pantalla partida en dos con el celular derecho');
-  assert.equal(at(1180, 820, 'landscape-primary', true, { width: 820, height: 1180 }), false, 'tablet');
-  assert.equal(at(800, 400, 'landscape-primary', false), false, 'ventana baja en un computador');
+  assert.equal(at(393, 852, 'portrait-primary'), true);
+  assert.equal(at(393, 852, undefined), true, 'iPhone antiguo, que no informa su posición');
+  assert.equal(at(852, 393, 'landscape-primary'), false);
+  assert.equal(at(380, 393, 'landscape-primary'), false, 'pantalla partida en dos con el celular acostado');
+  assert.equal(at(820, 1180, 'portrait-primary', true, { width: 820, height: 1180 }), false, 'tablet');
+  assert.equal(at(400, 800, 'portrait-primary', false), false, 'ventana angosta en un computador');
 });

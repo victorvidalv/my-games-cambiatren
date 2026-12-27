@@ -1,0 +1,19 @@
+/* Celular acostado, que es como se juega: todo tiene que caber en poco alto, también con la barra del navegador a la vista. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .install-btn { min-height: 36px; bottom: max(8px, env(safe-area-inset-bottom)); border-radius: 13px; padding: 0 13px 0 9px; font-size: 16px; }
+  .menu .extras .btn { padding: 0 8px; gap: 6px; font-size: 15px; } .extras small { font-size: 13px; }
+  dialog.install { width: min(720px, 94vw); } .install ol { grid-template-columns: 1fr 1fr; }
+  .turn-phone { width: 150px; height: 150px; }
+}
+@media (max-height: 310px) and (orientation: landscape) {
+  .menu { --land: 104px; padding-top: 8px; } .side { gap: 7px 10px; padding-bottom: 42px; } .menu h1 { font-size: 36px; } .roof { max-height: 15px; }
+  .modes label > span { min-height: 42px; font-size: 16px; } .btn.play { min-height: 46px; font-size: 21px; } .extras .btn { min-height: 34px; }
+  .floor { font-size: 11px; } .tower { padding-bottom: 40px; }
+  .menu .scene-train { opacity: 0; }
+  dialog { padding: 10px 18px; } dialog h2 { font-size: 22px; } .actions { margin-top: 0; } .actions .btn, dialog .btn.big { min-height: 40px; font-size: 17px; }
+  .daily .note { font-size: 14px; } .day { height: 19px; width: 26px; font-size: 12px; } .day .icon { height: 12px; } .calendar { margin-top: 0; line-height: 1.1; } .calendar-month { font-size: 14px; } .calendar small { font-size: 12px; } .day.today { box-shadow: 0 0 0 1.5px var(--ink); }
+  .lesson > small { display: none; } .lesson-frame { flex: none; width: 46%; }
+  .install { padding: 8px 12px 12px; } .install h2 { font-size: 21px; } .install li p { font-size: 14px; line-height: 1.2; } .install-note { font-size: 13px; }
+  .ready { --land: 30vh; } .ready-text { height: 78%; gap: 3px; } .ready h1 { font-size: 38px; } .ready-above, .ready-below { font-size: 16px; } .ready .heart { width: 32px; height: 32px; } .ready-actions { margin-top: 2px; } .ready-actions .play { min-height: 46px; } .ready-actions .btn.big { min-height: 44px; }
+  .hud { gap: 5px; padding: 6px 12px; } .hud .round-btn { width: 42px; min-height: 42px; }
+}

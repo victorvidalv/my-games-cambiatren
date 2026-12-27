@@ -3,26 +3,27 @@
  * FILES (cada archivo con la huella de su contenido) y VERSION los escribe `npm run version-pwa`; una prueba avisa si quedaron atrasadas.
  * Cuando hay una versión nueva se baja por detrás solo lo que cambió, y el juego se cambia solo a ella (ver js/app/update.js).
  */
-const VERSION = '7ef44216c9f7';
+const VERSION = 'df46528f455d';
 const FILES = {
-  './': '46d8a93231',
+  './': 'f714bf99af',
   'manifest.webmanifest': '9e626a959f',
   'css/awards.css': '541a568105',
   'css/base.css': '48fb3a1759',
-  'css/game.css': '890f87db14',
-  'css/install.css': 'fc459569db',
+  'css/game.css': '11469d7e81',
+  'css/install.css': '325342c3c4',
   'css/landscapes.css': '4cee0274d5',
   'css/menu.css': '278a06669f',
+  'css/phone.css': '7bd3116ac6',
   'css/weather.css': '75020f7b35',
   'css/yard.css': 'a3fd8a1ad8',
   'iconos/icono-180.png': 'c5d7cf0789',
   'iconos/icono-192.png': '5b72042e69',
   'iconos/icono-512.png': '35b0f928fe',
   'iconos/icono-mascara-512.png': '556c456b6b',
-  'js/app/app.js': '703458c426',
-  'js/app/install.js': '91bb4ca929',
+  'js/app/app.js': '973a56169e',
+  'js/app/install.js': 'cecb38a7f4',
   'js/app/play.js': 'a9dbaa54da',
-  'js/app/storage.js': '642eabab89',
+  'js/app/storage.js': '3c5a38e1e4',
   'js/app/update.js': '48f6590e76',
   'js/audio/fx.js': '84941178b1',
   'js/audio/index.js': 'c79c61e749',
@@ -105,7 +106,7 @@ const FILES = {
   'js/engine/streak.js': '7ffec43174',
   'js/engine/track.js': '5c30bbd085',
   'js/engine/versions.js': 'e47e8612b4',
-  'js/main.js': 'c6bee5fef0',
+  'js/main.js': '8f0a1b1e96',
   'js/ui/alive.js': 'a584eee6bc',
   'js/ui/animals.js': '53b45f34a4',
   'js/ui/awards.js': '5b32f21134',
@@ -135,10 +136,10 @@ const FILES = {
   'js/ui/track-paint.js': '56b6e63e1d',
   'js/ui/train-view.js': '3f55938d78',
   'js/ui/tunnels.js': 'b5b5346a16',
-  'js/ui/turn.js': 'a79ef1fc1a',
+  'js/ui/turn.js': 'e1fdb29fee',
   'js/ui/weather.js': '1059c90911',
   'js/ui/yard.js': '14ac508111',
-  'js/version.js': '61efeb21bb',
+  'js/version.js': '99eebe9909',
 };
 
 const PREFIX = 'cambiatren-', CACHE = PREFIX + VERSION, BORN = Date.now();
