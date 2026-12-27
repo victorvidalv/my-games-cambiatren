@@ -26,7 +26,13 @@ Nunca hay más de tres en un tablero, contando el semáforo. Cada una se explica
 
 Cada nivel parte con una cuenta regresiva de 5 segundos sobre el túnel de salida: se ve el tablero completo y se pueden acomodar los desvíos, pero todavía no sale ningún tren ni se puede usar el semáforo (`LOOK` en `js/app/play.js`).
 
-HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app, funciona sin internet y se actualiza sola, bajando nada más que los archivos que cambiaron: busca versiones nuevas al abrir, al volver a la app y cada media hora, y cambia en el menú, nunca en medio de una partida (`js/app/update.js`).
+HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app, funciona sin internet y se actualiza sola.
+
+## Actualizaciones
+
+El inicio muestra la versión abajo a la izquierda (`js/ui/version.js`). El juego busca una nueva al abrir, al volver a la app, al recuperar internet y cada media hora (`js/app/update.js`). Si la hay, la versión en uso (`sw.js`) baja nada más que los archivos que cambiaron, y el mismo cartel muestra una barra con los bytes que van llegando. Al terminar, el juego se recarga en el menú, nunca en medio de una partida, y avisa que se actualizó. Si la descarga se corta, se sigue jugando con la versión actual y continúa sola, sin repetir los archivos que ya llegaron completos. Los récords y logros no se tocan.
+
+Para publicar una versión: cambiar el número en `js/version.js` y `package.json`, y correr `npm run version-pwa`. La versión en uso lee `VERSION`, `NAME` y `FILES` del `sw.js` publicado, así que esas líneas tienen que conservar su forma.
 
 ## Instalar y girar
 

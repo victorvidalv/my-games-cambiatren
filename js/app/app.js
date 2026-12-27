@@ -3,8 +3,9 @@ import { readyView, overView, practiceView, stopView, tripView } from '../ui/rea
 import { awardsView, wonDialog, wonNotice } from '../ui/awards.js';
 import { dailyDialog, shareButton, shareText, resultText } from '../ui/daily.js';
 import { installButton } from '../ui/install.js';
+import { versionSign } from '../ui/version.js';
 import { practiceDialog } from '../ui/dialogs.js';
-import { hasPlayed, loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, openModes, loadRecent, saveRecent, saveReach, saveDeeds, grantAwards, loadAwards, loadPrizes, markShown, loadTrips, saveTrip } from './storage.js';
+import { hasPlayed, loadRecords, saveResult, loadMode, saveMode, loadClimb, saveClimb, openModes, loadRecent, saveRecent, saveReach, saveDeeds, grantAwards, loadAwards, loadPrizes, markShown, loadTrips, saveTrip, isUpdated } from './storage.js';
 import { playLevel } from './play.js';
 import { MAPS, MODES, levelDef, nameOf, versionsOf } from '../engine/levels.js';
 import { landscape } from '../ui/landscapes.js';
@@ -16,6 +17,7 @@ import { dailyTrip, dayOf } from '../engine/daily.js';
 import { LIVES } from '../engine/game.js';
 import { fx, music } from '../audio/index.js';
 import { updateMoment } from './update.js';
+import { VERSION } from '../version.js';
 
 /** Lo que se avisa en la pausa: qué se pierde al salir. */
 const LEAVE = { climb: 'Si sales, la próxima vez partes del nivel 1.', daily: 'Si sales, este viaje no se guarda. Puedes empezarlo de nuevo.' };
@@ -31,7 +33,7 @@ export function startApp(root) {
   let mode = loadMode();
   if (!open().includes(mode)) mode = open().at(-1);
   const show = (view) => { view.classList.add('enter'); root.replaceChildren(view); root.querySelector('.btn.play').focus({ preventScroll: true }); };
-  const install = installButton(root, hasPlayed);
+  const install = installButton(root, hasPlayed), version = versionSign(isUpdated(VERSION));
   const menu = (enter = true) => {
     music(0, true);
     const climbs = Object.fromEntries(Object.keys(MODES).map((m) => [m, { lost: loadClimb(m), reached: Math.max(0, ...Object.keys(loadRecords(m)).map((l) => Number(l) + 1)) }]));
@@ -42,7 +44,7 @@ export function startApp(root) {
       onLevel: (level) => practiceDialog(root, { level, name: nameOf(level, mode), best: records[level].lost, onPlay: () => practice(level) }),
       onDaily: () => dailyDialog(root, { day: dayOf(), mode, trips: loadTrips(), link: location.origin + location.pathname, onPlay: () => daily() }),
       onAwards: () => show(awardsView(loadAwards(), { onBack: () => menu() })),
-      today: !!loadTrips()[mode]?.[dayOf()]?.passed, awards: { won: awards.filter((a) => a.day).length, total: awards.length }, install,
+      today: !!loadTrips()[mode]?.[dayOf()]?.passed, awards: { won: awards.filter((a) => a.day).length, total: awards.length }, install, version,
     });
     view.classList.toggle('enter', enter);
     root.replaceChildren(view);

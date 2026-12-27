@@ -22,7 +22,12 @@
 .modes :disabled { cursor: default; } .modes :disabled + span { color: #5b6d7d; } .modes b .icon { width: .85em; height: .85em; margin-right: .22em; vertical-align: -.06em; }
 .mode-note { text-align: center; color: #3d5265; font-size: 18px; font-weight: 600; margin-top: 8px; }
 
-.version { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 600; line-height: 1; color: #5c7d4a; pointer-events: none; }
+/* El cartel de la versión, sobre el pasto; con una versión nueva crece y muestra la barra de la descarga. */
+.version { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); max-width: calc(100% - 190px); padding: 8px 15px; border-radius: 15px; background: linear-gradient(#fff, #eef3f6); box-shadow: 0 4px 0 #bccad4, 0 10px 14px -5px #0d213340; pointer-events: none; }
+.version-name { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; } .version-name .icon { flex: none; width: 20px; height: 20px; color: #087f71; stroke-width: 3.4; }
+.update { width: 340px; max-width: 100%; display: grid; gap: 5px; } .update-title { display: flex; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 800; line-height: 1.2; } .update-title .num { white-space: nowrap; } .update small { line-height: 1.2; }
+.update-bar { height: 11px; border-radius: 6px; background: #cfdae2; overflow: hidden; } .update-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(#f0484f, var(--red)); transition: width .3s ease-out; }
+.update.stuck .update-bar i { background: #8495a3; }
 
 /* La torre: un piso por nivel. Se pinta con el paisaje de cada nivel a medida que se llega a él. */
 .tower { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(var(--land) * .29); }

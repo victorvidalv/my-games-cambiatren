@@ -1,11 +1,13 @@
 /* Celular acostado, que es como se juega: todo tiene que caber en poco alto, también con la barra del navegador a la vista. */
 @media (max-height: 460px) and (orientation: landscape) {
   .install-btn { min-height: 36px; bottom: max(8px, env(safe-area-inset-bottom)); border-radius: 13px; padding: 0 13px 0 9px; font-size: 16px; }
+  .version { bottom: max(8px, env(safe-area-inset-bottom)); padding: 5px 12px; border-radius: 13px; } .version-name { font-size: 16px; } .update { width: 300px; gap: 4px; } .update-title { font-size: 15px; } .update-bar { height: 9px; } .update small { font-size: 13px; }
   .menu .extras .btn { padding: 0 8px; gap: 6px; font-size: 15px; } .extras small { font-size: 13px; }
   dialog.install { width: min(720px, 94vw); } .install ol { grid-template-columns: 1fr 1fr; }
   .turn-phone { width: 150px; height: 150px; }
 }
 @media (max-height: 310px) and (orientation: landscape) {
+  .update { width: 230px; } .update small { display: none; }
   .menu { --land: 104px; padding-top: 8px; } .side { gap: 7px 10px; padding-bottom: 42px; } .menu h1 { font-size: 36px; } .roof { max-height: 15px; }
   .modes label > span { min-height: 42px; font-size: 16px; } .btn.play { min-height: 46px; font-size: 21px; } .extras .btn { min-height: 34px; }
   .floor { font-size: 11px; } .tower { padding-bottom: 40px; }
