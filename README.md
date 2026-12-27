@@ -26,7 +26,7 @@ Nunca hay más de tres en un tablero, contando el semáforo. Cada una se explica
 
 Cada nivel parte con una cuenta regresiva de 5 segundos sobre el túnel de salida: se ve el tablero completo y se pueden acomodar los desvíos, pero todavía no sale ningún tren ni se puede usar el semáforo (`LOOK` en `js/app/play.js`).
 
-HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app, funciona sin internet y se actualiza sola: busca versiones nuevas al abrir, al volver a la app y cada media hora, y cambia en el menú, nunca en medio de una partida (`js/app/update.js`).
+HTML, CSS y JavaScript, sin dependencias ni compilación. Se instala como app, funciona sin internet y se actualiza sola, bajando nada más que los archivos que cambiaron: busca versiones nuevas al abrir, al volver a la app y cada media hora, y cambia en el menú, nunca en medio de una partida (`js/app/update.js`).
 
 ```
 npm start            # http://localhost:5180
