@@ -86,3 +86,12 @@ export function saveTrip(mode, day, trip) {
   const all = read(), old = all.diario?.[mode]?.[day];
   if (better(trip, old)) write({ ...all, diario: { ...all.diario, [mode]: { ...all.diario?.[mode], [day]: trip } } });
 }
+/** Anota con qué versión del juego se abrió. Devuelve si es otra que la vez anterior: el juego se acaba de actualizar. */
+const OPENED = 'cambiavia.version';
+export function isUpdated(version) {
+  try {
+    const before = localStorage.getItem(OPENED);
+    localStorage.setItem(OPENED, version);
+    return before ? before !== version : hasPlayed(); // hasta la 2.9 no se anotaba
+  } catch { return false; }
+}
